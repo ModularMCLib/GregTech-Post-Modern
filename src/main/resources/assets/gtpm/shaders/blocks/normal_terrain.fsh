@@ -1,38 +1,34 @@
 #version 330 core
 
 #import <sodium:include/chunk_material.glsl>
+#import <sodium:include/globals.glsl>
 #import <sodium:include/fog.glsl>
+#import <gtpm:include/terrain_sampling.glsl>
 #import <gtpm:include/block_relief.glsl>
 
 uniform sampler2D u_BlockTex;
-uniform sampler2D NormalAtlas;
-uniform vec4 u_FogColor;
-uniform float u_FogStart;
-uniform float u_FogEnd;
 
 in vec3 worldPosition;
 in vec2 texCoord;
 in vec2 lighting;
 in vec4 vertexColor;
-in float distanceToCamera;
+in vec2 fogDistance;
+in float visibility;
 flat in uint material;
 
 out vec4 fragColor;
 
 void main() {
-    float bias = _material_use_mips(material) ? 0.0 : -float(MAX_TEXTURE_LOD_BIAS);
-    vec4 color = texture(u_BlockTex, texCoord, bias) * vertexColor;
+    vec4 color = terrainSample(u_BlockTex, texCoord, u_TexelSize, u_UseRGSS) * vertexColor;
 #ifndef USE_FRAGMENT_DISCARD
-    // 透明批次保持原有顺序。未标记的面直接走 Sodium 的颜色和雾，不读取法线图集。
-    if ((material & 128u) == 0u) {
-        fragColor = _linearFog(color, distanceToCamera, u_FogColor, u_FogStart, u_FogEnd);
-        return;
+    // Only the marked faces in a mixed translucent region have a material.
+    if ((material & 128u) != 0u)
+#endif
+    {
+        float bias = _material_use_mips(material) ? 0.0 : -16.0;
+        color = blockRelief(u_BlockTex, color, vertexColor, worldPosition, texCoord, lighting, bias,
+                            int((material >> 3u) & 15u));
     }
-#endif
-    vec3 data = texture(NormalAtlas, texCoord, bias).rgb;
-    color.rgb = blockRelief(color.rgb, worldPosition, texCoord, data, lighting);
-#ifdef USE_FRAGMENT_DISCARD
     if (color.a < _material_alpha_cutoff(material)) discard;
-#endif
-    fragColor = _linearFog(color, distanceToCamera, u_FogColor, u_FogStart, u_FogEnd);
+    fragColor = _linearFog(color, fogDistance, u_FogColor, u_EnvironmentFog, u_RenderFog, visibility);
 }

@@ -14,7 +14,7 @@ If you want to contribute to the docs without setting up a dedicated code enviro
 
 ![image](https://github.com/user-attachments/assets/27458f12-15af-475e-9e79-f45b890d4707)
 
-Then, click `Codespaces` and create a new codespace on `1.21`
+Then, click `Codespaces` and create a new codespace on `26.1`
 
 ![image](https://github.com/user-attachments/assets/42b23f92-5277-4825-8a61-a44855f4e33c)
 

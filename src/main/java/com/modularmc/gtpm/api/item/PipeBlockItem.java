@@ -2,6 +2,7 @@ package com.modularmc.gtpm.api.item;
 
 import com.modularmc.gtpm.api.block.PipeBlock;
 import com.modularmc.gtpm.api.capability.ICoverable;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -28,7 +29,7 @@ import java.util.List;
 @TransKey("gtpm.tool_action.show_tooltips")
 @EnUS("Hold SHIFT to show Tool Info")
 @ZhCN("§7按住§6SHIFT§7显示工具信息")
-public class PipeBlockItem extends BlockItem {
+public class PipeBlockItem extends BlockItem implements IAddInformation {
 
     public PipeBlockItem(PipeBlock block, Properties properties) {
         super(block, properties);
@@ -43,7 +44,6 @@ public class PipeBlockItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, context, tooltip, isAdvanced);
         if (GTUtil.isShiftDown()) {
             var tool = getBlock().getPipeTuneTool();
             tooltip.add(Component.translatable("gtpm.tool_action." + tool.name + ".connect"));
@@ -73,7 +73,7 @@ public class PipeBlockItem extends BlockItem {
         }
 
         boolean superVal = super.placeBlock(context, state);
-        if (superVal && !level.isClientSide) {
+        if (superVal && !level.isClientSide()) {
             IPipeNode selfTile = getBlock().getPipeTile(level, pos);
             if (selfTile == null) return true;
             if (selfTile.getPipeBlock().canConnect(selfTile, side.getOpposite())) {

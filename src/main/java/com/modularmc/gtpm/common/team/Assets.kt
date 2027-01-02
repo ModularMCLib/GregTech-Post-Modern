@@ -12,7 +12,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 
@@ -42,12 +42,12 @@ internal val assetActions = setOf("plan", "archive", "recover", "dispose", "offe
 internal val machines = GTPM.id("machines")
 internal val AssetSummary.key get() = "$provider|$instanceId"
 
-internal fun MetaMachine.location() = "${requireNotNull(level).dimension().location()}|${blockPos.asLong()}"
+internal fun MetaMachine.location() = "${requireNotNull(level).dimension().identifier()}|${blockPos.asLong()}"
 
 private fun locationOccupiedBySameInstance(server: MinecraftServer, encoded: String, instanceId: UUID): Boolean {
 	val sep = encoded.lastIndexOf('|')
 	if (sep <= 0) return true
-	val dimId = ResourceLocation.tryParse(encoded.substring(0, sep)) ?: return true
+	val dimId = Identifier.tryParse(encoded.substring(0, sep)) ?: return true
 	val posLong = encoded.substring(sep + 1).toLongOrNull() ?: return true
 	val level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimId)) ?: return true
 	val pos = BlockPos.of(posLong)

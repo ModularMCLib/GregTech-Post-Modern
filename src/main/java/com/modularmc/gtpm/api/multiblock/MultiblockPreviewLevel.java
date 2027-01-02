@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -22,6 +23,7 @@ import java.util.function.Predicate;
 @NullMarked
 public class MultiblockPreviewLevel extends TrackedDummyWorld {
 
+    private final Long2ObjectMap<ModelData> renderData = new Long2ObjectOpenHashMap<>();
     private @Nullable Long2ObjectMap<BlockState> renderStates;
     private @Nullable Long2ObjectMap<BlockEntity> renderEntities;
 
@@ -79,6 +81,7 @@ public class MultiblockPreviewLevel extends TrackedDummyWorld {
 
     @Override
     public void setBlockFilter(@Nullable Predicate<BlockPos> filter) {
+        clearRenderData();
         renderStates = null;
         renderEntities = null;
         super.setBlockFilter(filter);
@@ -92,6 +95,25 @@ public class MultiblockPreviewLevel extends TrackedDummyWorld {
     @Override
     public @Nullable BlockEntity getBlockEntity(BlockPos pos) {
         return renderEntities == null ? super.getBlockEntity(pos) : renderEntities.get(pos.asLong());
+    }
+
+    /** Discard geometry backed by the previous model generation without resetting the preview's blocks. */
+    public void clearRenderData() {
+        renderData.clear();
+    }
+
+    @Override
+    public ModelData getModelData(BlockPos pos) {
+        var entity = getBlockEntity(pos);
+        if (entity == null) return ModelData.EMPTY;
+        long key = pos.asLong();
+        var snapshot = renderData.get(key);
+        if (snapshot != null) return snapshot;
+        // Adjacent facades can query one another while resolving their connected textures.
+        renderData.put(key, ModelData.EMPTY);
+        snapshot = entity.getModelData();
+        renderData.put(key, snapshot);
+        return snapshot;
     }
 
     @Override

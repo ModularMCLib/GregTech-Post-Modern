@@ -7,7 +7,7 @@ import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -45,7 +45,7 @@ public interface SyncMenu {
         if (managed == null) return;
         var changes = managed.getSyncDataHolder().collectServerNetworkChanges(player.registryAccess());
         if (!changes.isEmpty()) {
-            PacketDistributor.sendToServer(new PacketMenuSync(containerId, false, changes));
+            ClientPacketDistributor.sendToServer(new PacketMenuSync(containerId, false, changes));
         }
     }
 }

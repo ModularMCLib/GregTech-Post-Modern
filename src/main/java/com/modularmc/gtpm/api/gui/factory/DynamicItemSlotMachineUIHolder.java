@@ -8,11 +8,10 @@ import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,17 +20,15 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.UUID;
-
-import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
  * Captures one exact machine instance and menu incarnation for a dynamic-slot LDLib2 opening.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, MenuProvider, IContainerUIHolder {
 
     private final Player player;
@@ -39,7 +36,7 @@ public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, Me
     @Getter
     private final BlockPos pos;
     @Getter
-    private final ResourceLocation machineDefinitionId;
+    private final Identifier machineDefinitionId;
     @Getter
     private final UUID menuSessionId;
     @Nullable
@@ -54,7 +51,7 @@ public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, Me
     }
 
     private DynamicItemSlotMachineUIHolder(Player player, MetaMachine openedMachine, BlockPos pos,
-                                           ResourceLocation machineDefinitionId, UUID menuSessionId) {
+                                           Identifier machineDefinitionId, UUID menuSessionId) {
         this.player = player;
         this.openedMachine = openedMachine;
         this.pos = pos;
@@ -85,13 +82,13 @@ public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, Me
                 exception.addSuppressed(closeException);
             }
             GTPM.LOGGER.error("Failed to open dynamic item-slot machine menu at {} for {}",
-                    machine.getBlockPos(), player.getGameProfile().getName(), exception);
+                    machine.getBlockPos(), player.getGameProfile().name(), exception);
             return false;
         }
     }
 
     static ModularUIContainerMenu read(int windowId, Inventory inventory, BlockPos pos, RegistryFriendlyByteBuf data) {
-        ResourceLocation machineDefinitionId = data.readResourceLocation();
+        Identifier machineDefinitionId = data.readIdentifier();
         UUID menuSessionId = data.readUUID();
         DynamicItemSlotMachineUIHolder holder = client(inventory.player, pos, machineDefinitionId, menuSessionId);
         return new GTDynamicItemSlotContainerMenu(UIRegistry.MENU.get(), windowId, inventory, holder);
@@ -101,7 +98,7 @@ public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, Me
      * Reconstructs the client holder from server-owned opening identity.
      */
     public static DynamicItemSlotMachineUIHolder client(Player player, BlockPos pos,
-                                                        ResourceLocation machineDefinitionId,
+                                                        Identifier machineDefinitionId,
                                                         UUID menuSessionId) {
         Level level = player.level();
         if (!level.isLoaded(pos)) {
@@ -163,7 +160,7 @@ public final class DynamicItemSlotMachineUIHolder implements MachineUIHolder, Me
     public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(pos);
         IUIMachine.BLOCK_STATE_CODEC.encode(buffer, openedMachine.getBlockState());
-        buffer.writeResourceLocation(machineDefinitionId);
+        buffer.writeIdentifier(machineDefinitionId);
         buffer.writeUUID(menuSessionId);
     }
 

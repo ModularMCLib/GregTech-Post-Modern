@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.gui.creative.CreativeMachinePage;
+import com.modularmc.gtpm.common.machine.storage.QuantumStorageMachine.CreativeSource;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 
 import com.modularmc.registrate.localization.annotation.TransPrefix;
@@ -23,6 +24,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -34,7 +36,7 @@ import lombok.Getter;
 import java.util.List;
 
 @TransPrefix(valuePrefix = "gtpm.creative.chest")
-public class CreativeChestMachine extends QuantumChestMachine {
+public class CreativeChestMachine extends QuantumChestMachine implements CreativeSource {
 
     @VariantEnUS(id = "ipc", value = "Items per Cycle")
     @VariantZhCN(id = "ipc", value = "每次输出物品数")
@@ -43,7 +45,7 @@ public class CreativeChestMachine extends QuantumChestMachine {
     @Getter
     @SaveField
     @SyncBoth
-    private int itemsPerCycle;
+    private long itemsPerCycle;
     @VariantEnUS(id = "tpc", value = "Ticks per Cycle")
     @VariantZhCN(id = "tpc", value = "输出间隔（tick）")
     @Getter
@@ -62,14 +64,14 @@ public class CreativeChestMachine extends QuantumChestMachine {
     }
 
     @Override
-    protected ItemCache createCacheItemHandler() {
-        return new InfiniteCache();
+    public long outputPerCycle() {
+        return itemsPerCycle;
     }
 
     @RPCMethod
     public void setCreativeChestItem(ItemStack item) {
         stored = item.isEmpty() ? ItemStack.EMPTY : item.copyWithCount(1);
-        onItemChanged();
+        contentsChanged();
     }
 
     @ServerFieldChangeListener(fieldName = "ticksPerCycle")
@@ -79,7 +81,6 @@ public class CreativeChestMachine extends QuantumChestMachine {
 
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
-        var heldItem = context.getItemInHand();
         var player = context.getPlayer();
 
         if (context.getClickedFace() != getFrontFacing() || isRemote()) {
@@ -140,7 +141,7 @@ public class CreativeChestMachine extends QuantumChestMachine {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         CreativeMachineInfo info = componentInput.get(GTDataComponents.CREATIVE_MACHINE_INFO);
         if (info != null) {
@@ -153,45 +154,6 @@ public class CreativeChestMachine extends QuantumChestMachine {
     public void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(GTDataComponents.CREATIVE_MACHINE_INFO, new CreativeMachineInfo(itemsPerCycle, ticksPerCycle));
-    }
-
-    private class InfiniteCache extends ItemCache {
-
-        public InfiniteCache() {
-            super();
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            return stored;
-        }
-
-        @Override
-        public void setStackInSlot(int index, ItemStack stack) {
-            setCreativeChestItem(stack);
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!stored.isEmpty() && ItemStack.isSameItemSameComponents(stored, stack)) return ItemStack.EMPTY;
-            return stack;
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (!stored.isEmpty()) return stored.copyWithCount(itemsPerCycle);
-            return ItemStack.EMPTY;
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return true;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return 1;
-        }
     }
 
     @Override

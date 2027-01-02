@@ -6,7 +6,7 @@ title: "ChemicalHelper Class（ChemicalHelper 类）"
 # `ChemicalHelper` Class（ChemicalHelper 类）
 
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
 
 使用 GregTech Post Modern 制作整合包时，了解 ChemicalHelper class 会很有帮助。
 

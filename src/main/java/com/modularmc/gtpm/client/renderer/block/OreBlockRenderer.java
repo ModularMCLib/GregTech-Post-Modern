@@ -7,31 +7,30 @@ import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconSet;
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconType;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
+import com.modularmc.gtpm.utils.data.RuntimeBlockstateProvider;
 
 import com.modularmc.mmclutils.api.function.Memoization;
 import com.modularmc.mmclutils.api.function.MemoizedBiFunction;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.models.BlockModelGenerators;
-import net.minecraft.data.models.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
 public class OreBlockRenderer {
 
-    protected static final Set<OreBlockRenderer> MODELS = new HashSet<>();
+    protected static final Set<OreBlockRenderer> MODELS = new ReferenceOpenHashSet<>();
 
     protected static final JsonObject NULL_ELEMENT_MARKER = new JsonObject();
     protected static final MemoizedBiFunction<MaterialIconType, MaterialIconSet, JsonObject> TEMPLATE_MODEL_CACHE = Memoization
@@ -69,13 +68,11 @@ public class OreBlockRenderer {
             MaterialIconSet iconSet = material.getMaterialIconSet();
             MaterialIconType iconType = tagPrefix.getMaterialIconType(material);
 
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(model.block);
-            ResourceLocation modelId = GTPM.id(ORE_MODEL_NAME_FORMAT
+            Identifier modelId = GTPM.id(ORE_MODEL_NAME_FORMAT
                     .formatted(iconSet.name, tagPrefix.name, iconType.name()));
 
-            GTDynamicResourcePack.addBlockState(blockId, BlockModelGenerators.createSimpleBlock(model.block, modelId));
-            GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(model.block.asItem()),
-                    new DelegatedModel(modelId));
+            RuntimeBlockstateProvider.INSTANCE.materialBlock(BlockModelGenerators.createSimpleBlock(
+                    model.block, BlockModelGenerators.plainVariant(modelId)), modelId);
         }
 
         TEMPLATE_MODEL_CACHE.getCache().clear();
@@ -110,7 +107,7 @@ public class OreBlockRenderer {
     }
 
     private static JsonObject loadTemplateOreModel(MaterialIconType iconType, MaterialIconSet iconSet) {
-        ResourceLocation baseModelPath = iconType.getBlockModelPath(iconSet, true);
+        Identifier baseModelPath = iconType.getBlockModelPath(iconSet, true);
         baseModelPath = GTDynamicResourcePack.MODEL_ID_CONVERTER.idToFile(baseModelPath);
 
         ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
@@ -122,7 +119,7 @@ public class OreBlockRenderer {
         }
         // read & cache the base ore model JSON
         try (BufferedReader reader = modelResource.get().openAsReader()) {
-            return GsonHelper.parse(reader, true);
+            return GsonHelper.parse(reader);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

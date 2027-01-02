@@ -19,8 +19,8 @@ import com.modularmc.gtpm.api.recipe.modifier.RecipeModifier;
 import com.modularmc.gtpm.common.data.GTMedicalConditions;
 import com.modularmc.gtpm.common.machine.trait.hazard.EnvironmentalHazardEmitterTrait;
 
-import net.minecraft.Util;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Util;
+import net.minecraft.resources.Identifier;
 
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import lombok.Getter;
@@ -129,7 +129,7 @@ public class SimpleGeneratorMachine extends WorkableTieredMachine
     }
 
     @SuppressWarnings("UnstableApiUsage")
-    public static BiFunction<ResourceLocation, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = Util
+    public static BiFunction<Identifier, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = Util
             .memoize((path, recipeType) -> new EditableMachineUI("generator", path,
                     () -> MachineUIXmlTemplates.createGeneratorMachineXml(
                             recipeType.getRecipeUI().createTemplateDocument()),

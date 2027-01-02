@@ -89,7 +89,7 @@ open class GridNodeHolder(machine: IGridConnectedMachine) : MachineTrait() {
 				object : ContextualFieldCodec<ManagedGridNode> {
 					override fun codec(context: ContextualFieldCodec.Context<ManagedGridNode>): Codec<ManagedGridNode> {
 						val node = context.currentValue
-						return of(node ?: (context.holder as GridNodeHolder).getMainNode())
+						return of(node ?: (context.holder as GridNodeHolder).getMainNode(), context.lookup)
 					}
 				},
 			)

@@ -32,13 +32,8 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Function;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 import static com.modularmc.gtpm.api.GTValues.*;
 import static com.modularmc.gtpm.api.machine.property.GTMachineModelProperties.IS_FORMED;
@@ -47,8 +42,7 @@ import static com.modularmc.gtpm.common.data.models.GTMachineModels.*;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 @SuppressWarnings("unused")
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public class GTResearchMachines {
 
     public static final MultiblockMachineDefinition RESEARCH_STATION = REGISTRATE
@@ -305,7 +299,6 @@ public class GTResearchMachines {
             .tips(GTTooltips.hpcaComponent(HPCABridgePartMachine.createHPCATrait()))
             .register();
 
-    @NotNull
     private static MachineBuilder<MachineDefinition, ?> registerDataHatch(String name, int tier,
                                                                           Function<BlockEntityCreationInfo, MetaMachine> constructor,
                                                                           String model, PartAbility... abilities) {

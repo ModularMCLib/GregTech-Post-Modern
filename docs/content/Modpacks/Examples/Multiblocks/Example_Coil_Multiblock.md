@@ -6,7 +6,7 @@ title: "Coil Multiblock 示例"
 
 
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../../index.md#upstream-kubejs)。
 
 下面是一个使用 CoilWorkableElectricMultiblockMachine 类和 `GTRecipeModifiers.PYROLYSIS` 线圈速度修正的 Multiblock 示例。
 

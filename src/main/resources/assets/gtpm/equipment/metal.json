@@ -1,0 +1,10 @@
+{
+  "layers": {
+    "humanoid": [
+      { "texture": "gtpm:metal" }
+    ],
+    "humanoid_leggings": [
+      { "texture": "gtpm:metal" }
+    ]
+  }
+}

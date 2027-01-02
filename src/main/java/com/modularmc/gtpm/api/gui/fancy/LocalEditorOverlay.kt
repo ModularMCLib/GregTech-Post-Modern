@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
 import org.lwjgl.glfw.GLFW
 
@@ -29,7 +29,7 @@ internal class LocalEditorOverlay(private val shell: FancyMachineUIWidget, title
 	private val background = GuiTextures.BACKGROUND.copy().setColor(MachineUIStyles.windowTint())
 	private val face = background.getSubTexture(2f / 16, 2f / 16, 12f / 16, 11f / 16)
 	private val frame = object : UIElement() {
-		override fun drawBackgroundTexture(context: GUIContext) {
+		override fun drawBackgroundTexture(context: IGUIContext) {
 			// 与机器窗口重合时保留标题栏和侧签的连接处，拖开后再画弹窗自己的外框。
 			if (left.roundToInt() == 0 && top.roundToInt() == 0 && frameWidth == area.width() && frameHeight == area.height()) {
 				context.drawTexture(face, getPositionX() + 2, getPositionY() + 2, frameWidth - 4f, frameHeight - 4f)

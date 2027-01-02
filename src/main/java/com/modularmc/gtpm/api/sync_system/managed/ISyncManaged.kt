@@ -13,6 +13,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.ChunkPos
+import net.neoforged.neoforge.client.network.ClientPacketDistributor
 import net.neoforged.neoforge.network.PacketDistributor
 
 import com.mojang.serialization.Codec
@@ -56,7 +57,7 @@ interface ISyncManaged {
 	}
 
 	/** Invokes a server method on this object through its owning root. */
-	fun rpcToServer(methodName: String, vararg args: Any) = PacketDistributor.sendToServer(createRPCPacket(call(methodName, args)))
+	fun rpcToServer(methodName: String, vararg args: Any) = ClientPacketDistributor.sendToServer(createRPCPacket(call(methodName, args)))
 
 	/** Sends a client method to one player on the server game thread. */
 	fun rpcToPlayer(player: ServerPlayer, methodName: String, vararg args: Any) = PacketDistributor.sendToPlayer(player, createRPCPacket(call(methodName, args)))

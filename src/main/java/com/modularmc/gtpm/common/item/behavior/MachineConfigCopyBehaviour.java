@@ -17,7 +17,7 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -124,11 +124,11 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
                                 copyable.copyConfig(context.getLevel().registryAccess())));
             } else {
                 stack.remove(GTDataComponents.DATA_COPY_TAG);
-                player.displayClientMessage(Component.translatable("behaviour.memory_card.client_msg.cleared"), true);
+                player.sendOverlayMessage(Component.translatable("behaviour.memory_card.client_msg.cleared"));
                 return InteractionResult.SUCCESS;
             }
 
-            player.displayClientMessage(Component.translatable("behaviour.memory_card.client_msg.copied"), true);
+            player.sendOverlayMessage(Component.translatable("behaviour.memory_card.client_msg.copied"));
 
         } else {
             MachineConfigCopyData copiedData = stack.get(GTDataComponents.DATA_COPY_TAG);
@@ -140,8 +140,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
 
             if (!player.isCreative() && !GTTransferUtils.extractItemsFromPlayerInv(player, copiedData.itemsToPaste(),
                     true)) {
-                player.displayClientMessage(Component.translatable("behaviour.memory_card.client_msg.missing_items"),
-                        true);
+                player.sendOverlayMessage(Component.translatable("behaviour.memory_card.client_msg.missing_items"));
                 return InteractionResult.FAIL;
             }
             if (!player.isCreative()) GTTransferUtils.extractItemsFromPlayerInv(player, copiedData.itemsToPaste(),
@@ -149,7 +148,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
 
             copyable.pasteConfig(player, context.getLevel().registryAccess(), copiedData.config());
 
-            player.displayClientMessage(Component.translatable("behaviour.memory_card.client_msg.pasted"), true);
+            player.sendOverlayMessage(Component.translatable("behaviour.memory_card.client_msg.pasted"));
 
         }
 
@@ -274,7 +273,7 @@ public class MachineConfigCopyBehaviour implements IInteractionItem, IAddInforma
         tooltipComponents.add(Component.translatable("behaviour.memory_card.tooltip.paste"));
         MachineConfigCopyData data = stack.get(GTDataComponents.DATA_COPY_TAG);
         if (data == null) return;
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             tooltipComponents.add(CommonComponents.EMPTY);
             addConfigTooltips(tooltipComponents, data, context);
         } else {

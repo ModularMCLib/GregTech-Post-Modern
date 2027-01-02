@@ -9,7 +9,7 @@ import net.minecraft.core.RegistryAccess
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.Dynamic
@@ -28,19 +28,19 @@ import java.util.Map.copyOf as immutableCopyOf
  *
  * Missing keys mean "unchanged"; an empty value means the field was explicitly set to `null`.
  */
-private typealias StoredFields = Map<ResourceLocation, Optional<Dynamic<*>>>
-internal typealias PackedFields = Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>
+private typealias StoredFields = Map<Identifier, Optional<Dynamic<*>>>
+internal typealias PackedFields = Object2ObjectLinkedOpenHashMap<Identifier, Optional<ByteArray>>
 
-class SyncFieldData private constructor(private val stored: StoredFields?, private val packed: PackedFields?, private val deferred: Lazy<SyncFieldData>?, private val changedElements: Set<ResourceLocation>? = null) {
-	constructor(fields: Map<ResourceLocation, @JvmSuppressWildcards Optional<Dynamic<*>>>) : this(immutableCopyOf(fields), null, null)
+class SyncFieldData private constructor(private val stored: StoredFields?, private val packed: PackedFields?, private val deferred: Lazy<SyncFieldData>?, private val changedElements: Set<Identifier>? = null) {
+	constructor(fields: Map<Identifier, @JvmSuppressWildcards Optional<Dynamic<*>>>) : this(immutableCopyOf(fields), null, null)
 	internal constructor(changes: SyncChanges) : this(null, null, lazy(LazyThreadSafetyMode.PUBLICATION, changes::encode))
 
 	internal val network: PackedFields? get() = packed ?: deferred?.value?.packed
 
-	internal val patches: Set<ResourceLocation>? get() = deferred?.value?.changedElements ?: changedElements
+	internal val patches: Set<Identifier>? get() = deferred?.value?.changedElements ?: changedElements
 
 	@get:JvmName("fields")
-	val fields: Map<ResourceLocation, *> get() = stored ?: network!!
+	val fields: Map<Identifier, *> get() = stored ?: network!!
 
 	@Volatile
 	private var encoded: ByteArray? = null
@@ -53,16 +53,16 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 
 	fun isEmpty(): Boolean = stored?.isEmpty() ?: (packed?.isEmpty() == true)
 
-	operator fun contains(key: ResourceLocation): Boolean = fields.containsKey(key)
+	operator fun contains(key: Identifier): Boolean = fields.containsKey(key)
 
-	operator fun get(key: ResourceLocation): Optional<Dynamic<*>>? = stored?.get(key)
+	operator fun get(key: Identifier): Optional<Dynamic<*>>? = stored?.get(key)
 
-	fun <T : Any> read(key: ResourceLocation, codec: Codec<T>): T? {
+	fun <T : Any> read(key: Identifier, codec: Codec<T>): T? {
 		if (stored != null) return codec.parse(stored[key]?.orElse(null) ?: return null).getOrThrow()
 		return read(key, codec, RegistryAccess.EMPTY)
 	}
 
-	fun <T : Any> read(key: ResourceLocation, codec: Codec<T>, registries: HolderLookup.Provider): T? {
+	fun <T : Any> read(key: Identifier, codec: Codec<T>, registries: HolderLookup.Provider): T? {
 		if (stored == null) {
 			val bytes = network!![key]?.orElse(null) ?: return null
 			if (patches?.contains(key) == true) throw DecoderException("Element update for $key requires the current field")
@@ -84,33 +84,33 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 	override fun toString(): String = "SyncFieldData[fields=$fields]"
 
 	class Builder {
-		private val fields: MutableMap<ResourceLocation, Optional<Dynamic<*>>> = Object2ObjectLinkedOpenHashMap()
+		private val fields: MutableMap<Identifier, Optional<Dynamic<*>>> = Object2ObjectLinkedOpenHashMap()
 
 		fun putAll(data: SyncFieldData): Builder = apply { fields.putAll(requireNotNull(data.stored)) }
 
-		fun remove(key: ResourceLocation): Builder = apply { fields.remove(key) }
+		fun remove(key: Identifier): Builder = apply { fields.remove(key) }
 
-		fun put(key: ResourceLocation, value: Dynamic<*>?): Builder {
+		fun put(key: Identifier, value: Dynamic<*>?): Builder {
 			fields[key] = Optional.ofNullable(value)
 			return this
 		}
 
-		fun put(key: ResourceLocation, value: String): Builder = put(key, Codec.STRING, value)
+		fun put(key: Identifier, value: String): Builder = put(key, Codec.STRING, value)
 
-		fun put(key: ResourceLocation, value: Boolean): Builder = put(key, Codec.BOOL, value)
+		fun put(key: Identifier, value: Boolean): Builder = put(key, Codec.BOOL, value)
 
-		fun put(key: ResourceLocation, value: Int): Builder = put(key, Codec.INT, value)
+		fun put(key: Identifier, value: Int): Builder = put(key, Codec.INT, value)
 
-		fun put(key: ResourceLocation, value: Long): Builder = put(key, Codec.LONG, value)
+		fun put(key: Identifier, value: Long): Builder = put(key, Codec.LONG, value)
 
-		fun put(key: ResourceLocation, value: SyncFieldData): Builder = put(key, CODEC, value)
+		fun put(key: Identifier, value: SyncFieldData): Builder = put(key, CODEC, value)
 
-		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T): Builder = put(
+		fun <T> put(key: Identifier, codec: Codec<T>, value: T): Builder = put(
 			key,
 			Dynamic(FieldOps, codec.encodeStart(FieldOps, value).getOrThrow()),
 		)
 
-		fun <T> put(key: ResourceLocation, codec: Codec<T>, value: T, registries: HolderLookup.Provider): Builder {
+		fun <T> put(key: Identifier, codec: Codec<T>, value: T, registries: HolderLookup.Provider): Builder {
 			val ops = registries.createSerializationContext(FieldOps)
 			return put(key, Dynamic(ops, codec.encodeStart(ops, value).getOrThrow()))
 		}
@@ -122,7 +122,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 		@JvmField
 		val EMPTY = SyncFieldData(emptyMap())
 
-		private val persisted = Codec.unboundedMap(ResourceLocation.CODEC, Codec.PASSTHROUGH.optionalFieldOf("value").codec())
+		private val persisted = Codec.unboundedMap(Identifier.CODEC, Codec.PASSTHROUGH.optionalFieldOf("value").codec())
 			.xmap(::SyncFieldData) { requireNotNull(it.stored) }
 
 		@JvmField
@@ -131,9 +131,9 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 			{ data -> ByteBuffer.wrap(data.toBytes()) },
 		)
 
-		private val entries = ByteBufCodecs.map<RegistryFriendlyByteBuf, ResourceLocation, Optional<ByteArray>, Object2ObjectLinkedOpenHashMap<ResourceLocation, Optional<ByteArray>>>(
+		private val entries = ByteBufCodecs.map<RegistryFriendlyByteBuf, Identifier, Optional<ByteArray>, Object2ObjectLinkedOpenHashMap<Identifier, Optional<ByteArray>>>(
 			{ Object2ObjectLinkedOpenHashMap(it) },
-			ResourceLocation.STREAM_CODEC,
+			Identifier.STREAM_CODEC,
 			ByteBufCodecs.optional(ByteBufCodecs.BYTE_ARRAY),
 		)
 		private val saved = FieldOps.stream(persisted)
@@ -168,7 +168,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 					ELEMENTS -> {
 						val fields = entries.decode(buffer)
 						val mask = buffer.readFixedBitSet(fields.size)
-						val patches = ObjectOpenHashSet<ResourceLocation>(mask.cardinality())
+						val patches = ObjectOpenHashSet<Identifier>(mask.cardinality())
 						fields.keys.forEachIndexed { index, key -> if (mask[index]) patches.add(key) }
 						packed(fields, patches)
 					}
@@ -178,7 +178,7 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 			},
 		)
 
-		internal fun packed(fields: PackedFields, patches: Set<ResourceLocation>? = null): SyncFieldData = if (fields.isEmpty()) EMPTY else SyncFieldData(null, fields, null, patches)
+		internal fun packed(fields: PackedFields, patches: Set<Identifier>? = null): SyncFieldData = if (fields.isEmpty()) EMPTY else SyncFieldData(null, fields, null, patches)
 
 		@JvmStatic
 		fun fromBytes(bytes: ByteArray): SyncFieldData = FieldNetwork.decode(STREAM, bytes, RegistryAccess.EMPTY)
@@ -191,8 +191,8 @@ class SyncFieldData private constructor(private val stored: StoredFields?, priva
 		fun builder(): Builder = Builder()
 
 		@JvmStatic
-		fun key(key: String): ResourceLocation = if (key.indexOf(':') >= 0) {
-			ResourceLocation.parse(key)
+		fun key(key: String): Identifier = if (key.indexOf(':') >= 0) {
+			Identifier.parse(key)
 		} else {
 			GTPM.id(escapePath(key))
 		}

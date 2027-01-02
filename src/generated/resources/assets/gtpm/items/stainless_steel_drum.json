@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "gtpm:machine",
+        "model": "gtpm:block/machine/stainless_steel_drum"
+    }
+}

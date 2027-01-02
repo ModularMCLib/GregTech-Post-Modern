@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.feature.*;
 import com.modularmc.gtpm.api.machine.trait.*;
 import com.modularmc.gtpm.api.recipe.GTRecipeType;

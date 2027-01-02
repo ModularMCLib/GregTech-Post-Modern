@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.api.sound;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -13,11 +13,11 @@ import java.util.function.Consumer;
 
 public class ExistingSoundEntry extends SoundEntry {
 
-    protected List<ResourceLocation> variants;
+    protected List<Identifier> variants;
     protected SoundEvent event;
 
     public ExistingSoundEntry(SoundEvent event, SoundSource category) {
-        super(event.getLocation(), true, category, 0);
+        super(event.location(), true, category, 0);
         this.event = event;
     }
 

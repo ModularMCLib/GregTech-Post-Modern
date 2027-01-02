@@ -4,7 +4,7 @@ import com.modularmc.gtpm.common.data.GTFluids;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -17,8 +17,9 @@ import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class PotionFluid extends BaseFlowingFluid {
 
     public PotionFluid(Properties properties) {
@@ -29,28 +30,28 @@ public class PotionFluid extends BaseFlowingFluid {
     }
 
     @Override
-    protected void createFluidStateDefinition(StateDefinition.@NotNull Builder<Fluid, FluidState> builder) {
+    protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
         super.createFluidStateDefinition(builder);
         builder.add(LEVEL);
     }
 
-    public static FluidStack of(int amount, @NotNull Holder<Potion> potion) {
+    public static FluidStack of(int amount, Holder<Potion> potion) {
         return of(amount, new PotionContents(potion));
     }
 
-    public static FluidStack of(int amount, @NotNull PotionContents potion) {
+    public static FluidStack of(int amount, PotionContents potion) {
         FluidStack fluidStack = new FluidStack(GTFluids.POTION.get().getSource(), amount);
         fluidStack.set(DataComponents.POTION_CONTENTS, potion);
         return fluidStack;
     }
 
     @Override
-    public boolean isSource(@NotNull FluidState state) {
+    public boolean isSource(FluidState state) {
         return this == GTFluids.POTION.get().getSource();
     }
 
     @Override
-    public int getAmount(@NotNull FluidState state) {
+    public int getAmount(FluidState state) {
         return state.getValue(LEVEL);
     }
 
@@ -61,14 +62,16 @@ public class PotionFluid extends BaseFlowingFluid {
          *
          * @param properties the general properties of the fluid type
          */
-        public PotionFluidType(Properties properties, ResourceLocation still, ResourceLocation flow) {
+        public PotionFluidType(Properties properties, Identifier still, Identifier flow) {
             super(properties);
         }
 
         @Override
-        public @NotNull String getDescriptionId(FluidStack stack) {
-            return Potion.getName(stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).potion(),
-                    this.getDescriptionId() + ".effect.");
+        public String getDescriptionId(FluidStack stack) {
+            var contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+            String suffix = contents.customName().or(() -> contents.potion().map(potion -> potion.value().name()))
+                    .orElse("empty");
+            return getDescriptionId() + ".effect." + suffix;
         }
     }
 }

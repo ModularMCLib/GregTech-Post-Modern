@@ -28,7 +28,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -47,7 +47,7 @@ import static com.google.common.base.Preconditions.checkArgument;
 public final class GTRegistries {
 
     // spotless:off
-    private static final LinkedHashMap<ResourceLocation, Registry<?>> LOAD_ORDER = new LinkedHashMap<>();
+    private static final LinkedHashMap<Identifier, Registry<?>> LOAD_ORDER = new LinkedHashMap<>();
 
     // server (datapack) registries' keys
     public static final ResourceKey<Registry<GTOreDefinition>> ORE_VEIN_REGISTRY = makeRegistryKey(GTPM.id("ore_vein"));
@@ -97,7 +97,7 @@ public final class GTRegistries {
     public static final Registry<MaterialSources.Registration> MATERIAL_SOURCES = makeRegistry(MATERIAL_SOURCE_REGISTRY);
     // spotless:on
 
-    public static <T> ResourceKey<Registry<T>> makeRegistryKey(ResourceLocation registryId) {
+    public static <T> ResourceKey<Registry<T>> makeRegistryKey(Identifier registryId) {
         return ResourceKey.createRegistryKey(registryId);
     }
 
@@ -109,20 +109,20 @@ public final class GTRegistries {
         MappedRegistry<T> registry = (MappedRegistry<T>) new RegistryBuilder<>(key)
                 .sync(sync)
                 .create();
-        LOAD_ORDER.put(key.location(), registry);
+        LOAD_ORDER.put(key.identifier(), registry);
         return registry;
     }
 
     private static MaterialRegistry makeMaterialRegistry() {
         MaterialRegistry registry = new MaterialRegistry(MATERIAL_REGISTRY);
-        LOAD_ORDER.put(MATERIAL_REGISTRY.location(), registry);
+        LOAD_ORDER.put(MATERIAL_REGISTRY.identifier(), registry);
         return registry;
     }
 
-    private static final Table<Registry<?>, ResourceLocation, Object> TO_REGISTER = HashBasedTable.create();
+    private static final Table<Registry<?>, Identifier, Object> TO_REGISTER = HashBasedTable.create();
     private static boolean isFrozen = true;
 
-    public static <V, T extends V> T register(Registry<V> registry, ResourceLocation name, T value) {
+    public static <V, T extends V> T register(Registry<V> registry, Identifier name, T value) {
         if (!isFrozen) {
             Registry.register(registry, name, value);
         } else {
@@ -139,7 +139,7 @@ public final class GTRegistries {
      * Reads an entry from the existing registration staging table before RegisterEvent publishes it, or from
      * the actual registry afterwards. This does not change the registry's registration or freeze lifecycle.
      */
-    public static <T> @Nullable T lookup(Registry<T> registry, ResourceLocation id) {
+    public static <T> @Nullable T lookup(Registry<T> registry, Identifier id) {
         Object pending = TO_REGISTER.get(registry, id);
         if (pending != null) {
             // register(Registry<V>, ..., T extends V) guarantees that each staging row has this registry's type.
@@ -147,7 +147,7 @@ public final class GTRegistries {
             T value = (T) pending;
             return value;
         }
-        return registry.get(id);
+        return registry.getValue(id);
     }
 
     // ignore the generics and hope the registered objects are still correctly typed :3
@@ -174,7 +174,7 @@ public final class GTRegistries {
     }
 
     @UnmodifiableView
-    public static List<ResourceLocation> getRegistrationOrder() {
+    public static List<Identifier> getRegistrationOrder() {
         return List.copyOf(LOAD_ORDER.keySet());
     }
 

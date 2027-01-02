@@ -1,5 +1,6 @@
 {
 	"gtpm": {
-		"connection_texture": "gtpm:block/casings/solid/machine_casing_palladium_substation_ctm"
+		"connection_texture": "gtpm:block/casings/solid/machine_casing_palladium_substation_ctm",
+		"surface": "mirror_metal"
 	}
 }

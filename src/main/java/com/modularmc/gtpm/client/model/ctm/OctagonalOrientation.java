@@ -19,10 +19,10 @@ package com.modularmc.gtpm.client.model.ctm;
 
 import com.modularmc.gtpm.utils.GTUtil;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Locale;
@@ -30,7 +30,7 @@ import java.util.Locale;
 import static net.minecraft.core.Direction.*;
 
 /**
- * Think of this class as an octagonal {@link net.minecraft.core.Direction}.
+ * Think of this class as an octagonal {@link Direction}.
  * <p>
  * It represents the eight different directions a face of a block can connect with CTM,
  * and contains the logic for determining if a block is indeed connected in that direction.

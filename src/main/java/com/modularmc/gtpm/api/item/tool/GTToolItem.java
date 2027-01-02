@@ -13,7 +13,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -26,14 +25,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.List;
-
-public class GTToolItem extends TieredItem implements IGTTool {
+public class GTToolItem extends Item implements IGTTool {
 
     @Getter
     protected final GTToolType toolType;
+    @Getter
+    protected final ToolMaterial tier;
     @Getter
     protected final int electricTier;
     @Getter
@@ -41,9 +40,10 @@ public class GTToolItem extends TieredItem implements IGTTool {
     @Getter
     private final IGTToolDefinition toolStats;
 
-    public GTToolItem(GTToolType toolType, MaterialToolTier tier, Material material, IGTToolDefinition definition,
+    public GTToolItem(GTToolType toolType, ToolMaterial tier, Material material, IGTToolDefinition definition,
                       Properties properties) {
-        super(tier, material.hasFlag(MaterialFlags.FIRE_RESISTANT) ? properties.fireResistant() : properties);
+        super(material.hasFlag(MaterialFlags.FIRE_RESISTANT) ? properties.fireResistant() : properties);
+        this.tier = tier;
         this.toolType = toolType;
         this.material = material;
         this.electricTier = toolType.electricTier;
@@ -60,7 +60,7 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return definition$canPerformAction(stack, action);
     }
 
@@ -75,18 +75,8 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public String getDescriptionId() {
-        return toolType.getUnlocalizedName();
-    }
-
-    @Override
-    public Component getDescription() {
-        return Component.translatable(toolType.getUnlocalizedName(), material.getLocalizedName());
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
-        return this.getDescription();
+        return Component.translatable(toolType.getUnlocalizedName(), material.getLocalizedName());
     }
 
     @Override
@@ -112,24 +102,8 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        return definition$hurtEnemy(stack, target, attacker);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
-        definition$appendHoverText(stack, context, tooltipComponents, isAdvanced);
-    }
-
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
-        return getTotalEnchantability(stack);
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
-        return definition$isValidRepairItem(stack, repairCandidate);
+    public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        definition$hurtEnemy(stack, target, attacker);
     }
 
     @Override
@@ -138,13 +112,8 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public int getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
+    public int getEnchantmentLevel(ItemInstance stack, Holder<Enchantment> enchantment) {
         return definition$getEnchantmentLevel(stack, enchantment);
-    }
-
-    @Override
-    public boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
-        return definition$canDisableShield(shield, shield, entity, attacker);
     }
 
     @Override
@@ -158,13 +127,8 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        return definition$hasCraftingRemainingItem(stack);
-    }
-
-    @Override
-    public ItemStack getCraftingRemainingItem(ItemStack itemStack) {
-        return definition$getCraftingRemainingItem(itemStack);
+    public @Nullable ItemStackTemplate getCraftingRemainder(ItemInstance instance) {
+        return definition$getCraftingRemainder(instance);
     }
 
     @Override
@@ -173,7 +137,7 @@ public class GTToolItem extends TieredItem implements IGTTool {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         return definition$use(level, player, usedHand);
     }
 }

@@ -106,7 +106,6 @@ public final class GTRecipeConditions {
                     text -> text.source("Requires night time to work").translation(MinecraftLocale.ZH_CN, "需要夜晚才能工作"))
             .register();
     public static RecipeConditionType<FTBQuestCondition> FTB_QUEST;
-    public static RecipeConditionType<HeraclesQuestCondition> HERACLES_QUEST;
     // spotless:on
 
     public static void init() {
@@ -126,13 +125,6 @@ public final class GTRecipeConditions {
             FTB_QUEST = REGISTRATE.recipeCondition("ftb_quest")
                     .factory(FTBQuestCondition::new)
                     .codec(FTBQuestCondition.CODEC)
-                    .register();
-        }
-        if (GTPM.MODS.HERACLES.isLoaded()) {
-            HERACLES_QUEST = REGISTRATE
-                    .recipeCondition("heracles_quest")
-                    .factory(HeraclesQuestCondition::new)
-                    .codec(HeraclesQuestCondition.CODEC)
                     .register();
         }
     }

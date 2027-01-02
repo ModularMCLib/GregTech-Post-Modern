@@ -15,6 +15,8 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModLoader;
 import net.neoforged.neoforge.common.UsernameCache;
@@ -34,7 +36,7 @@ import java.util.function.Function;
 @VariantZhCN(id = "machine_ownership", value = "§2机器所有者类型：%s§r")
 @VariantEnUS(id = "player_name", value = "§2Player Name: %s§r, §7Player Online: %s§r")
 @VariantZhCN(id = "player_name", value = "§2玩家姓名：%s§r，§7玩家在线：%s§r")
-public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, ArgonautsOwner, TeamOwner {
+public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, TeamOwner {
 
     private static Function<UUID, MachineOwner> machineOwnerGenerator;
     public static final UUID EMPTY = new UUID(0, 0);
@@ -58,8 +60,6 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
         var event = new RegisterOwnerTypeEvent();
         if (GTPM.MODS.FTB_TEAMS.isLoaded()) {
             event.register(0, FTBOwner::new);
-        } else if (GTPM.MODS.ARGONAUTS.isLoaded()) {
-            event.register(0, ArgonautsOwner::new);
         } else {
             event.register(0, PlayerOwner::new);
         }
@@ -110,9 +110,15 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
         return null;
     }
 
+    /** Check the configured operator level against the current player's permission set. */
+    public static boolean canBypassOwnership(Player player) {
+        var level = PermissionLevel.byId(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass);
+        return player.permissions().hasPermission(new Permission.HasCommandLevel(level));
+    }
+
     public static boolean canPlace(Player player) {
         if (!(player.level() instanceof ServerLevel level)) return player.level().isClientSide();
-        if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
+        if (canBypassOwnership(player)) return true;
         var directory = TeamDirectory.get(level.getServer());
         return directory.canPerformMachineAction(player.getUUID(), directory.defaultOwner(player.getUUID()),
                 MachineAction.PLACE);
@@ -120,7 +126,7 @@ public abstract sealed class MachineOwner permits PlayerOwner, FTBOwner, Argonau
 
     public static boolean canPerform(Player player, MetaMachine machine, MachineAction action) {
         if (player.level().isClientSide()) return true;
-        if (player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass)) return true;
+        if (canBypassOwnership(player)) return true;
         return MachineAssets.allows(machine, player.getUUID(), action);
     }
 

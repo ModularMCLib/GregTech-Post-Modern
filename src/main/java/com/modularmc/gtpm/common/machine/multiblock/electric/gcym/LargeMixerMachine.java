@@ -10,7 +10,6 @@ import com.modularmc.gtpm.api.sync_system.annotations.RerenderOnChanged;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.machine.trait.multiblock.MultiblockFluidRendererTrait;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 
@@ -18,11 +17,9 @@ import lombok.Getter;
 
 import java.util.HashSet;
 import java.util.Set;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class LargeMixerMachine extends ProcessingMultiblockMachine {
 
     @Getter

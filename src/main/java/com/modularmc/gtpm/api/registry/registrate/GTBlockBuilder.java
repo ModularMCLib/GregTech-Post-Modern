@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.registry.registrate;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
 import com.modularmc.gtpm.api.tooltip.ItemTooltipRegistry;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
@@ -18,13 +19,13 @@ import com.modularmc.registrate.providers.generators.RegistrateRecipeProvider;
 import com.modularmc.registrate.providers.loot.RegistrateBlockLootTables;
 import com.modularmc.registrate.util.nullness.*;
 
-import net.minecraft.client.color.block.BlockColor;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -60,12 +61,12 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
         return item;
     }
 
-    public GTBlockBuilder<T, P> exBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> cons) {
-        return setDataGeneric(ProviderType.BLOCKSTATE, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
-    }
-
-    public GTBlockBuilder<T, P> gtBlockstate(NonNullBiConsumer<DataGenContext<Block, ? extends T>, GTBlockstateProvider> cons) {
-        return setData(ProviderType.BLOCKSTATE, (ctx, prov) -> cons.accept(ctx, (GTBlockstateProvider) prov));
+    public GTBlockBuilder<T, P> gtBlockstate(
+            NonNullSupplier<NonNullBiConsumer<? super DataGenContext<Block, T>, GTBlockstateProvider>> generator) {
+        return blockstate(() -> {
+            var consumer = generator.get();
+            return (ctx, provider) -> consumer.accept(ctx, new GTBlockstateProvider(provider));
+        });
     }
 
     // region default overrides
@@ -78,11 +79,6 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     @Override
     public GTBlockBuilder<T, P> initialProperties(NonNullSupplier<? extends Block> block) {
         return (GTBlockBuilder<T, P>) super.initialProperties(block);
-    }
-
-    @Override
-    public GTBlockBuilder<T, P> addLayer(Supplier<Supplier<RenderType>> layer) {
-        return (GTBlockBuilder<T, P>) super.addLayer(layer);
     }
 
     @Override
@@ -101,7 +97,7 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     }
 
     @Override
-    public GTBlockBuilder<T, P> color(NonNullSupplier<Supplier<BlockColor>> colorHandler) {
+    public GTBlockBuilder<T, P> color(NonNullSupplier<Supplier<List<BlockTintSource>>> colorHandler) {
         return (GTBlockBuilder<T, P>) super.color(colorHandler);
     }
 
@@ -112,6 +108,7 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
 
     @Override
     public GTBlockBuilder<T, P> blockstate(NonNullSupplier<NonNullBiConsumer<DataGenContext<Block, T>, RegistrateBlockModelGenerator>> cons) {
+        if (!GTPM.isDataGen() || !GTPM.isClientSide()) return this;
         return (GTBlockBuilder<T, P>) super.blockstate(cons);
     }
 
@@ -154,10 +151,6 @@ public class GTBlockBuilder<T extends Block, P> extends BlockBuilder<T, P> {
     // public final BlockBuilder<T, P> tag(TagKey<Block>... tags) {
     //     return tag(ProviderType.BLOCK_TAGS, tags);
     // }
-
-    public <D> GTBlockBuilder<T, P> setDataGeneric(GeneratorType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, ? extends Block>, D> cons) {
-        return setData(type, cons::accept);
-    }
 
     @Override
     public <D> GTBlockBuilder<T, P> setData(GeneratorType<? extends D> type, NonNullBiConsumer<DataGenContext<Block, T>, D> cons) {

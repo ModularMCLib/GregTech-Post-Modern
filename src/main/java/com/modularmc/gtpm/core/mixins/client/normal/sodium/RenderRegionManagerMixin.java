@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = RenderRegionManager.class, remap = false)
 public abstract class RenderRegionManagerMixin {
 
-    @WrapOperation(method = "uploadResults(Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;Ljava/util/Collection;)V",
+    @WrapOperation(method = "uploadResults(Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;Ljava/util/Collection;Lnet/caffeinemc/mods/sodium/client/render/chunk/UniformBufferManager;)V",
                    at = @At(value = "INVOKE",
                             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/ChunkBuildOutput;getMesh(Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/TerrainRenderPass;)Lnet/caffeinemc/mods/sodium/client/render/chunk/data/BuiltSectionMeshParts;"))
     private @Nullable BuiltSectionMeshParts gtpm$trackMesh(ChunkBuildOutput build, TerrainRenderPass pass,
@@ -30,7 +30,7 @@ public abstract class RenderRegionManagerMixin {
                                                            @Local(argsOnly = true) RenderRegion region) {
         var mesh = original.call(build, pass);
         if (pass == DefaultTerrainRenderPasses.TRANSLUCENT) {
-            ((NormalRegion) region).gtpm$setNormalSection(build.render.getSectionIndex(),
+            ((NormalRegion) region).gtpm$setNormalSection(build.section.getSectionIndex(),
                     mesh instanceof NormalTranslucentMesh);
         }
         return mesh;

@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "gtpm:machine",
+        "model": "gtpm:block/machine/uhv_256a_laser_source_hatch"
+    }
+}

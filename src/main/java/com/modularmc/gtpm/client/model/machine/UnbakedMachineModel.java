@@ -1,84 +1,80 @@
 package com.modularmc.gtpm.client.model.machine;
 
 import com.modularmc.gtpm.api.machine.MachineDefinition;
-import com.modularmc.gtpm.client.model.machine.multipart.MultiPartBakedModel;
 import com.modularmc.gtpm.client.model.machine.multipart.MultiPartUnbakedModel;
+import com.modularmc.gtpm.client.model.machine.variant.MultiVariantModel;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 
-import net.minecraft.client.renderer.block.model.*;
+import com.modularmc.mmclutils.client.model.ModelUtils;
+
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.SingleVariant;
+import net.minecraft.client.renderer.block.dispatch.Variant.SimpleModelState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
+import net.neoforged.neoforge.client.model.NeoForgeModelProperties;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
 
-import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import com.mojang.math.Transformation;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import org.jspecify.annotations.Nullable;
 
-import java.util.*;
-import java.util.function.Function;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-public class UnbakedMachineModel implements IUnbakedGeometry<UnbakedMachineModel> {
+public class UnbakedMachineModel extends AbstractUnbakedModel {
 
-    @Getter
     private final MachineDefinition definition;
-    @Getter
-    private final Map<MachineRenderState, UnbakedModel> models;
-    @Nullable
-    @Getter
-    private final MultiPartUnbakedModel multiPart;
-    @Getter
-    private final List<DynamicRender<?, ?>> dynamicRenders;
+    private final Map<MachineRenderState, MultiVariantModel> variants;
+    private final @Nullable MultiPartUnbakedModel multipart;
+    private final List<DynamicRender<?, ?>> renders;
     private final Set<String> replaceableTextures;
-    private final Map<String, ResourceLocation> textureOverrides;
+    private final Map<String, Identifier> textureOverrides;
 
-    public UnbakedMachineModel(MachineDefinition definition,
-                               Map<MachineRenderState, UnbakedModel> models,
-                               @Nullable MultiPartUnbakedModel multiPart,
-                               List<DynamicRender<?, ?>> dynamicRenders,
-
-                               Set<String> replaceableTextures,
-                               Map<String, ResourceLocation> textureOverrides) {
+    public UnbakedMachineModel(StandardModelParameters parameters, MachineDefinition definition,
+                               Map<MachineRenderState, MultiVariantModel> variants,
+                               @Nullable MultiPartUnbakedModel multipart, List<DynamicRender<?, ?>> renders,
+                               Set<String> replaceableTextures, Map<String, Identifier> textureOverrides) {
+        super(parameters);
         this.definition = definition;
-        this.models = models;
-        this.multiPart = multiPart;
-        this.dynamicRenders = dynamicRenders;
+        this.variants = variants;
+        this.multipart = multipart;
+        this.renders = renders;
         this.replaceableTextures = replaceableTextures;
         this.textureOverrides = textureOverrides;
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-                           Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState,
-                           ItemOverrides overrides) {
-        Map<String, TextureAtlasSprite> textureOverrides = new HashMap<>();
-        for (var entry : this.textureOverrides.entrySet()) {
-            Material material = new Material(InventoryMenu.BLOCK_ATLAS, entry.getValue());
-            textureOverrides.put(entry.getKey(), spriteGetter.apply(material));
-        }
-
-        Map<MachineRenderState, BakedModel> baseModels = new IdentityHashMap<>();
-        models.forEach((machineState, unbaked) -> {
-            baseModels.put(machineState, unbaked.bake(baker, spriteGetter, modelState));
-        });
-        MultiPartBakedModel multiPart = this.multiPart == null ? null :
-                this.multiPart.bake(baker, spriteGetter, modelState);
-
-        MachineModel model = new MachineModel(this.getDefinition(), baseModels, multiPart, this.dynamicRenders,
-                context.getTransforms(), context.getRootTransform(), modelState,
-                context.isGui3d(), context.useBlockLight(), context.useAmbientOcclusion());
-
-        if (context.hasMaterial("particle")) {
-            model.setParticleIcon(spriteGetter.apply(context.getMaterial("particle")));
-        }
-        model.setReplaceableTextures(this.replaceableTextures);
-        model.setTextureOverrides(textureOverrides);
-        return model;
+    public void resolveDependencies(Resolver resolver) {
+        if (multipart != null) multipart.resolveDependencies(resolver);
+        variants.values().forEach(part -> part.resolveDependencies(resolver));
     }
 
-    @Override
-    public void resolveParents(Function<ResourceLocation, UnbakedModel> resolver, IGeometryBakingContext context) {
-        MachineModelLoader.resolveStateModels(this, resolver);
+    public MachineModel bake(ModelBaker baker, ResolvedModel root, SimpleModelState rotation) {
+        Map<String, TextureAtlasSprite> overrides = new Object2ObjectOpenHashMap<>();
+        textureOverrides.forEach((slot, texture) -> overrides.put(slot, baker.materials().get(new Material(texture), root).sprite()));
+
+        var transform = root.getTopAdditionalProperties().getOrDefault(NeoForgeModelProperties.TRANSFORM, Transformation.IDENTITY);
+        var parts = multipart == null ? null : multipart.bake(baker, rotation, transform);
+        Map<MultiVariantModel, BlockStateModel> baked = new Reference2ObjectOpenHashMap<>();
+        Map<MachineRenderState, BlockStateModel> models = new Reference2ObjectOpenHashMap<>();
+        for (var state : definition.getStateDefinition().getPossibleStates()) {
+            var layers = new ObjectArrayList<BlockStateModel>();
+            if (parts != null) layers.addAll(parts.parts(state));
+            var variant = variants.get(state);
+            if (variant != null) layers.add(baked.computeIfAbsent(variant, model -> model.bake(baker, rotation, transform)));
+            models.put(state, layers.isEmpty() ? new SingleVariant(baker.missingBlockModelPart()) : ModelUtils.combine(layers));
+        }
+
+        var slots = root.getTopTextureSlots();
+        var particle = slots.getMaterial("particle") == null ? null : root.resolveParticleMaterial(slots, baker);
+        return new MachineModel(definition, models, renders, replaceableTextures, overrides, particle);
     }
 }

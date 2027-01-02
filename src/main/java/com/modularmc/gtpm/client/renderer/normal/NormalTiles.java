@@ -6,7 +6,7 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.BitSet;
 
-/** 透明网格的贴图归属表。按拼图器的最小对齐单位索引，不保留任何精灵或原图引用。 */
+/** 地形网格的贴图归属表。按拼图器的最小对齐单位索引，不保留任何精灵或原图引用。 */
 @NullMarked
 public final class NormalTiles {
 
@@ -21,11 +21,12 @@ public final class NormalTiles {
         tiles = new BitSet(columns * rows);
         for (var sprite : atlas.regions().values()) {
             var contents = sprite.contents();
-            if (!BlockNormals.accepts(contents.name())) continue;
-            int left = sprite.getX() >> shift;
-            int right = ((sprite.getX() + contents.width() - 1) >> shift) + 1;
-            int bottom = (sprite.getY() + contents.height() - 1) >> shift;
-            for (int y = sprite.getY() >> shift; y <= bottom; y++) {
+            if (!BlockNormals.needsNormals(contents.name())) continue;
+            int left = Math.round(sprite.getU0() * atlas.width()) >> shift;
+            int right = ((Math.round(sprite.getU1() * atlas.width()) - 1) >> shift) + 1;
+            int top = Math.round(sprite.getV0() * atlas.height()) >> shift;
+            int bottom = (Math.round(sprite.getV1() * atlas.height()) - 1) >> shift;
+            for (int y = top; y <= bottom; y++) {
                 tiles.set(y * columns + left, y * columns + right);
             }
         }

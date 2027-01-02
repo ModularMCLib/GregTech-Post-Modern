@@ -5,11 +5,9 @@ import com.modularmc.gtpm.api.multiblock.preview.ConstructionPhase.COMPLETE
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
@@ -17,7 +15,6 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import java.util.UUID
 
 /** Render-thread state, independent of the player's own preview mesh and terminal screen. */
-@OnlyIn(Dist.CLIENT)
 internal object ConstructionOverlays {
 	private const val HOLD = 10
 	private const val FADE = 10
@@ -34,10 +31,10 @@ internal object ConstructionOverlays {
 		return level
 	}
 
-	fun update(dimension: ResourceLocation, id: UUID, bounds: AABB, phase: ConstructionPhase) {
+	fun update(dimension: Identifier, id: UUID, bounds: AABB, phase: ConstructionPhase) {
 		val level = world() ?: return
-		if (level.dimension().location() != dimension) return
-		val time = level.gameTime + Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false).toDouble()
+		if (level.dimension().identifier() != dimension) return
+		val time = level.gameTime + Minecraft.getInstance().deltaTracker.getGameTimeDeltaPartialTick(false).toDouble()
 		val site = sites[id]
 		if (site == null) {
 			sites[id] = Site(bounds, phase, time)
@@ -46,8 +43,8 @@ internal object ConstructionOverlays {
 		}
 	}
 
-	fun remove(dimension: ResourceLocation, id: UUID) {
-		if (world()?.dimension()?.location() == dimension) sites.remove(id)
+	fun remove(dimension: Identifier, id: UUID) {
+		if (world()?.dimension()?.identifier() == dimension) sites.remove(id)
 	}
 
 	fun tick() {

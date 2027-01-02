@@ -1,7 +1,10 @@
 package com.modularmc.gtpm.common.block.explosive;
 
+import com.modularmc.gtpm.api.item.IComponentItem;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.common.entity.GTExplosiveEntity;
 
+import com.modularmc.gtpm.common.item.behavior.LighterBehavior;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
@@ -9,14 +12,16 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -27,6 +32,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -43,7 +50,7 @@ import java.util.List;
 @VariantZhCN(id = "breaking_tooltip", value = "破坏它会引爆火药，潜行挖掘以重新拾取")
 @VariantEnUS(id = "lighting_tooltip", value = "Cannot be lit with Redstone")
 @VariantZhCN(id = "lighting_tooltip", value = "无法用红石信号引爆")
-public abstract class GTExplosiveBlock extends Block {
+public abstract class GTExplosiveBlock extends Block implements IAddInformation {
 
     private final boolean canRedstoneActivate;
     private final boolean explodeOnMine;
@@ -76,42 +83,43 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face,
-                             @Nullable LivingEntity igniter) {
-        explode(level, pos, igniter);
-    }
-
-    public void explode(Level level, BlockPos pos, @Nullable LivingEntity exploder) {
-        if (!level.isClientSide) {
-            GTExplosiveEntity entity = createEntity(level, pos, exploder);
-            entity.setFuse(fuseLength);
-            level.addFreshEntity(entity);
-            level.playSound(null, entity, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0f, 1.0f);
-            level.gameEvent(entity, GameEvent.PRIME_FUSE, pos);
-        }
+    public boolean onCaughtFire(BlockState state, Level level, BlockPos pos, @Nullable Direction face,
+                                @Nullable LivingEntity igniter) {
+        if (!(level instanceof ServerLevel server) || !server.getGameRules().get(GameRules.TNT_EXPLODES)) return false;
+        GTExplosiveEntity entity = createEntity(server, pos, igniter);
+        entity.setFuse(fuseLength);
+        if (!server.addFreshEntity(entity)) return false;
+        server.playSound(null, entity, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0f, 1.0f);
+        server.gameEvent(entity, GameEvent.PRIME_FUSE, pos);
+        return true;
     }
 
     @Override
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
-        if (!level.isClientSide) {
-            GTExplosiveEntity entity = createEntity(level, pos, explosion.getIndirectSourceEntity());
-            entity.setFuse(level.random.nextInt(fuseLength / 4) + fuseLength / 8);
-            level.addFreshEntity(entity);
-        }
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
+        if (!level.getGameRules().get(GameRules.TNT_EXPLODES)) return;
+        GTExplosiveEntity entity = createEntity(level, pos, explosion.getIndirectSourceEntity());
+        entity.setFuse(level.getRandom().nextInt(fuseLength / 4) + fuseLength / 8);
+        level.addFreshEntity(entity);
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        // GT lighters handle both ignition and fuel in their own item-use transaction.
+        if (stack.getItem() instanceof IComponentItem item &&
+                item.getComponents().stream().anyMatch(LighterBehavior.class::isInstance)) {
+            return InteractionResult.PASS;
+        }
         if (stack.canPerformAction(ItemAbilities.FIRESTARTER_LIGHT)) {
-            this.explode(level, pos, player);
+            if (level.isClientSide()) return InteractionResult.SUCCESS;
+            if (!onCaughtFire(state, level, pos, hit.getDirection(), player)) return InteractionResult.FAIL;
             level.removeBlock(pos, false);
             if (stack.isDamageableItem()) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            } else if (!player.isCreative()) {
-                stack.shrink(1);
+                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
+            } else {
+                stack.consume(1, player);
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.CONSUME;
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
@@ -119,36 +127,32 @@ public abstract class GTExplosiveBlock extends Block {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (explodeOnMine && !player.isShiftKeyDown()) {
-            this.explode(level, pos, player);
+            onCaughtFire(state, level, pos, null, player);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-        if (!level.isClientSide && entity instanceof Arrow arrow) {
-            if (arrow.isOnFire()) {
-                this.explode(level, pos, arrow.getOwner() instanceof LivingEntity living ? living : null);
-                level.removeBlock(pos, false);
-            }
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity,
+                             InsideBlockEffectApplier effects, boolean precise) {
+        super.entityInside(state, level, pos, entity, effects, precise);
+        if (entity instanceof Arrow arrow && arrow.isOnFire() &&
+                onCaughtFire(state, level, pos, null, arrow.getOwner() instanceof LivingEntity living ? living : null)) {
+            level.removeBlock(pos, false);
         }
     }
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (canRedstoneActivate) {
-            if (level.hasNeighborSignal(pos)) {
-                explode(level, pos, null);
-                level.removeBlock(pos, false);
-            }
+        if (canRedstoneActivate && level.hasNeighborSignal(pos) && onCaughtFire(state, level, pos, null, null)) {
+            level.removeBlock(pos, false);
         }
     }
 
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-        if (explodeOnMine) {
+        if (explodeOnMine && params.getLevel().getGameRules().get(GameRules.TNT_EXPLODES)) {
             Entity player = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
             if (player != null && !player.isShiftKeyDown()) {
                 return Collections.emptyList();
@@ -159,20 +163,16 @@ public abstract class GTExplosiveBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos,
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation,
                                 boolean movedByPiston) {
-        if (canRedstoneActivate) {
-            if (level.hasNeighborSignal(pos)) {
-                this.explode(level, pos, null);
-                level.removeBlock(pos, false);
-            }
+        if (canRedstoneActivate && level.hasNeighborSignal(pos) && onCaughtFire(state, level, pos, null, null)) {
+            level.removeBlock(pos, false);
         }
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         if (explodeOnMine) {
             tooltip.add(Component.translatable("block.gtpm.explosive.breaking_tooltip"));
         }

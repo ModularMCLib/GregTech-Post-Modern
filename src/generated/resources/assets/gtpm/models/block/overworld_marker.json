@@ -5,7 +5,7 @@
         "down": "gtpm:block/dim_markers/overworld/down",
         "east": "gtpm:block/dim_markers/overworld/east",
         "north": "gtpm:block/dim_markers/overworld/north",
-        "particle": "#north",
+        "particle": "gtpm:block/dim_markers/overworld/north",
         "south": "gtpm:block/dim_markers/overworld/south",
         "up": "gtpm:block/dim_markers/overworld/up",
         "west": "gtpm:block/dim_markers/overworld/west"

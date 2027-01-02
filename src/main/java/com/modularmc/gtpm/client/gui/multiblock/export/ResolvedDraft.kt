@@ -31,7 +31,7 @@ import com.modularmc.registrate.localization.annotation.ZhCN
 import net.minecraft.core.BlockPos
 import net.minecraft.core.SectionPos
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.ints.IntArrayList
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
@@ -121,7 +121,7 @@ internal data class ResolvedDraft(val definition: PatternDefinition, val pattern
 			val options = StructureRequest(
 				definition.key.structureName,
 				repetitions,
-				Object2ObjectMaps.emptyMap<String, ResourceLocation>(),
+				Object2ObjectMaps.emptyMap<String, Identifier>(),
 				false,
 				StructureOperation.BUILD,
 				choices,

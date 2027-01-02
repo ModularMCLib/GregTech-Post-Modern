@@ -45,7 +45,7 @@ open class GridNodeHostTrait(machine: MetaMachine) :
 				object : ContextualFieldCodec<IManagedGridNode> {
 					override fun codec(context: ContextualFieldCodec.Context<IManagedGridNode>): Codec<IManagedGridNode> {
 						val node = context.currentValue
-						return of(node ?: (context.holder as GridNodeHostTrait).getMainNode())
+						return of(node ?: (context.holder as GridNodeHostTrait).getMainNode(), context.lookup)
 					}
 				},
 			)

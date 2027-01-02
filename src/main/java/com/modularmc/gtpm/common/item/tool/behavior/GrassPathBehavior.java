@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -27,6 +28,7 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import org.jetbrains.annotations.NotNull;
 
@@ -35,7 +37,7 @@ import java.util.List;
 public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
 
     public static final GrassPathBehavior INSTANCE = new GrassPathBehavior();
-    public static final Codec<GrassPathBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<GrassPathBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, GrassPathBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
@@ -45,7 +47,7 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
     protected GrassPathBehavior() {/**/}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == ItemAbilities.SHOVEL_FLATTEN;
     }
 
@@ -89,7 +91,7 @@ public class GrassPathBehavior implements IToolBehavior<GrassPathBehavior> {
 
         if (pathed) {
             level.playSound(player, pos, SoundEvents.SHOVEL_FLATTEN, SoundSource.BLOCKS, 1.0F, 1.0F);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }

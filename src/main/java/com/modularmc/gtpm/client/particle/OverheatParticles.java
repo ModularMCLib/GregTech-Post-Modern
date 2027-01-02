@@ -88,17 +88,17 @@ public class OverheatParticles {
         var event = collection.getStage();
         var projection = collection.getProjection();
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        var camera = event.getCamera().getPosition();
+        var camera = event.getLevelRenderState().cameraRenderState;
         var level = Minecraft.getInstance().level;
         var stack = event.getPoseStack();
         stack.pushPose();
         try {
-            stack.translate(-camera.x, -camera.y, -camera.z);
+            stack.translate(-camera.pos.x, -camera.pos.y, -camera.pos.z);
             // 优先绘制大面积的过热警示，档内保持加入顺序。预算耗尽不影响温度、形状和生命周期。
             for (var effect : HOT.values()) {
                 var cable = effect.getBlockEntity();
                 if (cable.isRemoved() || cable.getLevel() != level) continue;
-                var detail = effect.visibility(event.getFrustum(), projection);
+                var detail = effect.visibility(camera.cullFrustum, projection);
                 if (detail == LodSelector.Level.CULLED) continue;
                 var group = VISIBLE.get(detail);
                 if (group.size() < MAX_VISIBLE) group.add(effect);

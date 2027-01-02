@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import lombok.Getter;
@@ -30,7 +30,7 @@ public class EditableMachineUI {
     @Getter
     private final String groupName;
     @Getter
-    private final ResourceLocation uiPath;
+    private final Identifier uiPath;
     private final Supplier<String> defaultXmlSupplier;
     private final BiConsumer<UIElement, MetaMachine> binder;
     @Nullable
@@ -39,7 +39,7 @@ public class EditableMachineUI {
     private ResourceManager customXmlCacheOwner;
     private boolean customXmlCacheLoaded;
 
-    public EditableMachineUI(String groupName, ResourceLocation uiPath, Supplier<String> defaultXmlSupplier,
+    public EditableMachineUI(String groupName, Identifier uiPath, Supplier<String> defaultXmlSupplier,
                              BiConsumer<UIElement, MetaMachine> binder) {
         this.groupName = groupName;
         this.uiPath = uiPath;
@@ -66,7 +66,7 @@ public class EditableMachineUI {
      *
      * @return {@code assets/<namespace>/ui/machine/<path>.xml} as a resource location.
      */
-    public ResourceLocation getXmlLocation() {
+    public Identifier getXmlLocation() {
         return GTUIXmlTarget.machine(uiPath).xmlLocation();
     }
 

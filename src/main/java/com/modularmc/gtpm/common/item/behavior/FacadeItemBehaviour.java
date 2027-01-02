@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,9 +27,9 @@ import java.util.function.Supplier;
 public class FacadeItemBehaviour implements ISubItemHandler, ICustomDescriptionId {
 
     @Override
-    public @Nullable Component getItemName(ItemStack stack) {
+    public Component getItemName(ItemStack stack) {
         BlockState facadeState = getFacadeState(stack);
-        return Component.translatable(stack.getDescriptionId(), facadeState.getBlock().getName());
+        return Component.translatable(stack.getItem().getDescriptionId(), facadeState.getBlock().getName());
     }
 
     public static final Supplier<List<BlockState>> DEFAULT_FACADES = Memoization.memoize(() -> {

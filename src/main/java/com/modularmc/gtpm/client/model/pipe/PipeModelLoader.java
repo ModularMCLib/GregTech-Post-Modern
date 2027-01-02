@@ -1,35 +1,38 @@
 package com.modularmc.gtpm.client.model.pipe;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.client.model.machine.MachineModelLoader;
 import com.modularmc.gtpm.client.model.machine.variant.MultiVariantModel;
 
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import org.jspecify.annotations.Nullable;
 
-public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public class PipeModelLoader implements UnbakedModelLoader<UnbakedPipeModel> {
 
     public static final PipeModelLoader INSTANCE = new PipeModelLoader();
-    public static final ResourceLocation ID = GTPM.id("pipe");
+    public static final Identifier ID = GTPM.id("pipe");
     public static final String PRIMARY_CENTER_KEY = "center";
     public static final Set<String> CENTER_KEYS = Set.of(PRIMARY_CENTER_KEY, "core", "null", "none");
 
     @Override
-    public @Nullable UnbakedPipeModel read(JsonObject json,
-                                           JsonDeserializationContext context) throws JsonParseException {
+    public UnbakedPipeModel read(JsonObject json, JsonDeserializationContext context) throws JsonParseException {
         // load the inner models
-        final Map<Direction, UnbakedModel> parts = new HashMap<>();
+        final Map<@Nullable Direction, MultiVariantModel> parts = new Reference2ObjectOpenHashMap<>();
         if (json.has("parts")) {
             JsonObject variantsJson = GsonHelper.getAsJsonObject(json, "parts");
             for (Map.Entry<String, JsonElement> entry : variantsJson.entrySet()) {
@@ -41,11 +44,11 @@ public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
                     throw new JsonParseException("Cannot specify more than one 'center' model for a pipe model");
                 }
 
-                parts.put(direction, MachineModelLoader.GSON.fromJson(entry.getValue(), MultiVariantModel.class));
+                parts.put(direction, MultiVariantModel.read(entry.getValue(), context));
             }
         }
         // and the restrictors
-        final Map<Direction, UnbakedModel> restrictors = new HashMap<>();
+        final Map<Direction, MultiVariantModel> restrictors = new EnumMap<>(Direction.class);
         if (json.has("restrictors")) {
             JsonObject variantsJson = GsonHelper.getAsJsonObject(json, "restrictors");
             for (Map.Entry<String, JsonElement> entry : variantsJson.entrySet()) {
@@ -53,10 +56,10 @@ public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
                 if (direction == null) {
                     throw new JsonParseException("Invalid pipe model part specifier " + entry.getKey());
                 }
-                restrictors.put(direction, MachineModelLoader.GSON.fromJson(entry.getValue(), MultiVariantModel.class));
+                restrictors.put(direction, MultiVariantModel.read(entry.getValue(), context));
             }
         }
 
-        return new UnbakedPipeModel(parts, restrictors);
+        return new UnbakedPipeModel(StandardModelParameters.parse(json, context), parts, restrictors);
     }
 }

@@ -9,10 +9,10 @@ import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.util.ExtraCodecs;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.datafixers.Products;
 import com.mojang.serialization.Codec;
@@ -104,14 +104,14 @@ public abstract class RecipeCondition<T extends RecipeCondition<T>> {
         return CODEC.decode(ops, config).getOrThrow().getFirst();
     }
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, RecipeCondition<?>> STREAM_CODEC =
+            ByteBufCodecs.fromCodecWithRegistries(CODEC);
+
     public final void toNetwork(RegistryFriendlyByteBuf buf) {
-        var ops = RegistryOps.create(JsonOps.INSTANCE, buf.registryAccess());
-        JsonElement json = CODEC.encodeStart(ops, this).getOrThrow();
-        buf.writeJsonWithCodec(ExtraCodecs.JSON, json);
+        STREAM_CODEC.encode(buf, this);
     }
 
     public static RecipeCondition<?> fromNetwork(RegistryFriendlyByteBuf buf) {
-        var ops = RegistryOps.create(JsonOps.INSTANCE, buf.registryAccess());
-        return CODEC.parse(ops, buf.readJsonWithCodec(ExtraCodecs.JSON)).getOrThrow();
+        return STREAM_CODEC.decode(buf);
     }
 }

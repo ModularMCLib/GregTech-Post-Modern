@@ -38,7 +38,7 @@ GTPM 的保存与同步由 `SyncDataHolder` 和字段 Codec 驱动。LDLib2 提�
 
 ## 存档与物品
 
-自定义存档工具和 GameTest 模板应使用 `gtpm_sync_data` 及相应的 `SyncFieldData` 表示。迁移已有方块实体数据时，可在 `loadAdditional(tag, registries)` 中转换旧字段，然后调用父类以读取转换后的数据。字段值结构由现行 Codec 决定。
+方块实体通过 `saveAdditional(ValueOutput)` 和 `loadAdditional(ValueInput)` 读写 `gtpm_sync_data`。GameTest 结构中的机器字段使用相同的 `SyncFieldData` 编码。世界和维度数据通过 [ManagedSavedData](../General-Topics/Global-Data.md) 的字段 Codec 读写。
 
 机器拆装时随掉落物保留的属性使用 `@ItemSave`。可手持的物品通过 `ItemSyncHolder` 使用 `gtpm:item_data`。机器记忆卡使用独立的配置数据组件，并通过 `ICopyable` 的 Codec 字段读写。 [持有者与 Codec](Usage.md) · [复制机器与覆板设置](../../Modpacks/Other-Topics/Cover-Machine-Copy-Paste-Support.md)
 

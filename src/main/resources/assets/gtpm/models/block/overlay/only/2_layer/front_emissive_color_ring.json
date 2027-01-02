@@ -18,21 +18,21 @@
 		{
 			"from": [0, 0, -0.02],
 			"to": [16, 16, -0.02],
-			"neoforge_data": { "block_light": 15, "sky_light": 15 },
+			"neoforge_data": { "light_emission": 15 },
 			"shade": false,
 			"faces": {
 				"north": {
 					"uv": [0, 0, 16, 16],
 					"texture": "#overlay_emissive",
 					"cullface": "north",
-					"tintindex": -101
+					"tintindex": 0
 				}
 			}
 		},
 		{
 			"from": [0, 0, -0.03],
 			"to": [16, 16, -0.03],
-			"neoforge_data": { "block_light": 15, "sky_light": 15 },
+			"neoforge_data": { "light_emission": 15 },
 			"shade": false,
 			"faces": {
 				"north": {

@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.cover.detector;
 
+import com.google.common.math.LongMath;
 import com.modularmc.gtpm.api.blockentity.ConfigCopyHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
@@ -8,7 +9,7 @@ import com.modularmc.gtpm.api.cover.filter.FilterHandlers;
 import com.modularmc.gtpm.api.cover.filter.FluidFilter;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
-import com.modularmc.gtpm.api.gui.element.GTIntInputElement;
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement;
 import com.modularmc.gtpm.api.gui.element.GTLabelElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.factory.CoverUIProvider;
@@ -30,18 +31,15 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import lombok.Getter;
 
 import java.util.List;
-
-import static com.modularmc.mmclutils.utils.RedstoneUtils.computeLatchedRedstoneBetweenValues;
-import static com.modularmc.mmclutils.utils.RedstoneUtils.computeRedstoneBetweenValues;
 
 @TransPrefix(valuePrefix = "cover.advanced_fluid_detector")
 @VariantEnUS(id = "invert.disabled.0", value = "Output: Normal")
@@ -75,7 +73,7 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements Co
     @SaveField
     @SyncToClient
     @Getter
-    private int minValue, maxValue;
+    private long minValue, maxValue;
 
     @SaveField
     @SyncToClient
@@ -114,37 +112,32 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements Co
             return;
 
         FluidFilter filter = filterHandler.getFilter();
-        IFluidHandler fluidHandler = getFluidHandler();
+        ResourceHandler<FluidResource> fluidHandler = getFluidHandler();
         if (fluidHandler == null)
             return;
 
         long storedFluid = 0;
 
-        for (int tank = 0; tank < fluidHandler.getTanks(); tank++) {
-            FluidStack content = fluidHandler.getFluidInTank(tank);
-
-            if (!content.isEmpty() && filter.test(content))
-                storedFluid += content.getAmount();
+        for (int tank = 0; tank < fluidHandler.size(); tank++) {
+            var resource = fluidHandler.getResource(tank);
+            if (!resource.isEmpty() && resource.test(filter)) {
+                storedFluid = LongMath.saturatedAdd(storedFluid, fluidHandler.getAmountAsLong(tank));
+            }
         }
 
-        if (isLatched) {
-            setRedstoneSignalOutput(computeLatchedRedstoneBetweenValues(storedFluid, maxValue, minValue,
-                    isInverted(), redstoneSignalOutput));
-        } else {
-            setRedstoneSignalOutput(computeRedstoneBetweenValues(storedFluid, maxValue, minValue, isInverted()));
-        }
+        setRedstoneSignalOutput(signalForAmount(storedFluid, minValue, maxValue, isLatched));
     }
 
-    public void setMinValue(int minValue) {
-        int upperBound = Math.max(0, maxValue - 1);
-        int clamped = Mth.clamp(minValue, 0, upperBound);
+    public void setMinValue(long minValue) {
+        long upperBound = Math.max(0, maxValue - 1);
+        long clamped = Math.clamp(minValue, 0, upperBound);
         if (this.minValue != clamped) {
             this.minValue = clamped;
         }
     }
 
-    public void setMaxValue(int maxValue) {
-        int clamped = Math.max(maxValue, 0);
+    public void setMaxValue(long maxValue) {
+        long clamped = Math.max(maxValue, 0);
         if (this.maxValue != clamped) {
             this.maxValue = clamped;
         }
@@ -168,9 +161,9 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements Co
         root.addChild(createLabel(10, 5, 156, 10, "cover.advanced_fluid_detector.label"));
         root.addChild(createLabel(10, 55, 65, 10, "cover.advanced_fluid_detector.min"));
         root.addChild(createLabel(10, 80, 65, 10, "cover.advanced_fluid_detector.max"));
-        root.addChild(new GTIntInputElement(80, 50, 86, 20, this::getMinValue,
+        root.addChild(new GTLongInputElement(80, 50, 86, 20, this::getMinValue,
                 value -> setMinValue(player, holder, value)));
-        root.addChild(new GTIntInputElement(80, 75, 86, 20, this::getMaxValue,
+        root.addChild(new GTLongInputElement(80, 75, 86, 20, this::getMaxValue,
                 value -> setMaxValue(player, holder, value)));
         root.addChild(new GTToggleButtonElement(9, 20, 20, 20, GuiTextures.INVERT_REDSTONE_BUTTON,
                 this::isInverted, inverted -> setInverted(player, holder, inverted))
@@ -197,12 +190,12 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements Co
         return label;
     }
 
-    private void setMinValue(Player player, UICoverHolder holder, int value) {
+    private void setMinValue(Player player, UICoverHolder holder, long value) {
         setMinValue(value);
         sendConfigAction(player, holder);
     }
 
-    private void setMaxValue(Player player, UICoverHolder holder, int value) {
+    private void setMaxValue(Player player, UICoverHolder holder, long value) {
         setMaxValue(value);
         sendConfigAction(player, holder);
     }
@@ -218,7 +211,7 @@ public class AdvancedFluidDetectorCover extends FluidDetectorCover implements Co
     }
 
     @RPCMethod
-    public void configureAdvancedFluidDetector(int min, int max, boolean latched, boolean inverted) {
+    public void configureAdvancedFluidDetector(long min, long max, boolean latched, boolean inverted) {
         setMinValue(min);
         setMaxValue(max);
         setLatched(latched);

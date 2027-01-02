@@ -1,6 +1,7 @@
 {
     "variants": {
         "": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/mv_item_collector"
         }
     }

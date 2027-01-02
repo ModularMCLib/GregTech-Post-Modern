@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.misc.virtualregistry.VirtualEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ public interface EnderLinkChannelListReceiver {
     /**
      * Returns whether the response targets this opened cover UI.
      */
-    boolean acceptsEnderLinkChannelList(BlockPos pos, Direction side, ResourceLocation coverDefinitionId);
+    boolean acceptsEnderLinkChannelList(BlockPos pos, Direction side, Identifier coverDefinitionId);
 
     /**
      * Publishes a channel snapshot through this opening's native UI sync value after holder authorization.

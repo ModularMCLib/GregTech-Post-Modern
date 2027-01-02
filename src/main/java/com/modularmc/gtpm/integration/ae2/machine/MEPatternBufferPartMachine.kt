@@ -45,23 +45,29 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.Registries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.component.CustomData
+import net.neoforged.neoforge.capabilities.Capabilities
 import net.neoforged.neoforge.common.crafting.SizedIngredient
 import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.FluidType
-import net.neoforged.neoforge.fluids.FluidUtil
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient
+import net.neoforged.neoforge.transfer.access.ItemAccess
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import appeng.api.crafting.IPatternDetails
 import appeng.api.crafting.IPatternDetails.PatternInputSink
 import appeng.api.crafting.PatternDetailsHelper
 import appeng.api.implementations.blockentities.PatternContainerGroup
+import appeng.api.inventories.BaseInternalInventory
 import appeng.api.inventories.InternalInventory
 import appeng.api.networking.IGrid
 import appeng.api.networking.crafting.ICraftingProvider
@@ -105,7 +111,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	PatternContainer,
 	IDataStickInteractable {
 	@SaveField
-	val slotItems: Array<NotifiableItemStackHandler>
+	val slotItems: Array<PatternCatalystItems>
 
 	@SaveField
 	val slotFluids: Array<NotifiableFluidTank>
@@ -113,13 +119,13 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	@SaveField
 	val slotCircuits: Array<NotifiableItemStackHandler>
 
-	private val internalPatternInventory: InternalInventory = object : InternalInventory {
-		override fun size(): Int = patternInventory.getSlots()
+	private val internalPatternInventory: InternalInventory = object : BaseInternalInventory() {
+		override fun size(): Int = patternInventory.size()
 
-		override fun getStackInSlot(slotIndex: Int): ItemStack = patternInventory.getStackInSlot(slotIndex)
+		override fun getStackInSlot(slotIndex: Int): ItemStack = ItemUtil.getStack(patternInventory, slotIndex)
 
 		override fun setItemDirect(slotIndex: Int, stack: ItemStack) {
-			patternInventory.setStackInSlot(slotIndex, stack)
+			patternInventory.set(slotIndex, stack)
 			onPatternChange(slotIndex)
 		}
 	}
@@ -181,11 +187,11 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		slotCircuits = Array(capacity) { slots[it].circuit }
 		mainNode.addService(ICraftingProvider::class.java, this)
 		shareInventory = attachTrait(if (catalyst) PatternCatalystItems() else NotifiableItemStackHandler(9, IO.IN, IO.NONE))
-		shareTank = attachTrait(NotifiableFluidTank(9, 8 * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE))
+		shareTank = attachTrait(NotifiableFluidTank(9, 8L * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE))
 		internalRecipeHandler = InternalSlotRecipeHandler(this, internalInventory)
 	}
 
-	private class SlotTraits(val inventory: InternalSlot, val items: NotifiableItemStackHandler, val fluids: NotifiableFluidTank, val circuit: NotifiableItemStackHandler)
+	private class SlotTraits(val inventory: InternalSlot, val items: PatternCatalystItems, val fluids: NotifiableFluidTank, val circuit: NotifiableItemStackHandler)
 
 	fun isCatalyst(): Boolean = catalyst
 	override fun getCircuitInventory(): NotifiableItemStackHandler = circuitInventory
@@ -202,10 +208,10 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 			patternRevisions = LongArray(internalInventory.size).apply { fill(GTValues.RNG.nextLong()) }
 		}
 		detailsSlotMap.clear()
-		for (i in 0..<patternInventory.slots) {
+		for (i in 0..<patternInventory.size()) {
 			val slot = internalInventory[i]
 			slot.paused = isSlotPaused(i)
-			slot.details = PatternDetailsHelper.decodePattern(patternInventory.getStackInSlot(i), level)
+			slot.details = PatternDetailsHelper.decodePattern(ItemUtil.getStack(patternInventory, i), level)
 			slot.details?.let { detailsSlotMap.putIfAbsent(it, slot) }
 		}
 		queuePatternSync()
@@ -298,7 +304,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	// AE 将自定义数据计入样板身份。编辑选项时保留槽内已有的配方输入。
 	private fun refreshPattern(index: Int, replaced: Boolean) {
 		val internalInv = internalInventory[index]
-		val newPattern = patternInventory.getStackInSlot(index)
+		val newPattern = ItemUtil.getStack(patternInventory, index)
 		internalInv.paused = isSlotPaused(index)
 		val newPatternDetails = PatternDetailsHelper.decodePattern(newPattern, getLevel())
 		val oldPatternDetails = internalInv.details
@@ -337,7 +343,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	@RPCMethod
 	fun clickMEPatternBufferShareTank(sender: RPCSender, tankIndex: Int, shiftDown: Boolean) {
 		if (tankIndex < 0 || tankIndex >= getMEPatternBufferShareTankCount()) return
-		val player = sender.asPlayer()
+		val player = sender.asPlayer() ?: return
 		FluidContainerSlotInteraction(shareTank.getStorages()[tankIndex], true, true)
 			.click(player, shiftDown)
 	}
@@ -373,11 +379,11 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 		val name = customName.takeIf { it.isNotEmpty() }?.let(Component::literal)
 		if (!isFormed) {
 			val entry = GTAEMachines.ME_PATTERN_BUFFER
-			return PatternContainerGroup(AEItemKey.of(entry.item), name ?: entry.get().definition.item.description, ObjectList.of())
+			return PatternContainerGroup(AEItemKey.of(entry.item), name ?: Component.translatable(entry.get().definition.descriptionId), ObjectList.of())
 		}
 		val definition = getControllers().first().definition
 		val title = name ?: Component.translatable(definition.descriptionId).apply {
-			val circuit = circuitInventory.getStackInSlot(0)
+			val circuit = ItemUtil.getStack(circuitInventory, 0)
 			val configuration = if (circuit.isEmpty) -1 else IntCircuitBehaviour.getCircuitConfiguration(circuit)
 			if (configuration != -1) append(" - $configuration")
 		}
@@ -386,7 +392,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 
 	override fun onMachineDestroyed() {
 		super.onMachineDestroyed()
-		patternInventory.dropInventoryInWorld(getLevel(), getBlockPos())
+		getLevel()?.let { patternInventory.dropInventoryInWorld(it, getBlockPos()) }
 	}
 
 	override fun onDataStickShiftUse(player: Player, dataStick: ItemStack): InteractionResult {
@@ -514,9 +520,9 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 				val provider = item.customIngredient
 				if (provider is IntProviderIngredient) {
 					item = provider.inner
-					amount = if (simulate) provider.countProvider.maxValue else provider.countProvider.sample(GTValues.RNG)
+					amount = if (simulate) provider.countProvider.maxInclusive() else provider.countProvider.sample(GTValues.RNG)
 				}
-				if (amount <= 0 || item.hasNoItems()) {
+				if (amount <= 0 || item.isEmpty) {
 					it.remove()
 					continue
 				}
@@ -549,9 +555,9 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 				val provider = fluid
 				if (provider is IntProviderFluidIngredient) {
 					fluid = provider.inner
-					amount = if (simulate) provider.countProvider.maxValue else provider.countProvider.sample(GTValues.RNG)
+					amount = if (simulate) provider.countProvider.maxInclusive() else provider.countProvider.sample(GTValues.RNG)
 				}
-				if (amount <= 0 || fluid.hasNoFluids()) {
+				if (amount <= 0 || fluid.fluids().isEmpty()) {
 					it.remove()
 					continue
 				}
@@ -675,31 +681,31 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 
 	final override val buffer: MEPatternBufferPartMachine get() = this
 
-	private fun settings(index: Int) = patternInventory.getStackInSlot(index)
+	private fun settings(index: Int) = ItemUtil.getStack(patternInventory, index)
 		.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
 		.copyTag()
 
 	private fun matchesSlotRevision(index: Int, revision: Long): Boolean = index >= 0 && index < internalInventory.size && patternRevisions[index] == revision
 
-	fun hasEncodedPattern(index: Int): Boolean = patternInventory.getStackInSlot(index).getItem() is EncodedPatternItem<*>
+	fun hasEncodedPattern(index: Int): Boolean = ItemUtil.getStack(patternInventory, index).getItem() is EncodedPatternItem<*>
 
-	fun isSlotPaused(index: Int): Boolean = !patternInventory.getStackInSlot(index).isEmpty() && settings(index).getBoolean("gtpm:paused")
+	fun isSlotPaused(index: Int): Boolean = !ItemUtil.getStack(patternInventory, index).isEmpty() && settings(index).getBooleanOr("gtpm:paused", false)
 
-	fun recipeId(index: Int): String = settings(index).getString("gtpm:recipe")
+	fun recipeId(index: Int): String = settings(index).getStringOr("gtpm:recipe", "")
 
-	protected fun lookupType(id: ResourceLocation): GTRecipeType? {
-		val holder = level?.recipeManager?.byKey(id)?.orElse(null)
+	protected fun lookupType(id: Identifier): GTRecipeType? {
+		val holder = (level as? ServerLevel)?.recipeAccess()?.byKey(ResourceKey.create(Registries.RECIPE, id))?.orElse(null)
 		return holder?.value()?.type as? GTRecipeType
 	}
 
-	open fun routeRecipe(index: Int, entry: MEPatternPartMachine): ResourceLocation? = lockedRecipe(index, entry)
+	open fun routeRecipe(index: Int, entry: MEPatternPartMachine): Identifier? = lockedRecipe(index, entry)
 
-	fun lockedRecipe(index: Int, entry: MEPatternPartMachine): ResourceLocation? {
+	fun lockedRecipe(index: Int, entry: MEPatternPartMachine): Identifier? {
 		val tag = settings(index)
-		if (tag.getBoolean("gtpm:unlocked")) return null
-		val value = tag.getString("gtpm:recipe")
+		if (tag.getBooleanOr("gtpm:unlocked", false)) return null
+		val value = tag.getStringOr("gtpm:recipe", "")
 		if (value.isEmpty()) return null
-		val id = ResourceLocation.tryParse(value)
+		val id = Identifier.tryParse(value)
 		val mode = entry.selectedMode()
 		if (id == null || (mode != null && lookupType(id) !== mode)) return null
 		return id
@@ -710,7 +716,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	@RPCMethod
 	fun configurePatternRecipe(index: Int, revision: Long, value: String, lock: Boolean) {
 		if (!matchesSlotRevision(index, revision) || !hasEncodedPattern(index) || value.length > 256) return
-		val id = if (value.isEmpty()) null else ResourceLocation.tryParse(value) ?: return
+		val id = if (value.isEmpty()) null else Identifier.tryParse(value) ?: return
 		if (id != null && (if (lock) lookupType(id) == null else value != recipeId(index))) return
 		val tag = settings(index).apply {
 			if (id == null) remove("gtpm:recipe") else putString("gtpm:recipe", id.toString())
@@ -732,13 +738,13 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	}
 
 	private fun updatePattern(index: Int, tag: CompoundTag) {
-		val stack = patternInventory.getStackInSlot(index).copy()
+		val stack = ItemUtil.getStack(patternInventory, index)
 		if (tag.isEmpty()) {
 			stack.remove(DataComponents.CUSTOM_DATA)
 		} else {
 			stack.set<CustomData>(DataComponents.CUSTOM_DATA, CustomData.of(tag))
 		}
-		patternInventory.setStackInSlot(index, stack)
+		patternInventory.set(index, stack)
 		refreshPattern(index, false)
 		internalInventory[index].onContentsChanged()
 		invalidateMatches()
@@ -749,26 +755,20 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 	fun clickPatternItem(sender: RPCSender, index: Int, revision: Long, slot: Int) {
 		if (!matchesSlotRevision(index, revision) || slot < 0 || slot >= 9) return
 		val menu = sender.asPlayer()?.containerMenu ?: return
-		val carried = menu.getCarried()
-		val storage = slotItems[index].storage
-		if (carried.isEmpty()) {
-			menu.setCarried(storage.extractItem(slot, 64, false))
-		} else {
-			menu.setCarried(storage.insertItem(slot, carried, false))
-		}
+		slotItems[index].click(menu, slot)
 	}
 
 	@RPCMethod
 	fun clickPatternFluid(sender: RPCSender, index: Int, revision: Long, slot: Int, shiftDown: Boolean) {
 		if (!matchesSlotRevision(index, revision) || slot < 0 || slot >= 9) return
 		FluidContainerSlotInteraction(slotFluids[index].getStorages()[slot], true, true)
-			.click(sender.asPlayer(), shiftDown)
+			.click(sender.asPlayer() ?: return, shiftDown)
 	}
 
 	@RPCMethod
 	fun configurePatternCircuit(index: Int, revision: Long, value: Int) {
 		if (!matchesSlotRevision(index, revision) || value < -1 || value > 32 || !isCircuitSlotEnabled()) return
-		slotCircuits[index].setStackInSlot(0, if (value < 0) ItemStack.EMPTY else IntCircuitBehaviour.stack(value))
+		slotCircuits[index].storage.set(0, if (value < 0) ItemStack.EMPTY else IntCircuitBehaviour.stack(value))
 	}
 
 	internal fun attachBufferConfigurators(configuratorPanel: ConfiguratorPanel) {
@@ -803,7 +803,7 @@ open class MEPatternBufferPartMachine(info: BlockEntityCreationInfo, capacity: I
 			)
 				.setTankClickHandler { tankIndex, event ->
 					if (!player.level().isClientSide() ||
-						FluidUtil.getFluidHandler(player.containerMenu.getCarried()).isEmpty()
+						ItemAccess.forPlayerCursor(player, player.containerMenu).getCapability(Capabilities.Fluid.ITEM) == null
 					) {
 						return@setTankClickHandler false
 					}

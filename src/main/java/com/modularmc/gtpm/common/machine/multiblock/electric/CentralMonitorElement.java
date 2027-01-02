@@ -53,7 +53,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
@@ -181,9 +183,8 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
         partPages = new ObjectArrayList<>(machine.getParts());
 
         UITemplate.setBounds(this, 0, 0, PAGE_WIDTH, PAGE_HEIGHT);
-        style(style -> style
-                .backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
-                .overflowVisible(true));
+        style(style -> style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE));
+        setOverflowVisible(true);
 
         overviewElement = UITemplate.setBounds(new UIElement(), 0, 0, PAGE_WIDTH, PAGE_HEIGHT);
         groupElement = UITemplate.setBounds(new UIElement(), 0, 0, PAGE_WIDTH, PAGE_HEIGHT);
@@ -627,10 +628,10 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
         }
 
         IMonitorComponent target = selectedTargetPosition == null ? null : components.get(selectedTargetPosition);
-        IItemHandler dataItems = target == null ? null : target.getDataItems();
+        ResourceHandler<ItemResource> dataItems = target == null ? null : target.getDataItems();
         boolean showDataSlot = !hidden && dataItems != null;
         if (showDataSlot) {
-            dataSlotCount = Math.max(1, dataItems.getSlots());
+            dataSlotCount = Math.max(1, dataItems.size());
             dataSlotInput.setMax(dataSlotCount);
             dataSlotInput.setValue(dataSlot);
         }
@@ -668,7 +669,7 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
     private void rebuildModuleConfiguration(MonitorGroup group,
                                             AuthoritativeModuleState authoritativeState) {
         moduleConfigurationHost.clearAllChildren();
-        ItemStack moduleStack = group.getItemStackHandler().getStackInSlot(0);
+        ItemStack moduleStack = ItemUtil.getStack(group.getItemStackHandler(), 0);
         if (moduleStack.getItem() instanceof IComponentItem componentItem) {
             for (IItemComponent component : componentItem.getComponents()) {
                 if (component instanceof IMonitorModuleItem module) {
@@ -704,7 +705,7 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
             return;
         }
         selectedTargetPosition = position;
-        IItemHandler dataItems = component.getDataItems();
+        ResourceHandler<ItemResource> dataItems = component.getDataItems();
         if (dataItems == null) {
             return;
         }
@@ -712,7 +713,7 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
         if (selectedGroup != null) {
             dataSlot = selectedGroup.getDataSlot() + 1;
         }
-        dataSlotCount = Math.max(1, dataItems.getSlots());
+        dataSlotCount = Math.max(1, dataItems.size());
         dataSlot = Math.max(1, Math.min(dataSlotCount, dataSlot));
     }
 
@@ -890,7 +891,7 @@ public final class CentralMonitorElement extends UIElement implements IFancyUIPr
         private static final long NON_TEXT_CONFIGURATION_REVISION = -1;
 
         private static AuthoritativeModuleState capture(MonitorGroup group) {
-            ItemStack module = group.getItemStackHandler().getStackInSlot(0);
+            ItemStack module = ItemUtil.getStack(group.getItemStackHandler(), 0);
             if (TextModuleBehaviour.isTextModule(module)) {
                 return new AuthoritativeModuleState(
                         group.getModuleSlotIncarnation(),

@@ -54,7 +54,7 @@ title: 多方块结构文件
 
 - 加载器只索引已加载模组的 `multiblock/`。两个模组或两种格式发布了同一个键会报重复定义。没有资源时，注册的 Java 或 Kotlin 工厂可以提供独立布局。使用 `appendDefinition()` 的工厂需要对应资源。代码注册的成型条件继续生效。
 - `<游戏目录>/gtpm/multiblock-cache/` 是生成副本。编辑模组的源文件后重新加载。同一键的独立二进制来源应发布在模组的 `binary/` 下。缓存目录中遗留的二进制不会覆盖 JSON。
-- 在开发环境的集成服务端，管理员可运行 `/gtceu structure_cache reload`。追加 `json` 或 `binary` 可按发布格式重载。再追加机器 ID 可只重载该机器的主结构和命名结构，例如 `/gtceu structure_cache reload json gtpm:distillation_tower`。更换发布格式后执行全量重载。
+- 在开发环境的集成服务端，管理员可运行 `/gtpm structure_cache reload`。追加 `json` 或 `binary` 可按发布格式重载。再追加机器 ID 可只重载该机器的主结构和命名结构，例如 `/gtpm structure_cache reload json gtpm:distillation_tower`。更换发布格式后执行全量重载。
 
 ## 最小定义
 
@@ -108,7 +108,7 @@ title: 多方块结构文件
 
 超净间和木炭堆的主机可以放在顶面边框以内的任意位置。宽度等于左、右墙距之和加上主机占用的一格，深度同理。超净间的宽、深各为 5–15 格，木炭堆各为 3–11 格。例如超净间用 `{"<=":[{"+":["$left","$right"]},14]}` 限制总宽度，左 1 格、右 13 格和左右各 7 格都能搭出 15 格宽的结构。
 
-可直接查看 [蒸馏塔](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/distillation_tower/_main.json)、[超净间](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/cleanroom/_main.json) 和 [木炭堆点火器](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/resources/multiblock/gtpm/json/charcoal_pile_igniter/_main.json) 的完整定义。
+可直接查看 [蒸馏塔](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/resources/multiblock/gtpm/json/distillation_tower/_main.json)、[超净间](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/resources/multiblock/gtpm/json/cleanroom/_main.json) 和 [木炭堆点火器](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/resources/multiblock/gtpm/json/charcoal_pile_igniter/_main.json) 的完整定义。
 
 ## 谓词与数量
 

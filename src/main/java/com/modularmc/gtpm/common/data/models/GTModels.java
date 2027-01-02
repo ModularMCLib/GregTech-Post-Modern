@@ -5,353 +5,311 @@ import com.modularmc.gtpm.api.block.*;
 import com.modularmc.gtpm.api.block.property.GTBlockStateProperties;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.fluids.GTFluid;
-import com.modularmc.gtpm.api.fluids.store.FluidStorage;
 import com.modularmc.gtpm.api.fluids.store.FluidStorageKey;
 import com.modularmc.gtpm.api.machine.multiblock.IBatteryData;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
+import com.modularmc.gtpm.client.model.ItemBakedModel;
+import com.modularmc.gtpm.client.model.item.FacadeUnbakedModel;
+import com.modularmc.gtpm.client.model.item.GTItemProperty;
+import com.modularmc.gtpm.client.model.item.GTItemTintSource;
 import com.modularmc.gtpm.common.block.*;
-import com.modularmc.gtpm.core.MixinHelpers;
-import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
+import com.modularmc.gtpm.common.item.GTBucketItem;
+import com.modularmc.gtpm.common.item.behavior.NanoSaberBehavior;
+import com.modularmc.gtpm.utils.data.RuntimeBlockstateProvider;
 
 import com.modularmc.registrate.providers.DataGenContext;
 import com.modularmc.registrate.providers.generators.RegistrateBlockModelGenerator;
 import com.modularmc.registrate.providers.generators.RegistrateItemModelGenerator;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.*;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
+import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.client.model.generators.ModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.ModelProvider;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.client.model.ExtraFaceData;
+import net.neoforged.neoforge.client.model.item.DynamicFluidContainerModel;
 
-import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-import java.io.BufferedReader;
-import java.io.IOException;
+import java.util.Optional;
+
+import static net.minecraft.client.data.models.BlockModelGenerators.*;
 
 public class GTModels {
 
-    public static final ResourceLocation BLANK_TEXTURE = GTPM.id("block/void");
-
     public static final String ACTIVE_SUFFIX = "_active";
 
-    // region BLOCK MODELS
+    public static NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider>
+            createModelBlockState(Identifier model) {
+        return (ctx, prov) -> prov.state(createSimpleBlock(ctx.getEntry(), plainVariant(model)));
+    }
 
-    public static NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> createModelBlockState(ResourceLocation modelLocation) {
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            dimensionMarker(String name) {
         return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models().getExistingFile(modelLocation));
+            String path = "dim_markers/" + name + "/";
+            prov.generateWithTemplate(ctx.get(),
+                    ModelTemplates.CUBE.extend().guiLight(UnbakedModel.GuiLight.FRONT).build(),
+                    new TextureMapping()
+                            .put(TextureSlot.DOWN, prov.modBlockTexture(path + "down"))
+                            .put(TextureSlot.UP, prov.modBlockTexture(path + "up"))
+                            .put(TextureSlot.NORTH, prov.modBlockTexture(path + "north"))
+                            .put(TextureSlot.SOUTH, prov.modBlockTexture(path + "south"))
+                            .put(TextureSlot.EAST, prov.modBlockTexture(path + "east"))
+                            .put(TextureSlot.WEST, prov.modBlockTexture(path + "west"))
+                            .copySlot(TextureSlot.NORTH, TextureSlot.PARTICLE));
         };
     }
 
     public static void createCrossBlockState(DataGenContext<Block, ? extends Block> ctx,
                                              RegistrateBlockModelGenerator prov) {
-        prov.simpleBlock(ctx.getEntry(), prov.models().cross(ctx.getName(), prov.blockTexture(ctx.getEntry())));
+        prov.generateWithTemplate(ctx.get(), ModelTemplates.CROSS, TextureMapping.cross(ctx.get()));
     }
 
-    public static void cellModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
-        // empty model
-        prov.getBuilder("item/" + prov.name(ctx::getEntry) + "_empty")
-                .parent(new ModelFile.UncheckedModelFile("item/generated"))
-                .texture("layer0", prov.modLoc("item/%s/base".formatted(prov.name(ctx))));
-
-        // filled model
-        prov.getBuilder("item/" + prov.name(ctx::getEntry) + "_filled")
-                .parent(new ModelFile.UncheckedModelFile("item/generated"))
-                .texture("layer0", prov.modLoc("item/%s/base".formatted(prov.name(ctx))))
-                .texture("layer1", prov.modLoc("item/%s/overlay".formatted(prov.name(ctx))));
-
-        // root model
-        prov.generateFlatItem(ctx.get(), prov.modLoc("item/%s/base".formatted(prov.name(ctx))))
-                .override().predicate(GTPM.id("fluid_cell"), 0)
-                .model(new ModelFile.UncheckedModelFile(prov.modLoc("item/%s_empty".formatted(prov.name(ctx)))))
-                .end()
-                .override().predicate(GTPM.id("fluid_cell"), 1)
-                .model(new ModelFile.UncheckedModelFile(prov.modLoc("item/%s_filled".formatted(prov.name(ctx)))))
-                .end();
-    }
-
-    public static <
-            T extends Item> NonNullBiConsumer<DataGenContext<Item, T>, RegistrateItemModelGenerator> overrideModel(ResourceLocation predicate,
-                                                                                                                   int modelNumber) {
-        if (modelNumber <= 0) return NonNullBiConsumer.noop();
+    /** The fluid sprite and tint come from the contained stack. The optional cover restores the outer casing. */
+    public static <T extends Item> NonNullBiConsumer<DataGenContext<Item, T>, RegistrateItemModelGenerator>
+            cellModel(boolean cover) {
         return (ctx, prov) -> {
-            var rootModel = prov.generateFlatItem(ctx.get(), prov.modLoc("item/%s/1".formatted(prov.name(ctx))));
-            for (int i = 0; i < modelNumber; i++) {
-                var subModelBuilder = prov.getBuilder("item/" + prov.name(ctx::getEntry) + "/" + i)
-                        .parent(new ModelFile.UncheckedModelFile("item/generated"));
-                subModelBuilder.texture("layer0", prov.modLoc("item/%s/%d".formatted(prov.name(ctx), i + 1)));
+            var base = Optional.of(prov.modItemTexture(ctx.getName() + "/base"));
+            var mask = Optional.of(prov.modItemTexture(ctx.getName() + "/overlay"));
+            var textures = new DynamicFluidContainerModel.Textures(Optional.empty(), base, mask,
+                    cover ? base : Optional.empty());
+            prov.itemModelOutput.accept(ctx.get(),
+                    new DynamicFluidContainerModel.Unbaked(textures, Fluids.EMPTY, false, true, true));
+        };
+    }
 
-                rootModel = rootModel.override().predicate(predicate, i / 100f)
-                        .model(new ModelFile.UncheckedModelFile(prov.modLoc("item/%s/%d".formatted(prov.name(ctx), i))))
-                        .end();
+    public static void machineItemModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        prov.itemModelOutput.accept(ctx.get(), new ItemBakedModel.Unbaked(ctx.getId().withPrefix("block/machine/")));
+    }
+
+    public static void existingItemModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        prov.createWithExistingModel(ctx.get(), ctx.getId().withPrefix("item/"));
+    }
+
+    public static void facadeModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        prov.itemModelOutput.accept(ctx.get(), new FacadeUnbakedModel.Item(ctx.getId().withPrefix("item/")));
+    }
+
+    public static void lighterModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        var id = ctx.getId().withPrefix("item/");
+        prov.itemModelOutput.accept(ctx.get(), ItemModelUtils.rangeSelect(new GTItemProperty(GTPM.id("lighter_open")),
+                ItemModelUtils.plainModel(id.withSuffix("_closed")),
+                ItemModelUtils.override(ItemModelUtils.plainModel(id.withSuffix("_open")), 1)));
+    }
+
+    public static void nanoSaberModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        var id = ctx.getId().withPrefix("item/");
+        var closed = ModelTemplates.FLAT_ITEM.create(id, TextureMapping.layer0(new Material(id.withSuffix("/normal"))),
+                prov.modelOutput);
+        var active = id.withSuffix("/active");
+        ModelTemplates.FLAT_HANDHELD_ITEM.extend().itemLayerFaceData("layer0", new ExtraFaceData(-1, 15, false))
+                .build().create(active, TextureMapping.layer0(new Material(active)), prov.modelOutput);
+        prov.itemModelOutput.accept(ctx.get(), ItemModelUtils.rangeSelect(new GTItemProperty(NanoSaberBehavior.OVERRIDE_KEY_LOCATION),
+                ItemModelUtils.plainModel(closed), ItemModelUtils.override(ItemModelUtils.plainModel(active), 1)));
+    }
+
+    public static void turbineModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        prov.generateFlatItem(ctx.get(), ModelTemplates.FLAT_ITEM, TextureMapping.layer0(prov.modItemTexture("tools/turbine")),
+                new GTItemTintSource(0));
+    }
+
+    public static <T extends Item> NonNullBiConsumer<DataGenContext<Item, T>, RegistrateItemModelGenerator>
+            rangeModel(Identifier property, int count) {
+        return (ctx, prov) -> {
+            var entries = new ObjectArrayList<RangeSelectItemModel.Entry>(count);
+            var root = ctx.getId().withPrefix("item/");
+            for (int i = 0; i < count; i++) {
+                var id = ModelTemplates.FLAT_ITEM.create(root.withSuffix("/" + i),
+                        TextureMapping.layer0(new Material(root.withSuffix("/" + (i + 1)))), prov.modelOutput);
+                entries.add(ItemModelUtils.override(ItemModelUtils.plainModel(id), i));
             }
+            prov.itemModelOutput.accept(ctx.get(), ItemModelUtils.rangeSelect(new GTItemProperty(property), entries));
         };
     }
 
-    public static void createTextureModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov,
-                                          ResourceLocation texture) {
-        prov.generateFlatItem(ctx.get(), texture);
+    public static void rubberTreeSaplingModel(DataGenContext<Item, BlockItem> ctx, RegistrateItemModelGenerator prov) {
+        prov.generateFlatBlockItem(ctx.get());
     }
 
-    public static void rubberTreeSaplingModel(DataGenContext<Item, BlockItem> context,
-                                              RegistrateItemModelGenerator provider) {
-        provider.generateFlatItem(context.get(), provider.modLoc("block/" + provider.name(context)));
+    public static void lampItemModel(DataGenContext<Item, ? extends Item> ctx, RegistrateItemModelGenerator prov) {
+        var model = ctx.getId().withPrefix("block/");
+        prov.itemModelOutput.accept(ctx.get(), ItemModelUtils.rangeSelect(new GTItemProperty(GTPM.id("lamp")),
+                ItemModelUtils.plainModel(model.withSuffix("_off")),
+                ItemModelUtils.override(ItemModelUtils.plainModel(model), 1),
+                ItemModelUtils.override(ItemModelUtils.plainModel(model.withSuffix("_bloom")), 2)));
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, LampBlock>, RegistrateBlockModelGenerator> lampModel(DyeColor color,
-                                                                                                               boolean border) {
+    public static NonNullBiConsumer<DataGenContext<Block, LampBlock>, RegistrateBlockModelGenerator>
+            lampModel(DyeColor color, boolean border) {
         return (ctx, prov) -> {
-            final String borderPart = (border ? "" : "_borderless");
-            ModelFile parentOn = prov.models().getExistingFile(prov.modLoc("block/lamp" + borderPart));
-            ModelFile parentOff = prov.models().getExistingFile(prov.modLoc("block/lamp" + borderPart + "_off"));
-
-            prov.getVariantBuilder(ctx.getEntry())
-                    .forAllStates(state -> {
-                        if (LampBlock.isLightActive(state)) {
-                            ModelBuilder<?> model = prov.models()
-                                    .getBuilder(ctx.getName() +
-                                            (state.getValue(GTBlockStateProperties.BLOOM) ? "_bloom" : ""))
-                                    .parent(parentOn);
-                            if (border) {
-                                model.texture("active", "block/lamps/" + color.getName());
-                                if (state.getValue(GTBlockStateProperties.BLOOM)) {
-                                    model.texture("active_overlay", "block/lamps/" + color.getName() + "_emissive");
-                                } else {
-                                    model.texture("active_overlay", "block/lamps/" + color.getName());
-                                }
-                            } else {
-                                if (state.getValue(GTBlockStateProperties.BLOOM)) {
-                                    model.texture("active",
-                                            "block/lamps/" + color.getName() + "_borderless_emissive");
-                                } else {
-                                    model.texture("active",
-                                            "block/lamps/" + color.getName() + "_borderless");
-                                }
-                            }
-                            return ConfiguredModel.builder()
-                                    .modelFile(model)
-                                    .build();
-                        } else {
-                            return ConfiguredModel.builder()
-                                    .modelFile(prov.models()
-                                            .getBuilder(ctx.getName() + "_off")
-                                            .parent(parentOff)
-                                            .texture("inactive",
-                                                    "block/lamps/" + color.getName() + "_off" + borderPart))
-                                    .build();
-                        }
-                    });
+            var block = ctx.get();
+            String suffix = border ? "" : "_borderless";
+            var base = GTPM.id("block/lamp" + suffix);
+            var texture = GTPM.id("block/lamps/" + color.getName());
+            var off = prov.getBuilder().parent(base.withSuffix("_off"))
+                    .texture(TextureSlot.create("inactive"), new Material(texture.withSuffix("_off" + suffix)))
+                    .build(ctx.getId().withPrefix("block/").withSuffix("_off"));
+            var normal = prov.getBuilder().parent(base);
+            var bloom = prov.getBuilder().parent(base);
+            var active = TextureSlot.create("active");
+            normal.texture(active, new Material(texture.withSuffix(suffix)));
+            if (border) {
+                var overlay = TextureSlot.create("active_overlay");
+                normal.texture(overlay, new Material(texture));
+                bloom.texture(active, new Material(texture)).texture(overlay, new Material(texture.withSuffix("_emissive")));
+            } else {
+                bloom.texture(active, new Material(texture.withSuffix("_borderless_emissive")));
+            }
+            var on = normal.build(block);
+            var lit = bloom.build(on.withSuffix("_bloom"));
+            prov.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(
+                    PropertyDispatch.initial(LampBlock.INVERTED, LampBlock.POWERED, LampBlock.BLOOM)
+                            .generate((inverted, powered, glowing) -> plainVariant(inverted == powered ? off : glowing ? lit : on))));
         };
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> randomRotatedModel(ResourceLocation texturePath) {
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            randomRotatedModel(Identifier texture) {
         return (ctx, prov) -> {
-            Block block = ctx.getEntry();
-            ModelFile cubeAll = prov.models().cubeAll(ctx.getName(), texturePath);
-            ModelFile cubeMirroredAll = prov.models().singleTexture(ctx.getName() + "_mirrored",
-                    prov.mcLoc(ModelProvider.BLOCK_FOLDER + "/cube_mirrored_all"), "all", texturePath);
-            ConfiguredModel[] models = ConfiguredModel.builder()
-                    .modelFile(cubeAll)
-                    .rotationY(0)
-                    .nextModel()
-                    .modelFile(cubeAll)
-                    .rotationY(180)
-                    .nextModel()
-                    .modelFile(cubeMirroredAll)
-                    .rotationY(0)
-                    .nextModel()
-                    .modelFile(cubeMirroredAll)
-                    .rotationY(180)
-                    .build();
-            prov.simpleBlock(block, models);
+            var mapping = TextureMapping.cube(new Material(texture));
+            var normal = plainModel(ModelTemplates.CUBE_ALL.create(ctx.get(), mapping, prov.modelOutput));
+            prov.blockStateOutput.accept(createMirroredCubeGenerator(ctx.get(), normal, mapping, prov.modelOutput));
         };
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> createSidedCasingModel(ResourceLocation texture) {
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            createSidedCasingModel(Identifier texture) {
+        return (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_BOTTOM_TOP,
+                casing(texture, "bottom"));
+    }
+
+    private static TextureMapping casing(Identifier id, String bottom) {
+        return new TextureMapping().put(TextureSlot.SIDE, new Material(id.withSuffix("/side")))
+                .put(TextureSlot.BOTTOM, new Material(id.withSuffix("/" + bottom)))
+                .put(TextureSlot.TOP, new Material(id.withSuffix("/top")));
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider>
+            cubeAllModel(Identifier texture) {
         return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models().cubeBottomTop(ctx.getName(),
-                    texture.withSuffix("/side"),
-                    texture.withSuffix("/bottom"),
-                    texture.withSuffix("/top")));
+            var id = ModelTemplates.CUBE_ALL.create(ctx.get(), TextureMapping.cube(new Material(texture)), prov.modelOutput());
+            prov.state(createSimpleBlock(ctx.get(), plainVariant(id)));
         };
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, ? extends Block>, GTBlockstateProvider> cubeAllModel(ResourceLocation texture) {
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            createMachineCasingModel(String tierName) {
+        return (ctx, prov) -> prov.create(ctx.get(), prov.getBuilder().parent(GTPM.id("block/cube/tinted/bottom_top"))
+                .texture(TextureSlot.BOTTOM, prov.modBlockTexture("casings/voltage/" + tierName + "/bottom"))
+                .texture(TextureSlot.TOP, prov.modBlockTexture("casings/voltage/" + tierName + "/top"))
+                .texture(TextureSlot.SIDE, prov.modBlockTexture("casings/voltage/" + tierName + "/side")).build(ctx.get()));
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            createHermeticCasingModel(String tierName) {
+        return (ctx, prov) -> prov.create(ctx.get(), prov.getBuilder().parent(GTPM.id("block/hermetic_casing"))
+                .texture(TextureSlot.create("bot_bottom"), prov.modBlockTexture("casings/voltage/" + tierName + "/bottom"))
+                .texture(TextureSlot.create("bot_top"), prov.modBlockTexture("casings/voltage/" + tierName + "/top"))
+                .texture(TextureSlot.create("bot_side"), prov.modBlockTexture("casings/voltage/" + tierName + "/side"))
+                .build(ctx.get()));
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            createSteamCasingModel(String material) {
+        return createSidedCasingModel(GTPM.id("block/casings/steam/" + material));
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, CoilBlock>, RegistrateBlockModelGenerator>
+            createCoilModel(ICoilType type) {
+        return glowingCasing(type.getTexture());
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, BatteryBlock>, RegistrateBlockModelGenerator>
+            createBatteryBlockModel(IBatteryData battery) {
+        return (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_BOTTOM_TOP,
+                casing(GTPM.id("block/casings/battery/" + battery.getBatteryName()), "top"));
+    }
+
+    public static NonNullBiConsumer<DataGenContext<Block, FusionCasingBlock>, RegistrateBlockModelGenerator>
+            createFusionCasingModel(IFusionCasingType type) {
+        return glowingCasing(type.getTexture());
+    }
+
+    private static <B extends ActiveBlock> NonNullBiConsumer<DataGenContext<Block, B>, RegistrateBlockModelGenerator>
+            glowingCasing(Identifier texture) {
         return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models().cubeAll(ctx.getName(), texture));
+            var id = ModelTemplates.CUBE_ALL.create(ctx.get(), TextureMapping.cube(new Material(texture)), prov.modelOutput);
+            prov.getBuilder().parent(GTPM.id("block/cube_2_layer/all"))
+                    .texture(TextureSlot.create("bot_all"), new Material(texture))
+                    .texture(TextureSlot.create("top_all"), new Material(texture.withSuffix("_bloom")))
+                    .build(id.withSuffix(ACTIVE_SUFFIX));
+            active(ctx.get(), prov, id);
         };
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> createMachineCasingModel(String tierName) {
-        return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(),
-                    prov.models()
-                            .withExistingParent("%s_machine_casing".formatted(tierName),
-                                    GTPM.id("block/cube/tinted/bottom_top"))
-                            .texture("bottom", GTPM.id("block/casings/voltage/%s/bottom".formatted(tierName)))
-                            .texture("top", GTPM.id("block/casings/voltage/%s/top".formatted(tierName)))
-                            .texture("side", GTPM.id("block/casings/voltage/%s/side".formatted(tierName))));
-        };
+    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator>
+            createCleanroomFilterModel(IFilterType type) {
+        return (ctx, prov) -> prov.generateWithTemplate(ctx.get(), ModelTemplates.CUBE_ALL,
+                TextureMapping.cube(prov.modBlockTexture("casings/cleanroom/" + type.getSerializedName())));
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> createHermeticCasingModel(String tierName) {
-        return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models()
-                    .withExistingParent("%s_hermetic_casing".formatted(tierName), GTPM.id("block/hermetic_casing"))
-                    .texture("bot_bottom", GTPM.id("block/casings/voltage/%s/bottom".formatted(tierName)))
-                    .texture("bot_top", GTPM.id("block/casings/voltage/%s/top".formatted(tierName)))
-                    .texture("bot_side", GTPM.id("block/casings/voltage/%s/side".formatted(tierName))));
-        };
+    public static NonNullBiConsumer<DataGenContext<Block, ActiveBlock>, RegistrateBlockModelGenerator>
+            createActiveModel(Identifier model) {
+        return (ctx, prov) -> active(ctx.get(), prov, model);
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> createSteamCasingModel(String material) {
-        return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models().cubeBottomTop(ctx.getName(),
-                    GTPM.id("block/casings/steam/%s/side".formatted(material)),
-                    GTPM.id("block/casings/steam/%s/bottom".formatted(material)),
-                    GTPM.id("block/casings/steam/%s/top".formatted(material))));
-        };
+    private static void active(Block block, RegistrateBlockModelGenerator prov, Identifier model) {
+        prov.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(createBooleanModelDispatch(
+                GTBlockStateProperties.ACTIVE, plainVariant(model.withSuffix(ACTIVE_SUFFIX)), plainVariant(model))));
     }
 
-    public static NonNullBiConsumer<DataGenContext<Block, CoilBlock>, RegistrateBlockModelGenerator> createCoilModel(ICoilType coilType) {
+    public static NonNullBiConsumer<DataGenContext<Block, ActiveBlock>, RegistrateBlockModelGenerator>
+            createFireboxModel(BoilerFireboxType type) {
         return (ctx, prov) -> {
-            String name = ctx.getName();
-            ActiveBlock block = ctx.getEntry();
-            ModelFile inactive = prov.models().cubeAll(name, coilType.getTexture());
-            ModelFile active = prov.models().withExistingParent(name + "_active", GTPM.id("block/cube_2_layer/all"))
-                    .texture("bot_all", coilType.getTexture())
-                    .texture("top_all", coilType.getTexture().withSuffix("_bloom"));
-            prov.getVariantBuilder(block)
-                    .partialState().with(GTBlockStateProperties.ACTIVE, false).modelForState().modelFile(inactive)
-                    .addModel()
-                    .partialState().with(GTBlockStateProperties.ACTIVE, true).modelForState().modelFile(active)
-                    .addModel();
-        };
-    }
-
-    public static NonNullBiConsumer<DataGenContext<Block, BatteryBlock>, RegistrateBlockModelGenerator> createBatteryBlockModel(IBatteryData batteryData) {
-        return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models().cubeBottomTop(ctx.getName(),
-                    GTPM.id("block/casings/battery/" + batteryData.getBatteryName() + "/side"),
-                    GTPM.id("block/casings/battery/" + batteryData.getBatteryName() + "/top"),
-                    GTPM.id("block/casings/battery/" + batteryData.getBatteryName() + "/top")));
-        };
-    }
-
-    public static NonNullBiConsumer<DataGenContext<Block, FusionCasingBlock>, RegistrateBlockModelGenerator> createFusionCasingModel(IFusionCasingType casingType) {
-        return (ctx, prov) -> {
-            String name = ctx.getName();
-            ActiveBlock block = ctx.getEntry();
-            ModelFile inactive = prov.models().cubeAll(name, casingType.getTexture());
-            ModelFile active = prov.models().withExistingParent(name + "_active", GTPM.id("block/cube_2_layer/all"))
-                    .texture("bot_all", casingType.getTexture())
-                    .texture("top_all", casingType.getTexture().withSuffix("_bloom"));
-            prov.getVariantBuilder(block)
-                    .partialState().with(GTBlockStateProperties.ACTIVE, false).modelForState().modelFile(inactive)
-                    .addModel()
-                    .partialState().with(GTBlockStateProperties.ACTIVE, true).modelForState().modelFile(active)
-                    .addModel();
-        };
-    }
-
-    public static NonNullBiConsumer<DataGenContext<Block, Block>, RegistrateBlockModelGenerator> createCleanroomFilterModel(IFilterType type) {
-        return (ctx, prov) -> {
-            prov.simpleBlock(ctx.getEntry(), prov.models()
-                    .cubeAll(ctx.getName(), GTPM.id("block/casings/cleanroom/" + type.getSerializedName())));
-        };
-    }
-
-    public static NonNullBiConsumer<DataGenContext<Block, ActiveBlock>, RegistrateBlockModelGenerator> createActiveModel(ResourceLocation modelPath) {
-        return (ctx, prov) -> {
-            ActiveBlock block = ctx.getEntry();
-            ModelFile inactive = prov.models().getExistingFile(modelPath);
-            ModelFile active = prov.models().getExistingFile(modelPath.withSuffix("_active"));
-            prov.getVariantBuilder(block)
-                    .partialState().with(GTBlockStateProperties.ACTIVE, false).modelForState().modelFile(inactive)
-                    .addModel()
-                    .partialState().with(GTBlockStateProperties.ACTIVE, true).modelForState().modelFile(active)
-                    .addModel();
-        };
-    }
-
-    public static NonNullBiConsumer<DataGenContext<Block, ActiveBlock>, RegistrateBlockModelGenerator> createFireboxModel(BoilerFireboxType type) {
-        return (ctx, prov) -> {
-            String name = ctx.getName();
-            ActiveBlock block = ctx.getEntry();
-            ModelFile inactive = prov.models().cubeBottomTop(name, type.side(), type.bottom(), type.top());
-            ModelFile active = prov.models().withExistingParent(name + "_active", GTPM.id("block/fire_box_active"))
-                    .texture("side", type.side())
-                    .texture("bottom", type.bottom())
-                    .texture("top", type.top());
-            prov.getVariantBuilder(block)
-                    .partialState().with(GTBlockStateProperties.ACTIVE, false)
-                    .modelForState().modelFile(inactive).addModel()
-                    .partialState().with(GTBlockStateProperties.ACTIVE, true)
-                    .modelForState().modelFile(active).addModel();
+            var textures = new TextureMapping().put(TextureSlot.SIDE, new Material(type.side()))
+                    .put(TextureSlot.BOTTOM, new Material(type.bottom())).put(TextureSlot.TOP, new Material(type.top()));
+            var id = ModelTemplates.CUBE_BOTTOM_TOP.create(ctx.get(), textures, prov.modelOutput);
+            prov.getBuilder().parent(GTPM.id("block/fire_box_active"))
+                    .texture(TextureSlot.SIDE, new Material(type.side()))
+                    .texture(TextureSlot.BOTTOM, new Material(type.bottom()))
+                    .texture(TextureSlot.TOP, new Material(type.top())).build(id.withSuffix(ACTIVE_SUFFIX));
+            active(ctx.get(), prov, id);
         };
     }
 
     public static void createPipeBlockModel(DataGenContext<Block, ? extends PipeBlock<?, ?, ?>> ctx,
                                             GTBlockstateProvider prov) {
-        // the pipe model generator handles adding its models to the provider by itself
-        ctx.getEntry().createPipeModel(prov).initModels();
+        ctx.get().createPipeModel(prov).initModels();
     }
 
-    // endregion
-
-    // region RUNTIME GEN
-
-    /**
-     * register fluid models for materials
-     */
     public static void registerMaterialFluidModels() {
+        var bucket = Optional.of(new Material(Identifier.withDefaultNamespace("item/bucket")));
+        var mask = Optional.of(new Material(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid")));
+        var textures = new DynamicFluidContainerModel.Textures(bucket, bucket, mask, Optional.empty());
         for (var material : GTRegistries.MATERIALS) {
-            var fluidProperty = material.getProperty(PropertyKey.FLUID);
-            if (fluidProperty == null) continue;
-
+            var property = material.getProperty(PropertyKey.FLUID);
+            if (property == null) continue;
+            var storage = property.getStorage();
             for (FluidStorageKey key : FluidStorageKey.allKeys()) {
-                FluidStorage storage = fluidProperty.getStorage();
-                // fluid block models.
-                FluidStorage.FluidEntry fluidEntry = storage.getEntry(key);
-                if (fluidEntry != null && fluidEntry.getBuilder() != null) {
-                    MixinHelpers.addFluidTexture(material, fluidEntry);
-                }
-
-                // bucket models.
-                Fluid fluid = storage.get(key);
-                if (fluid instanceof GTFluid gtFluid) {
-                    // read the base bucket model JSON
-                    JsonObject original;
-                    try (BufferedReader reader = Minecraft.getInstance().getResourceManager()
-                            .openAsReader(GTPM.id("models/item/bucket/bucket.json"))) {
-                        original = GsonHelper.parse(reader, true);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-
-                    JsonObject newJson = original.deepCopy();
-                    newJson.addProperty("fluid", BuiltInRegistries.FLUID.getKey(gtFluid).toString());
-                    if (gtFluid.getFluidType().isLighterThanAir()) {
-                        newJson.addProperty("flip_gas", true);
-                    }
-                    if (gtFluid.getFluidType().getLightLevel() > 0) {
-                        newJson.addProperty("apply_fluid_luminosity", true);
-                    }
-
-                    GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(gtFluid.getBucket()), newJson);
+                var entry = storage.getEntry(key);
+                if (entry == null) continue;
+                var builder = entry.getBuilder();
+                if (builder != null) builder.determineTextures(material, key);
+                if (entry.getFluid().get() instanceof GTFluid fluid && fluid.getBucket() instanceof GTBucketItem item) {
+                    RuntimeBlockstateProvider.INSTANCE.item(item, new DynamicFluidContainerModel.Unbaked(
+                            textures, fluid, fluid.getFluidType().isLighterThanAir(), true, fluid.getFluidType().getLightLevel() > 0));
                 }
             }
         }
     }
-
-    // endregion
 }

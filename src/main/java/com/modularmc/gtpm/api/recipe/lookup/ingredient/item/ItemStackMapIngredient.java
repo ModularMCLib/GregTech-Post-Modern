@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.recipe.lookup.ingredient.AbstractMapIngredient;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
@@ -27,13 +26,10 @@ public class ItemStackMapIngredient extends AbstractMapIngredient {
 
     @NotNull
     public static List<AbstractMapIngredient> from(Ingredient ingredient) {
-        List<AbstractMapIngredient> ingredients = new ObjectArrayList<>();
-        for (Ingredient.Value value : ingredient.getValues()) {
-            if (value instanceof Ingredient.ItemValue(ItemStack item)) {
-                ingredients.add(new ItemStackMapIngredient(item, ingredient));
-            }
-        }
-        return ingredients;
+        if (ingredient.getValues().unwrapKey().isPresent()) return List.of();
+        return ingredient.items()
+                .<AbstractMapIngredient>map(item -> new ItemStackMapIngredient(new ItemStack(item), ingredient))
+                .toList();
     }
 
     @NotNull

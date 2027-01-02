@@ -1,5 +1,6 @@
 {
 	"gtpm": {
-		"connection_texture": "gtpm:block/casings/cleanroom/plascrete_ctm"
+		"connection_texture": "gtpm:block/casings/cleanroom/plascrete_ctm",
+		"surface": "stone"
 	}
 }

@@ -1,50 +1,50 @@
 package com.modularmc.gtpm.api.pipenet;
 
+import com.modularmc.gtpm.api.sync_system.ClassSyncData;
+import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.gtpm.utils.GTUtil;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.*;
 
-public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>> extends SavedData {
+public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>> extends ManagedSavedData {
 
     private final ServerLevel serverLevel;
-    protected List<T> pipeNets = new ArrayList<>();
+    @SaveField
+    private final List<PipeNet<?>> pipeNets = new ObjectArrayList<>();
     protected final Map<ChunkPos, List<T>> pipeNetsByChunk = new HashMap<>();
 
     public LevelPipeNet(ServerLevel serverLevel) {
         this.serverLevel = serverLevel;
     }
 
-    public LevelPipeNet(ServerLevel serverLevel, CompoundTag tag, HolderLookup.Provider provider) {
-        this(serverLevel);
-        this.pipeNets = new ArrayList<>();
-        ListTag allEnergyNets = tag.getList("PipeNets", Tag.TAG_COMPOUND);
-        for (int i = 0; i < allEnergyNets.size(); i++) {
-            CompoundTag pNetTag = allEnergyNets.getCompound(i);
-            T pipeNet = createNetInstance();
-            pipeNet.importComponents(provider, readComponents(provider, pNetTag));
-            addPipeNetSilently(pipeNet);
+    static {
+        ClassSyncData.getClassData(LevelPipeNet.class).setCustomContextualCodecForField("pipeNets",
+                (ContextualFieldCodec<List<PipeNet<?>>>) context -> DataComponentMap.CODEC.listOf().xmap(
+                        entries -> ((LevelPipeNet<?, ?>) context.holder()).restoreNetworks(entries),
+                        networks -> networks.stream().map(net -> net.exportComponents(context.lookup())).toList()));
+    }
+
+    private List<PipeNet<?>> restoreNetworks(List<DataComponentMap> entries) {
+        for (var components : entries) {
+            T network = createNetInstance();
+            network.importComponents(serverLevel.registryAccess(), components);
+            addPipeNet(network);
         }
-        init();
+        pipeNets.forEach(PipeNet::onNodeConnectionsUpdate);
+        return pipeNets;
     }
 
     public ServerLevel getWorld() {
         return serverLevel;
-    }
-
-    protected void init() {
-        this.pipeNets.forEach(PipeNet::onNodeConnectionsUpdate);
     }
 
     public void addNode(BlockPos nodePos, NodeDataType nodeData, int mark, int openConnections, boolean isActive) {
@@ -113,7 +113,7 @@ public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     }
 
     public T getNetFromPos(BlockPos blockPos) {
-        List<T> pipeNetsInChunk = pipeNetsByChunk.getOrDefault(new ChunkPos(blockPos), Collections.emptyList());
+        List<T> pipeNetsInChunk = pipeNetsByChunk.getOrDefault(ChunkPos.containing(blockPos), Collections.emptyList());
         for (T pipeNet : pipeNetsInChunk) {
             if (pipeNet.containsNode(blockPos))
                 return pipeNet;
@@ -122,10 +122,6 @@ public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
     }
 
     protected void addPipeNet(T pipeNet) {
-        addPipeNetSilently(pipeNet);
-    }
-
-    protected void addPipeNetSilently(T pipeNet) {
         this.pipeNets.add(pipeNet);
         pipeNet.getContainedChunks().forEach(chunkPos -> addPipeNetToChunk(chunkPos, pipeNet));
         pipeNet.isValid = true;
@@ -140,26 +136,4 @@ public abstract class LevelPipeNet<NodeDataType, T extends PipeNet<NodeDataType>
 
     protected abstract T createNetInstance();
 
-    @Override
-    public CompoundTag save(CompoundTag compound, HolderLookup.Provider provider) {
-        ListTag allPipeNets = new ListTag();
-        for (T pipeNet : pipeNets) {
-            CompoundTag pNetTag = writeComponents(provider, pipeNet.exportComponents(provider));
-            allPipeNets.add(pNetTag);
-        }
-        compound.put("PipeNets", allPipeNets);
-        return compound;
-    }
-
-    private static DataComponentMap readComponents(HolderLookup.Provider provider, CompoundTag tag) {
-        return DataComponentMap.CODEC
-                .parse(provider.createSerializationContext(NbtOps.INSTANCE), tag)
-                .getOrThrow();
-    }
-
-    private static CompoundTag writeComponents(HolderLookup.Provider provider, DataComponentMap components) {
-        return (CompoundTag) DataComponentMap.CODEC
-                .encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), components)
-                .getOrThrow();
-    }
 }

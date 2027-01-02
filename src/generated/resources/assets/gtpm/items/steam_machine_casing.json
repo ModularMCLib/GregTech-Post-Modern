@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:block/steam_machine_casing"
+    }
+}

@@ -4,55 +4,58 @@ import com.modularmc.gtpm.api.machine.MetaMachine;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-/**
- * Jade provider which provides info for a specific machine type.
- *
- * @param <T>       Machine type
- * @param <TagType> Info data tag type
- */
-public abstract class MachineInfoProvider<T extends MetaMachine, TagType extends Tag>
-                                         implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+/** Client tooltip for data produced by the matching machine's server provider. */
+public abstract class MachineInfoProvider<D extends Tag> implements IBlockComponentProvider {
 
     @Getter
-    private final ResourceLocation uid;
-    public final Class<T> machineType;
+    private final Identifier uid;
+    private final Class<D> dataType;
 
-    public MachineInfoProvider(ResourceLocation uid, Class<T> type) {
-        this.uid = uid;
-        machineType = type;
+    protected MachineInfoProvider(Data<?, D> data, Class<D> dataType) {
+        this.uid = data.getUid();
+        this.dataType = dataType;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public void appendTooltip(ITooltip iTooltip, BlockAccessor block, IPluginConfig iPluginConfig) {
-        var be = block.getBlockEntity();
-        if (be == null || !block.getServerData().contains(uid.toString())) return;
-        addTooltip((TagType) block.getServerData().get(uid.toString()), iTooltip,
-                block.getPlayer(), block, be, iPluginConfig);
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor) {
-        var be = blockAccessor.getBlockEntity();
-        if (machineType.isAssignableFrom(be.getClass())) {
-            compoundTag.put(uid.toString(), write((T) be));
+    public final void appendTooltip(ITooltip tooltip, BlockAccessor block, IPluginConfig config) {
+        var entity = block.getBlockEntity();
+        var data = block.getServerData().get(uid.toString());
+        if (entity != null && dataType.isInstance(data)) {
+            addTooltip(dataType.cast(data), tooltip, block.getPlayer(), block, entity, config);
         }
     }
 
-    protected abstract TagType write(T machine);
-
-    protected abstract void addTooltip(TagType data, ITooltip tooltip, Player player, BlockAccessor block,
+    protected abstract void addTooltip(D data, ITooltip tooltip, Player player, BlockAccessor block,
                                        BlockEntity blockEntity, IPluginConfig config);
+
+    @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
+    public abstract static class Data<T extends MetaMachine, D extends Tag> implements IServerDataProvider<BlockAccessor> {
+
+        @Getter
+        private final Identifier uid;
+        public final Class<T> machineType;
+
+        @Override
+        public final void appendServerData(CompoundTag data, BlockAccessor block) {
+            var entity = block.getBlockEntity();
+            if (machineType.isInstance(entity)) {
+                data.put(uid.toString(), write(machineType.cast(entity)));
+            }
+        }
+
+        protected abstract D write(T machine);
+    }
 }

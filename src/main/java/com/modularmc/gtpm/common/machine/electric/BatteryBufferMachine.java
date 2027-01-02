@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.machine.electric;
 
+import com.google.common.math.LongMath;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
@@ -30,15 +31,21 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @TransPrefix(valuePrefix = "gtpm")
@@ -120,7 +127,7 @@ public class BatteryBufferMachine extends TieredEnergyMachine
         var handler = new CustomItemStackHandler(this.inventorySize) {
 
             @Override
-            public int getSlotLimit(int slot) {
+            protected long getCapacity(int slot, ItemResource resource) {
                 return 1;
             }
         };
@@ -229,56 +236,55 @@ public class BatteryBufferMachine extends TieredEnergyMachine
         energyContainer.checkOutputSubscription();
     }
 
-    private List<Object> getNonFullBatteries() {
-        List<Object> batteries = new ArrayList<>();
-        for (int i = 0; i < batteryInventory.getSlots(); i++) {
-            var batteryStack = batteryInventory.getStackInSlot(i);
-            var electricItem = GTCapabilityHelper.getElectricItem(batteryStack);
-            if (electricItem != null) {
-                if (electricItem.getCharge() < electricItem.getMaxCharge()) {
-                    batteries.add(electricItem);
+    private record Battery<T>(int slot, ItemStack stack, T energy) {}
+
+    private List<Battery<?>> getNonFullBatteries() {
+        var batteries = new ObjectArrayList<Battery<?>>(inventorySize);
+        for (int slot = 0; slot < batteryInventory.size(); slot++) {
+            var stack = ItemUtil.getStack(batteryInventory, slot);
+            if (stack.isEmpty()) continue;
+            var electric = GTCapabilityHelper.getElectricItem(stack);
+            if (electric != null) {
+                if (electric.getCharge() < electric.getMaxCharge()) {
+                    batteries.add(new Battery<>(slot, stack, electric));
                 }
             } else if (GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE) {
-                IEnergyStorage energyStorage = GTCapabilityHelper.getForgeEnergyItem(batteryStack);
-                if (energyStorage != null) {
-                    if (energyStorage.getEnergyStored() < energyStorage.getMaxEnergyStored()) {
-                        batteries.add(energyStorage);
-                    }
-                }
+                var storage = ItemAccess.forHandlerIndexStrict(batteryInventory, slot).getCapability(Capabilities.Energy.ITEM);
+                if (storage != null && !EnergyHandlerUtil.isFull(storage)) batteries.add(new Battery<>(slot, stack, storage));
             }
         }
         return batteries;
     }
 
-    private List<IElectricItem> getNonEmptyBatteries() {
-        List<IElectricItem> batteries = new ArrayList<>();
-        for (int i = 0; i < batteryInventory.getSlots(); i++) {
-            var batteryStack = batteryInventory.getStackInSlot(i);
-            var electricItem = GTCapabilityHelper.getElectricItem(batteryStack);
-            if (electricItem != null) {
-                if (electricItem.canProvideChargeExternally() && electricItem.getCharge() > 0) {
-                    batteries.add(electricItem);
-                }
+    private List<Battery<IElectricItem>> getNonEmptyBatteries() {
+        var batteries = new ObjectArrayList<Battery<IElectricItem>>(inventorySize);
+        for (int slot = 0; slot < batteryInventory.size(); slot++) {
+            var stack = ItemUtil.getStack(batteryInventory, slot);
+            var electric = GTCapabilityHelper.getElectricItem(stack);
+            if (electric != null && electric.canProvideChargeExternally() && electric.getCharge() > 0) {
+                batteries.add(new Battery<>(slot, stack, electric));
             }
         }
         return batteries;
     }
 
-    private List<Object> getAllBatteries() {
-        List<Object> batteries = new ArrayList<>();
-        for (int i = 0; i < batteryInventory.getSlots(); i++) {
-            var batteryStack = batteryInventory.getStackInSlot(i);
-            var electricItem = GTCapabilityHelper.getElectricItem(batteryStack);
-            if (electricItem != null) {
-                batteries.add(electricItem);
+    private long batteryEnergy(boolean capacity) {
+        long total = 0;
+        for (int slot = 0; slot < batteryInventory.size(); slot++) {
+            var stack = ItemUtil.getStack(batteryInventory, slot);
+            if (stack.isEmpty()) continue;
+            var electric = GTCapabilityHelper.getElectricItem(stack);
+            if (electric != null) {
+                total = LongMath.saturatedAdd(total, capacity ? electric.getMaxCharge() : electric.getCharge());
             } else if (GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE) {
-                IEnergyStorage energyStorage = GTCapabilityHelper.getForgeEnergyItem(batteryStack);
-                if (energyStorage != null) {
-                    batteries.add(energyStorage);
+                var storage = GTCapabilityHelper.getForgeEnergyItem(stack);
+                if (storage != null) {
+                    long fe = capacity ? storage.getCapacityAsLong() : storage.getAmountAsLong();
+                    total = LongMath.saturatedAdd(total, FeCompat.toEu(fe, FeCompat.ratio(false)));
                 }
             }
         }
-        return batteries;
+        return total;
     }
 
     private void changeState(State newState) {
@@ -381,18 +387,11 @@ public class BatteryBufferMachine extends TieredEnergyMachine
                 long energy = (outAmps + internalAmps) * voltage;
                 long distributed = energy / batteries.size();
 
-                boolean changed = false;
-                for (IElectricItem electricItem : batteries) {
-                    var charged = electricItem.discharge(distributed, tier, false, true, false);
-                    if (charged > 0) {
-                        changed = true;
-                    }
-                    energy -= charged;
-                    energyOutputPerSec += charged;
-                }
-
-                if (changed) {
-                    checkOutputSubscription();
+                for (var battery : batteries) {
+                    long discharged = battery.energy().discharge(distributed, tier, false, true, false);
+                    if (discharged > 0) getMachine().batteryInventory.set(battery.slot(), battery.stack());
+                    energy -= discharged;
+                    energyOutputPerSec += discharged;
                 }
 
                 // Subtract energy created out of thin air from the buffer
@@ -432,15 +431,16 @@ public class BatteryBufferMachine extends TieredEnergyMachine
                 long distributed = energy / batteries.size();
 
                 boolean changed = false;
-                for (Object item : batteries) {
+                for (var battery : batteries) {
                     long charged = 0;
-                    if (item instanceof IElectricItem electricItem) {
+                    if (battery.energy() instanceof IElectricItem electricItem) {
                         charged = electricItem.charge(
                                 Math.min(distributed, GTValues.V[electricItem.getTier()] * inputAmpsPerItem), tier,
                                 true, false);
-                    } else if (item instanceof IEnergyStorage energyStorage) {
+                        if (charged > 0) getMachine().batteryInventory.set(battery.slot(), battery.stack());
+                    } else if (battery.energy() instanceof EnergyHandler energyStorage) {
                         charged = FeCompat.insertEu(energyStorage,
-                                Math.min(distributed, GTValues.V[tier] * inputAmpsPerItem), false);
+                                Math.min(distributed, GTValues.V[tier] * inputAmpsPerItem), null);
                     }
                     if (charged > 0) {
                         changed = true;
@@ -463,28 +463,12 @@ public class BatteryBufferMachine extends TieredEnergyMachine
 
         @Override
         public long getEnergyCapacity() {
-            long energyCapacity = 0L;
-            for (Object battery : getMachine().getAllBatteries()) {
-                if (battery instanceof IElectricItem electricItem) {
-                    energyCapacity += electricItem.getMaxCharge();
-                } else if (battery instanceof IEnergyStorage energyStorage) {
-                    energyCapacity += FeCompat.toEu(energyStorage.getMaxEnergyStored(), FeCompat.ratio(false));
-                }
-            }
-            return energyCapacity;
+            return getMachine().batteryEnergy(true);
         }
 
         @Override
         public long getEnergyStored() {
-            long energyStored = 0L;
-            for (Object battery : getMachine().getAllBatteries()) {
-                if (battery instanceof IElectricItem electricItem) {
-                    energyStored += electricItem.getCharge();
-                } else if (battery instanceof IEnergyStorage energyStorage) {
-                    energyStored += FeCompat.toEu(energyStorage.getEnergyStored(), FeCompat.ratio(false));
-                }
-            }
-            return energyStored;
+            return getMachine().batteryEnergy(false);
         }
 
         private long getInternalStorage() {

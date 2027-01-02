@@ -11,37 +11,36 @@ import com.modularmc.gtpm.common.data.machines.GTMachineUtils;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.transfer.fluid.ItemAccessFluidHandler;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
+@NullMarked
 public class DrumMachineItem extends MetaMachineItem {
 
-    @NotNull
     private final Material mat;
 
-    protected DrumMachineItem(MetaMachineBlock block, Properties properties, @NotNull Material mat) {
+    protected DrumMachineItem(MetaMachineBlock block, Properties properties, Material mat) {
         super(block, properties);
         this.mat = mat;
     }
 
-    public static DrumMachineItem create(MetaMachineBlock block, Properties properties, @NotNull Material mat) {
+    public static DrumMachineItem create(MetaMachineBlock block, Properties properties, Material mat) {
         return new DrumMachineItem(block, properties, mat);
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
         if (mat.hasProperty(PropertyKey.FLUID_PIPE)) {
             FluidPipeProperties property = mat.getProperty(PropertyKey.FLUID_PIPE);
-            event.registerItem(Capabilities.FluidHandler.ITEM,
-                    (stack, ignored) -> new ThermalFluidHandlerItemStack(stack,
+            event.registerItem(Capabilities.Fluid.ITEM,
+                    (stack, access) -> new ThermalFluidHandlerItemStack(access,
                             GTMachineUtils.DRUM_CAPACITY.getInt(getDefinition()),
                             property.getMaxFluidTemperature(), property.isGasProof(), property.isAcidProof(),
-                            property.isCryoProof(),
-                            property.isPlasmaProof()),
+                            property.isCryoProof(), property.isPlasmaProof(), true),
                     this);
         } else {
-            event.registerItem(Capabilities.FluidHandler.ITEM,
-                    (stack, ignored) -> new FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, stack,
+            event.registerItem(Capabilities.Fluid.ITEM,
+                    (stack, access) -> new ItemAccessFluidHandler(access, GTDataComponents.FLUID_CONTENT.get(),
                             GTMachineUtils.DRUM_CAPACITY.getInt(getDefinition())),
                     this);
         }

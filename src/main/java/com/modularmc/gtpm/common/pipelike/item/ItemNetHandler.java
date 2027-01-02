@@ -4,158 +4,90 @@ import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.cover.CoverBehavior;
-import com.modularmc.gtpm.api.cover.filter.ItemFilter;
-import com.modularmc.gtpm.api.cover.filter.SimpleItemFilter;
 import com.modularmc.gtpm.common.blockentity.ItemPipeBlockEntity;
 import com.modularmc.gtpm.common.cover.ConveyorCover;
 import com.modularmc.gtpm.common.cover.ItemFilterCover;
 import com.modularmc.gtpm.common.cover.RobotArmCover;
-import com.modularmc.gtpm.common.cover.data.FilterMode;
-import com.modularmc.gtpm.utils.FacingPos;
+import com.modularmc.gtpm.common.cover.data.DistributionMode;
+import com.modularmc.gtpm.common.cover.data.TransferMode;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class ItemNetHandler implements IItemHandlerModifiable {
+public class ItemNetHandler implements ResourceHandler<ItemResource> {
 
     @Getter
     @Setter
     private ItemPipeNet network;
     private final ItemPipeBlockEntity pipe;
     @Getter
-    private final Direction facing;
-    private final Object2IntOpenHashMap<FacingPos> simulatedTransfersGlobalRoundRobin = new Object2IntOpenHashMap<>();
-    private int simulatedTransfers = 0;
-
-    public ItemNetHandler(ItemPipeNet net, ItemPipeBlockEntity pipe, Direction facing) {
+    private final @Nullable Direction facing;
+    public ItemNetHandler(ItemPipeNet net, ItemPipeBlockEntity pipe, @Nullable Direction facing) {
         this.network = net;
         this.pipe = pipe;
         this.facing = facing;
     }
 
-    /// Attempt to insert an item stack onto the pipe network.
-    @NotNull
     @Override
-    public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-        if (stack.isEmpty()) return stack;
+    public int insert(int index, ItemResource resource, int amount, TransactionContext transaction) {
+        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+        if (amount == 0 || !isValid(index, resource)) return 0;
+        CoverBehavior pipeCover = facing == null ? null : pipe.getCoverContainer().getCoverAtSide(facing);
+        CoverBehavior tileCover = facing == null ? null : getCoverOnNeighbour(pipe.getBlockPos(), facing);
+        if (pipeCover instanceof ConveyorCover && tileCover instanceof ConveyorCover) return 0;
 
-        if (network == null || pipe == null || pipe.isRemoved() || pipe.isBlocked(facing)) {
-            return stack;
+        if (tileCover instanceof ItemFilterCover filter && filter.getFilterMode().filters(IO.OUT) &&
+                !resource.test(filter.getItemFilter())) return 0;
+        ConveyorCover conveyor = pipeCover instanceof ConveyorCover attached ? attached :
+                tileCover instanceof ConveyorCover adjacent ? adjacent : null;
+        var paths = network.getNetData(pipe.getBlockPos(), facing, ItemRoutePathSet.FULL);
+        if (paths.isEmpty()) return 0;
+        if (conveyor == null || conveyor.getDistributionMode() == DistributionMode.INSERT_FIRST) {
+            int inserted = 0;
+            for (var route : new ObjectArrayList<>(paths)) {
+                inserted += insertIntoTarget(route, resource, amount - inserted, transaction, false);
+                if (inserted == amount) break;
+            }
+            return inserted;
         }
-
-        simulatedTransfers = pipe.getTransferredItems();
-        simulatedTransfersGlobalRoundRobin.clear();
-        simulatedTransfersGlobalRoundRobin.putAll(pipe.getTransferred());
-
-        CoverBehavior pipeCover = pipe.getCoverContainer().getCoverAtSide(facing);
-        CoverBehavior tileCover = getCoverOnNeighbour(pipe.getBlockPos(), facing);
-        ConveyorCover conveyor = null;
-
-        // abort if there are two conveyors
-        if (pipeCover instanceof ConveyorCover && tileCover instanceof ConveyorCover) return stack;
-
-        if (!checkImportCover(tileCover, false, stack)) return stack;
-
-        if (pipeCover instanceof ConveyorCover pipeConveyor) conveyor = pipeConveyor;
-        if (tileCover instanceof ConveyorCover tileConveyor) conveyor = tileConveyor;
-
-        List<ItemRoutePath> routePaths = network.getNetData(pipe.getBlockPos(), facing, ItemRoutePathSet.FULL);
-        if (routePaths.isEmpty()) return stack;
-        List<ItemRoutePath> routePathsCopy = new ArrayList<>(routePaths);
-
-        if (conveyor == null) return distributeHighestPriority(routePathsCopy, stack, simulate);
-
-        switch (conveyor.getDistributionMode()) {
-            case INSERT_FIRST -> stack = distributeHighestPriority(routePathsCopy, stack, simulate);
-            case ROUND_ROBIN_GLOBAL -> stack = distributeEqually(routePathsCopy, stack, simulate);
-            case ROUND_ROBIN_PRIO -> stack = distributeEquallyNoRestrictive(stack, simulate);
+        if (conveyor.getDistributionMode() == DistributionMode.ROUND_ROBIN_GLOBAL) {
+            return distributeEqually(new ObjectArrayList<>(paths), resource, amount, transaction);
         }
-
-        return stack;
+        int inserted = distributeEqually(new ObjectArrayList<>(network.getNetData(pipe.getBlockPos(), facing,
+                ItemRoutePathSet.NONRESTRICTED)), resource, amount, transaction);
+        if (inserted == amount) return amount;
+        return inserted + distributeEqually(new ObjectArrayList<>(network.getNetData(pipe.getBlockPos(), facing,
+                ItemRoutePathSet.RESTRICTED)), resource, amount - inserted, transaction);
     }
 
-    /////////////////////////////////////
-    // *** DISTRIBUTION MODES ***//
-    /////////////////////////////////////
-
-    /**
-     * Distributes items to handlers, attempting to fill handlers with a higher priority first
-     */
-    private ItemStack distributeHighestPriority(List<ItemRoutePath> copy, ItemStack stack, boolean simulate) {
-        for (ItemRoutePath inv : copy) {
-            stack = insertIntoTarget(inv, stack, simulate, false);
-            if (stack.isEmpty()) return ItemStack.EMPTY;
-        }
-        return stack;
-    }
-
-    /**
-     * Distributes items evenly to multiple handlers. Attempts to exclude handlers that are behind Restrictive Pipes,
-     * unless no other routes are available.
-     * Does not take in a list of routes, pulls a copy of the routes if it needs it
-     *
-     * @param stack    the {@link ItemStack} to insert
-     * @param simulate
-     * @return any remaining items not inserted
-     */
-    private ItemStack distributeEquallyNoRestrictive(ItemStack stack,
-                                                     boolean simulate) {
-        // Round-robin distribute to all non-Restrictive destinations
-        List<ItemRoutePath> routePathsNonRestrictedCopy = new ArrayList<>(
-                network.getNetData(pipe.getBlockPos(), facing, ItemRoutePathSet.NONRESTRICTED));
-        ItemStack remainsNonRestricted;
-        if (routePathsNonRestrictedCopy.isEmpty()) {
-            remainsNonRestricted = stack;
-        } else {
-            remainsNonRestricted = distributeEqually(routePathsNonRestrictedCopy, stack, simulate);
-        }
-        // if anything is left, distribute to Restrictive destinations
-        if (!remainsNonRestricted.isEmpty()) {
-            List<ItemRoutePath> routePathsRestrictiveCopy = new ArrayList<>(
-                    network.getNetData(pipe.getBlockPos(), facing, ItemRoutePathSet.RESTRICTED));
-            return distributeEqually(routePathsRestrictiveCopy, remainsNonRestricted, simulate);
-        } else {
-            return ItemStack.EMPTY;
-        }
-    }
-
-    /**
-     * Equally distributes items to all handlers.
-     *
-     * @param copy     to insert to
-     * @param stack    to insert
-     * @param simulate simulate
-     * @return remainder
-     */
-    private ItemStack distributeEqually(List<ItemRoutePath> copy, ItemStack stack, boolean simulate) {
-        List<EnhancedRoundRobinData> transferred = new ArrayList<>();
+    private int distributeEqually(List<ItemRoutePath> paths, ItemResource resource, int amount, TransactionContext transaction) {
+        var transferred = new ObjectArrayList<EnhancedRoundRobinData>();
         IntList steps = new IntArrayList();
         int min = Integer.MAX_VALUE;
-        ItemStack simStack;
-
-        // find inventories that are not full and get the amount that was inserted in total
-        for (ItemRoutePath inv : copy) {
-            simStack = stack.copy();
-            int ins = stack.getCount() - insertIntoTarget(inv, simStack, true, true).getCount();
-            if (ins <= 0)
-                continue;
-            int didTransfer = didTransferTo(inv, simulate);
+        for (ItemRoutePath inv : paths) {
+            int ins;
+            try (var probe = Transaction.open(transaction)) {
+                ins = insertIntoTarget(inv, resource, amount, probe, true);
+            }
+            if (ins <= 0) continue;
+            int didTransfer = pipe.getTransferred().getInt(inv.toFacingPos());
             EnhancedRoundRobinData data = new EnhancedRoundRobinData(inv, ins, didTransfer);
             transferred.add(data);
 
@@ -166,24 +98,13 @@ public class ItemNetHandler implements IItemHandlerModifiable {
             }
         }
 
-        if (transferred.isEmpty() || steps.isEmpty())
-            return stack;
-
-        if (!simulate && min < Integer.MAX_VALUE) {
-            decrementBy(min);
-        }
-
+        if (transferred.isEmpty()) return 0;
         transferred.sort(Comparator.comparingInt(data -> data.transferred));
         steps.sort(Integer::compare);
 
-        if (transferred.get(0).transferred != steps.getInt(0)) {
-            return stack;
-        }
-
-        int amount = stack.getCount();
         int c = amount / transferred.size();
         int m = amount % transferred.size();
-        List<EnhancedRoundRobinData> transferredCopy = new ArrayList<>(transferred);
+        List<EnhancedRoundRobinData> transferredCopy = new ObjectArrayList<>(transferred);
         int nextStep = steps.removeInt(0);
 
         // equally distribute items over all inventories
@@ -201,7 +122,6 @@ public class ItemNetHandler implements IItemHandlerModifiable {
                 int toInsert;
                 if (nextStep <= 0) {
                     if (amount <= m) {
-                        // break outer;
                         toInsert = 1;
                     } else {
                         toInsert = Math.min(c, amount);
@@ -209,13 +129,9 @@ public class ItemNetHandler implements IItemHandlerModifiable {
                 } else {
                     toInsert = Math.min(amount, nextStep - data.transferred);
                 }
-                if (data.toTransfer + toInsert >= data.maxInsertable) {
-                    data.toTransfer = data.maxInsertable;
-                    iterator.remove();
-                } else {
-                    data.toTransfer += toInsert;
-                }
-
+                toInsert = Math.min(toInsert, data.maxInsertable - data.toTransfer);
+                data.toTransfer += toInsert;
+                if (data.toTransfer == data.maxInsertable) iterator.remove();
                 data.transferred += toInsert;
 
                 if ((amount -= toInsert) == 0) {
@@ -227,6 +143,7 @@ public class ItemNetHandler implements IItemHandlerModifiable {
                 if (data.transferred < nextStep)
                     continue outer;
             }
+            if (transferredCopy.isEmpty()) break;
             if (steps.isEmpty()) {
                 if (nextStep >= 0) {
                     c = amount / transferredCopy.size();
@@ -240,143 +157,54 @@ public class ItemNetHandler implements IItemHandlerModifiable {
 
         int inserted = 0;
 
-        // finally actually insert the item
-        for (EnhancedRoundRobinData data : transferred) {
-            ItemStack toInsert = stack.copy();
-            toInsert.setCount(data.toTransfer);
-            int ins = data.toTransfer - insertIntoTarget(data.routePath, toInsert, simulate, false).getCount();
-            inserted += ins;
-            transferTo(data.routePath, simulate, ins);
+        for (var data : transferred) {
+            if (data.toTransfer == 0) continue;
+            int actual = insertIntoTarget(data.routePath, resource, data.toTransfer, transaction, false);
+            if (actual == 0) continue;
+            pipe.recordDistribution(data.routePath.toFacingPos(), actual, inserted == 0 ? min : 0, transaction);
+            inserted += actual;
         }
-
-        ItemStack remainder = stack.copy();
-        remainder.shrink(inserted);
-        return remainder;
+        return inserted;
     }
 
-    /////////////////////////////////////
-    // *** ENDPOINT INSERTION LOGIC ***//
-    /////////////////////////////////////
-
-    /// Insert items into a target inventory using the specified route
-    private ItemStack insertIntoTarget(ItemRoutePath routePath, ItemStack stack, boolean simulate,
-                                       boolean ignoreLimit) {
-        int allowed = ignoreLimit ? stack.getCount() :
-                checkTransferable(routePath.getProperties().getTransferRate(), stack.getCount(), simulate);
-        if (allowed == 0 || !routePath.matchesFilters(stack)) {
-            return stack;
+    private int insertIntoTarget(ItemRoutePath route, ItemResource resource, int amount,
+                                 TransactionContext transaction, boolean estimateCapacity) {
+        var targetPipe = route.getTargetPipe();
+        var side = route.getTargetFacing();
+        var pipeCover = targetPipe.getCoverContainer().getCoverAtSide(side);
+        var tileCover = getCoverOnNeighbour(targetPipe.getBlockPos(), side);
+        var arm = pipeCover instanceof RobotArmCover output && output.getIo() == IO.OUT ? output :
+                tileCover instanceof RobotArmCover input && input.getIo() == IO.IN ? input : null;
+        int allowance = amount;
+        if (!estimateCapacity) {
+            int limit = Math.round(route.getProperties().getTransferRate() * 64);
+            boolean exact = arm != null && arm.getTransferMode() == TransferMode.TRANSFER_EXACT;
+            allowance = Math.min(amount, pipe.getTransferAllowance(limit, exact));
         }
-        CoverBehavior pipeCover = routePath.getTargetPipe().getCoverContainer()
-                .getCoverAtSide(routePath.getTargetFacing());
-        CoverBehavior tileCover = getCoverOnNeighbour(routePath.getTargetPipe().getBlockPos(),
-                routePath.getTargetFacing());
+        if (allowance <= 0 || !route.matchesFilters(resource.toStack(amount))) return 0;
 
         if (pipeCover != null) {
-            var defaultHandler = new ItemStackHandler(1);
-            defaultHandler.setStackInSlot(0, stack.copy());
-            IItemHandlerModifiable itemHandler = pipeCover.getItemHandlerCap(defaultHandler);
-            if (itemHandler == null || (itemHandler != defaultHandler &&
-                    (allowed = itemHandler.extractItem(0, allowed, true).getCount()) <= 0)) {
-                return stack;
+            var offer = new ItemStacksResourceHandler(1);
+            offer.set(0, resource, amount);
+            var view = pipeCover.getItemHandlerCap(offer);
+            if (view == null) return 0;
+            if (view != offer) {
+                try (var probe = Transaction.open(transaction)) {
+                    allowance = view.extract(0, resource, allowance, probe);
+                }
+                if (allowance == 0) return 0;
             }
         }
-        IItemHandler neighbourHandler = routePath.getHandler(network.getLevel());
-        if (pipeCover instanceof RobotArmCover robotArm && robotArm.getIo() == IO.OUT) {
-            return insertOverRobotArm(neighbourHandler, robotArm, stack, simulate, allowed, ignoreLimit);
-        }
-        if (tileCover instanceof RobotArmCover robotArm && robotArm.getIo() == IO.IN) {
-            return insertOverRobotArm(neighbourHandler, robotArm, stack, simulate, allowed, ignoreLimit);
-        }
 
-        return insertIntoDestination(neighbourHandler, stack, simulate, allowed, ignoreLimit);
+        var handler = route.getHandler(network.getLevel());
+        if (handler == null) return 0;
+        int inserted = arm == null ? ResourceHandlerUtil.insertStacking(handler, resource, allowance, transaction) :
+                arm.insertFromPipe(handler, resource, amount, allowance, transaction);
+        if (!estimateCapacity && inserted > 0) pipe.addTransferredItems(inserted, transaction);
+        return inserted;
     }
 
-    /// Insert into the actual destination
-    private ItemStack insertIntoDestination(IItemHandler handler, ItemStack stack, boolean simulate, int allowed,
-                                            boolean ignoreLimit) {
-        if (stack.getCount() == allowed) {
-            ItemStack re = ItemHandlerHelper.insertItemStacked(handler, stack, simulate);
-            if (!ignoreLimit)
-                transfer(simulate, stack.getCount() - re.getCount());
-            return re;
-        }
-        ItemStack toInsert = stack.copy();
-        toInsert.setCount(Math.min(allowed, stack.getCount()));
-        int r = ItemHandlerHelper.insertItemStacked(handler, toInsert, simulate).getCount();
-        if (!ignoreLimit)
-            transfer(simulate, toInsert.getCount() - r);
-        ItemStack remainder = stack.copy();
-        remainder.setCount(r + (stack.getCount() - toInsert.getCount()));
-        return remainder;
-    }
-
-    /// Insert into a destination through a robot arm
-    private ItemStack insertOverRobotArm(IItemHandler handler, RobotArmCover arm, ItemStack stack, boolean simulate,
-                                         int allowed, boolean ignoreLimit) {
-        int rate = arm.getFilterHandler().getFilter().testItemCount(stack);
-        int count;
-        switch (arm.getTransferMode()) {
-            case TRANSFER_ANY:
-                return insertIntoDestination(handler, stack, simulate, allowed, ignoreLimit);
-            case KEEP_EXACT:
-                if (rate == Integer.MAX_VALUE) {
-                    rate = arm.getGlobalTransferLimit();
-                }
-                count = rate - countStack(handler, stack, arm);
-                if (count <= 0) return stack;
-                count = Math.min(allowed, Math.min(stack.getCount(), count));
-                return insertIntoDestination(handler, stack, simulate, count, ignoreLimit);
-            case TRANSFER_EXACT:
-                int max = allowed + arm.getBuffer();
-                count = Math.min(max, Math.min(rate, stack.getCount()));
-                if (count < rate) {
-                    arm.buffer(allowed);
-                    return stack;
-                } else {
-                    arm.clearBuffer();
-                }
-                if (insertIntoDestination(handler, stack, true, count, ignoreLimit).getCount() !=
-                        stack.getCount() - count) {
-                    return stack;
-                }
-                return insertIntoDestination(handler, stack, simulate, count, ignoreLimit);
-        }
-        return stack;
-    }
-
-    public static int countStack(IItemHandler handler, ItemStack stack, RobotArmCover arm) {
-        if (arm == null) return 0;
-        int count = 0;
-        ItemFilter filter = arm.getFilterHandler().getFilter();
-        boolean ignoreNBT = filter instanceof SimpleItemFilter simple && simple.isIgnoreNbt();
-        for (int i = 0; i < handler.getSlots(); i++) {
-            ItemStack slot = handler.getStackInSlot(i);
-            if (slot.isEmpty()) continue;
-
-            if (ignoreNBT) {
-                if (!ItemStack.isSameItem(stack, slot)) continue;
-            } else {
-                if (!ItemStack.isSameItemSameComponents(stack, slot)) continue;
-            }
-
-            if (arm.getFilterHandler().getFilter().test(slot)) {
-                count += slot.getCount();
-            }
-        }
-        return count;
-    }
-
-    public static boolean checkImportCover(@Nullable CoverBehavior cover, boolean onPipe, ItemStack stack) {
-        if (cover instanceof ItemFilterCover filter) {
-            return (filter.getFilterMode() != FilterMode.FILTER_BOTH &&
-                    (filter.getFilterMode() != FilterMode.FILTER_INSERT || !onPipe) &&
-                    (filter.getFilterMode() != FilterMode.FILTER_EXTRACT || onPipe)) ||
-                    filter.getItemFilter().test(stack);
-        }
-        return true;
-    }
-
-    public CoverBehavior getCoverOnNeighbour(BlockPos pos, Direction handlerFacing) {
+    private @Nullable CoverBehavior getCoverOnNeighbour(BlockPos pos, Direction handlerFacing) {
         var level = pipe.getLevel();
         if (level == null) return null;
         BlockEntity tile = pipe.getLevel().getBlockEntity(pos.relative(handlerFacing));
@@ -388,44 +216,7 @@ public class ItemNetHandler implements IItemHandlerModifiable {
         return coverable.getCoverAtSide(handlerFacing.getOpposite());
     }
 
-    private int checkTransferable(float rate, int amount, boolean simulate) {
-        int max = (int) ((rate * 64) + 0.5);
-        if (simulate)
-            return Math.max(0, Math.min(max - simulatedTransfers, amount));
-        else
-            return Math.max(0, Math.min(max - pipe.getTransferredItems(), amount));
-    }
-
-    private void transfer(boolean simulate, int amount) {
-        if (simulate)
-            simulatedTransfers += amount;
-        else
-            pipe.addTransferredItems(amount);
-    }
-
-    private void transferTo(ItemRoutePath handler, boolean simulate, int amount) {
-        if (simulate) {
-            simulatedTransfersGlobalRoundRobin.addTo(handler.toFacingPos(), amount);
-        } else {
-            pipe.getTransferred().mergeInt(handler.toFacingPos(), amount, Integer::sum);
-        }
-    }
-
-    private int didTransferTo(ItemRoutePath handler, boolean simulate) {
-        if (simulate) {
-            return simulatedTransfersGlobalRoundRobin.getOrDefault(handler.toFacingPos(), 0);
-        } else {
-            return pipe.getTransferred().getOrDefault(handler.toFacingPos(), 0);
-        }
-    }
-
-    private void decrementBy(int amount) {
-        for (var entry : pipe.getTransferred().object2IntEntrySet()) {
-            entry.setValue(entry.getIntValue() - amount);
-        }
-    }
-
-    private static class EnhancedRoundRobinData {
+    private static final class EnhancedRoundRobinData {
 
         private final ItemRoutePath routePath;
         private final int maxInsertable;
@@ -440,32 +231,34 @@ public class ItemNetHandler implements IItemHandlerModifiable {
     }
 
     @Override
-    public void setStackInSlot(int slot, @NotNull ItemStack stack) {}
-
-    @Override
-    public int getSlots() {
+    public int size() {
         return 1;
     }
 
-    @NotNull
     @Override
-    public ItemStack getStackInSlot(int i) {
-        return ItemStack.EMPTY;
-    }
-
-    @NotNull
-    @Override
-    public ItemStack extractItem(int slot, int amount, boolean simulate) {
-        return ItemStack.EMPTY;
+    public ItemResource getResource(int index) {
+        return ItemResource.EMPTY;
     }
 
     @Override
-    public int getSlotLimit(int i) {
-        return 64;
+    public long getAmountAsLong(int index) {
+        return 0;
     }
 
     @Override
-    public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-        return true;
+    public long getCapacityAsLong(int index, ItemResource resource) {
+        return resource.isEmpty() ? 64 : resource.getMaxStackSize();
+    }
+
+    @Override
+    public boolean isValid(int index, ItemResource resource) {
+        return network != null && !pipe.isRemoved() && (facing == null || !pipe.isBlocked(facing));
+    }
+
+    @Override
+    public int extract(int index, ItemResource resource, int amount, TransactionContext transaction) {
+        TransferPreconditions.checkNonEmptyNonNegative(resource, amount);
+        // Pipes route offers directly to the destination and never hold extractable inventory.
+        return 0;
     }
 }

@@ -25,6 +25,7 @@ import com.modularmc.gtpm.api.machine.feature.multiblock.IMaintenanceMachine;
 import com.modularmc.gtpm.api.machine.feature.multiblock.IMultiPart;
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockDisplayText;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.machine.trait.WorkLogic;
 import com.modularmc.gtpm.api.misc.EnergyContainerList;
 import com.modularmc.gtpm.api.multiblock.util.RelativeDirection;
@@ -32,13 +33,11 @@ import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
-import com.modularmc.gtpm.api.transfer.fluid.FluidHandlerList;
 import com.modularmc.gtpm.common.machine.multiblock.part.hpca.HPCAComponentPartMachine;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCAComponentTrait;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCAComputationProviderTrait;
 import com.modularmc.gtpm.common.machine.trait.hpca.HPCACoolantProviderTrait;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
-import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.MathUtils;
@@ -58,15 +57,16 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
@@ -74,7 +74,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.AccessLevel;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -83,8 +84,6 @@ import java.util.Set;
 import java.util.function.DoubleSupplier;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
-
-import javax.annotation.ParametersAreNonnullByDefault;
 
 import static com.modularmc.gtpm.data.recipe.CustomTags.HPCA_COOLANTS;
 
@@ -136,8 +135,7 @@ import static com.modularmc.gtpm.data.recipe.CustomTags.HPCA_COOLANTS;
 @VariantZhCN(id = "universal.liters", value = "%s mB")
 @VariantEnUS(id = "multiblock.hpca.hover_for_info", value = "Hover for details")
 @VariantZhCN(id = "multiblock.hpca.hover_for_info", value = "悬停以显示细节")
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public class HPCAMachine extends WorkableElectricMultiblockMachine
                          implements ComputationProducer {
 
@@ -150,7 +148,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
 
     private IMaintenanceMachine maintenance;
     private EnergyContainerList energyContainer;
-    private IFluidHandler coolantHandler;
+    private ResourceHandler<FluidResource> coolantHandler;
     @Getter(AccessLevel.PACKAGE)
     @SaveField
     @SyncToClient
@@ -181,7 +179,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
         super.formStructure(structureName);
         if (!DEFAULT_STRUCTURE.equals(structureName)) return;
         List<IEnergyContainer> energyContainers = new ArrayList<>();
-        List<IFluidHandler> coolantContainers = new ArrayList<>();
+        List<ResourceHandler<FluidResource>> coolantContainers = new ArrayList<>();
         List<HPCAComponentTrait> componentTraits = new ArrayList<>();
         Long2ObjectMap<IO> ioMap = getMultiblockState(DEFAULT_STRUCTURE).getFacts().getOrDefault("ioMap",
                 Long2ObjectMaps.emptyMap());
@@ -203,13 +201,14 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                         .map(IEnergyContainer.class::cast)
                         .forEach(energyContainers::add);
                 handlerList.getCapability(FluidRecipeCapability.CAP).stream()
-                        .filter(IFluidHandler.class::isInstance)
-                        .map(IFluidHandler.class::cast)
+                        .filter(NotifiableFluidTank.class::isInstance)
+                        .map(NotifiableFluidTank.class::cast)
+                        .map(tank -> tank.storage)
                         .forEach(coolantContainers::add);
             }
         }
         this.energyContainer = new EnergyContainerList(energyContainers);
-        this.coolantHandler = new FluidHandlerList(coolantContainers);
+        this.coolantHandler = new CombinedResourceHandler<>(coolantContainers);
         this.hpcaHandler.onStructureForm(componentTraits);
 
         scheduleForNextServerTick(this::updateTickSubscription);
@@ -391,7 +390,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
         private void addInfoTooltip(UIEvent event) {
             List<Component> tooltips = tooltipSupplier.get();
             if (!tooltips.isEmpty()) {
-                event.hoverTooltips = new HoverTooltips(tooltips, null, null, null);
+                event.hoverTooltips = HoverTooltips.create(tooltips.toArray());
             }
         }
     }
@@ -555,7 +554,7 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
          *                            decreasing due to passive coolers. Used when the HPCA is running very hot.
          * @return The temperature change, can be positive or negative.
          */
-        public double calculateTemperatureChange(IFluidHandler coolantTank, boolean forceCoolWithActive) {
+        public double calculateTemperatureChange(ResourceHandler<FluidResource> coolantTank, boolean forceCoolWithActive) {
             // calculate temperature increase
             long maxCWUt = Math.max(1, getMaxCWUt()); // avoids dividing by 0 and the behavior is no different
             int maxCoolingDemand = getMaxCoolingDemand();
@@ -587,9 +586,10 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                 // try to fully utilize active coolers
                 int remainingCoolant = maxCoolantDrain;
                 for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(HPCA_COOLANTS)) {
-                    FluidStack drained = GTTransferUtils.drainFluidAccountNotifiableList(coolantTank,
-                            new FluidStack(fluid, remainingCoolant), IFluidHandler.FluidAction.EXECUTE);
-                    remainingCoolant -= drained.getAmount();
+                    try (var transaction = Transaction.openRoot()) {
+                        remainingCoolant -= coolantTank.extract(FluidResource.of(fluid), remainingCoolant, transaction);
+                        transaction.commit();
+                    }
                     if (remainingCoolant <= 0) break;
                 }
                 if (remainingCoolant <= 0) {
@@ -607,9 +607,10 @@ public class HPCAMachine extends WorkableElectricMultiblockMachine
                 int coolantToDrain = Math.max(1, (int) (maxCoolantDrain * (temperatureToDecrease / maxActiveCooling)));
                 int remainingCoolant = coolantToDrain;
                 for (var fluid : BuiltInRegistries.FLUID.getTagOrEmpty(HPCA_COOLANTS)) {
-                    FluidStack drained = GTTransferUtils.drainFluidAccountNotifiableList(coolantTank,
-                            new FluidStack(fluid, remainingCoolant), IFluidHandler.FluidAction.EXECUTE);
-                    remainingCoolant -= drained.getAmount();
+                    try (var transaction = Transaction.openRoot()) {
+                        remainingCoolant -= coolantTank.extract(FluidResource.of(fluid), remainingCoolant, transaction);
+                        transaction.commit();
+                    }
                     if (remainingCoolant <= 0) break;
                 }
                 if (remainingCoolant <= 0) {

@@ -34,11 +34,12 @@ import com.modularmc.mmclutils.api.data.CodecUtils;
 
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.item.Item;
@@ -56,6 +57,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -95,7 +98,7 @@ public class GTRecipeBuilder {
     @NotNull
     public DataComponentMap data = DataComponentMap.EMPTY;
     @Setter
-    public ResourceLocation id;
+    public Identifier id;
     @Setter
     public GTRecipeType recipeType;
     public int tier = 0;
@@ -127,7 +130,7 @@ public class GTRecipeBuilder {
     // temporary buffer for unresolved item stacks where decomp is found post recipe addition
     private List<MaterialStack> tempFluidStacks = new ObjectArrayList<>();
 
-    public GTRecipeBuilder(ResourceLocation id, GTRecipeType recipeType) {
+    public GTRecipeBuilder(Identifier id, GTRecipeType recipeType) {
         this.id = id;
         this.recipeType = recipeType;
         this.recipeCategory = recipeType.getCategory();
@@ -161,7 +164,7 @@ public class GTRecipeBuilder {
         });
     }
 
-    public static GTRecipeBuilder of(ResourceLocation id, GTRecipeType recipeType) {
+    public static GTRecipeBuilder of(Identifier id, GTRecipeType recipeType) {
         return new GTRecipeBuilder(id, recipeType);
     }
 
@@ -173,7 +176,7 @@ public class GTRecipeBuilder {
         return copy(GTPM.id(id));
     }
 
-    public GTRecipeBuilder copy(ResourceLocation id) {
+    public GTRecipeBuilder copy(Identifier id) {
         GTRecipeBuilder copy = new GTRecipeBuilder(id, this.recipeType);
         copy.copyContents(input, copy.input);
         copy.copyContents(output, copy.output);
@@ -339,7 +342,7 @@ public class GTRecipeBuilder {
             case TagKey<?> tag -> inputItems((TagKey<Item>) tag);
             case MachineDefinition machine -> inputItems(machine);
             case IntProviderIngredient ingredient -> inputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTPM.LOGGER.error(
                         """
@@ -363,7 +366,7 @@ public class GTRecipeBuilder {
             case TagKey<?> tag -> inputItems((TagKey<Item>) tag, count);
             case MachineDefinition machine -> inputItems(machine, count);
             case IntProviderIngredient ingredient -> inputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTPM.LOGGER.error(
                         """
@@ -423,6 +426,14 @@ public class GTRecipeBuilder {
         return input(ItemRecipeCapability.CAP, ingredients.toArray(SizedIngredient[]::new));
     }
 
+    public GTRecipeBuilder inputItems(ItemResource item, long amount) {
+        var contents = perTick ? tickInput : input;
+        warnTooManyIngredients(ItemRecipeCapability.CAP, true, contents, 1);
+        contents.computeIfAbsent(ItemRecipeCapability.CAP, c -> new ObjectArrayList<>(1))
+                .add(makeContent(RecipeHelper.makeSizedIngredient(item.toStack())).withAmount(amount));
+        return this;
+    }
+
     public GTRecipeBuilder inputItems(ItemStack input) {
         if (missingIngredientError(0, true, ItemRecipeCapability.CAP, input::isEmpty)) {
             return this;
@@ -446,7 +457,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder inputItems(TagKey<Item> tag, int amount) {
-        return inputItems(SizedIngredient.of(tag, amount));
+        return inputItems(new SizedIngredient(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(tag)), amount));
     }
 
     public GTRecipeBuilder inputItems(TagKey<Item> tag) {
@@ -559,7 +570,7 @@ public class GTRecipeBuilder {
             case MaterialEntry entry -> outputItems(entry);
             case MachineDefinition machine -> outputItems(machine);
             case IntProviderIngredient ingredient -> outputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTPM.LOGGER.error("""
                         Output item is not one of:
@@ -579,7 +590,7 @@ public class GTRecipeBuilder {
             case MaterialEntry entry -> outputItems(entry, count);
             case MachineDefinition machine -> outputItems(machine, count);
             case IntProviderIngredient ingredient -> outputItems(
-                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().getMaxValue()));
+                    new SizedIngredient(ingredient.toVanilla(), ingredient.getCountProvider().maxInclusive()));
             default -> {
                 GTPM.LOGGER.error("""
                         Output item is not one of:
@@ -596,6 +607,14 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder outputItems(Ingredient input, int count) {
         return output(ItemRecipeCapability.CAP, new SizedIngredient(input, count));
+    }
+
+    public GTRecipeBuilder outputItems(ItemResource item, long amount) {
+        var contents = perTick ? tickOutput : output;
+        warnTooManyIngredients(ItemRecipeCapability.CAP, false, contents, 1);
+        contents.computeIfAbsent(ItemRecipeCapability.CAP, c -> new ObjectArrayList<>(1))
+                .add(makeContent(RecipeHelper.makeSizedIngredient(item.toStack())).withAmount(amount));
+        return this;
     }
 
     public GTRecipeBuilder outputItems(ItemStack output) {
@@ -830,7 +849,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder chancedInput(FluidStack stack, int chance, int tierChanceBoost) {
-        return chancedInput(SizedFluidIngredient.of(stack), chance, tierChanceBoost);
+        return chancedInput(sizedFluidOutput(stack), chance, tierChanceBoost);
     }
 
     public GTRecipeBuilder chancedOutput(ItemStack stack, int chance, int tierChanceBoost) {
@@ -838,7 +857,7 @@ public class GTRecipeBuilder {
     }
 
     public GTRecipeBuilder chancedOutput(FluidStack stack, int chance, int tierChanceBoost) {
-        return chancedOutput(SizedFluidIngredient.of(stack), chance, tierChanceBoost);
+        return chancedOutput(sizedFluidOutput(stack), chance, tierChanceBoost);
     }
 
     public GTRecipeBuilder chancedOutput(TagPrefix tag, Material mat, int chance, int tierChanceBoost) {
@@ -1018,6 +1037,14 @@ public class GTRecipeBuilder {
         return inputFluids(material.getFluid(amount));
     }
 
+    public GTRecipeBuilder inputFluids(FluidResource fluid, long amount) {
+        var contents = perTick ? tickInput : input;
+        warnTooManyIngredients(FluidRecipeCapability.CAP, true, contents, 1);
+        contents.computeIfAbsent(FluidRecipeCapability.CAP, c -> new ObjectArrayList<>(1))
+                .add(makeContent(sizedFluidOutput(fluid.toStack(1))).withAmount(amount));
+        return this;
+    }
+
     public GTRecipeBuilder inputFluids(FluidStack input) {
         if (missingIngredientError(0, true, FluidRecipeCapability.CAP, input::isEmpty)) {
             return this;
@@ -1067,8 +1094,16 @@ public class GTRecipeBuilder {
     public GTRecipeBuilder inputFluids(IntProviderFluidIngredient... inputs) {
         return input(FluidRecipeCapability.CAP,
                 Arrays.stream(inputs).map(
-                        ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().getMaxValue()))
+                        ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().maxInclusive()))
                         .toArray(SizedFluidIngredient[]::new));
+    }
+
+    public GTRecipeBuilder outputFluids(FluidResource fluid, long amount) {
+        var contents = perTick ? tickOutput : output;
+        warnTooManyIngredients(FluidRecipeCapability.CAP, false, contents, 1);
+        contents.computeIfAbsent(FluidRecipeCapability.CAP, c -> new ObjectArrayList<>(1))
+                .add(makeContent(sizedFluidOutput(fluid.toStack(1))).withAmount(amount));
+        return this;
     }
 
     public GTRecipeBuilder outputFluids(FluidStack output) {
@@ -1087,7 +1122,7 @@ public class GTRecipeBuilder {
     public GTRecipeBuilder outputFluids(IntProviderFluidIngredient... outputs) {
         return output(FluidRecipeCapability.CAP,
                 Arrays.stream(outputs).map(
-                        ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().getMaxValue()))
+                        ingredient -> new SizedFluidIngredient(ingredient, ingredient.getCountProvider().maxInclusive()))
                         .toArray(SizedFluidIngredient[]::new));
     }
 
@@ -1108,7 +1143,7 @@ public class GTRecipeBuilder {
     }
 
     private static FluidIngredient exactFluidIngredient(FluidStack stack) {
-        return stack.isComponentsPatchEmpty() ? FluidIngredient.single(stack.getFluid()) :
+        return stack.isComponentsPatchEmpty() ? FluidIngredient.of(stack.getFluid()) :
                 DataComponentFluidIngredient.of(true, stack);
     }
 
@@ -1180,11 +1215,11 @@ public class GTRecipeBuilder {
         return addCondition(new CleanroomCondition(cleanroomType));
     }
 
-    public GTRecipeBuilder dimension(ResourceLocation dimension, boolean reverse) {
+    public GTRecipeBuilder dimension(Identifier dimension, boolean reverse) {
         return dimension(ResourceKey.create(Registries.DIMENSION, dimension), reverse);
     }
 
-    public GTRecipeBuilder dimension(ResourceLocation dimension) {
+    public GTRecipeBuilder dimension(Identifier dimension) {
         return dimension(dimension, false);
     }
 
@@ -1326,22 +1361,6 @@ public class GTRecipeBuilder {
 
     public GTRecipeBuilder daytime() {
         return daytime(false);
-    }
-
-    public GTRecipeBuilder heraclesQuest(String questId, boolean isReverse) {
-        if (!GTPM.MODS.HERACLES.isLoaded()) {
-            GTPM.LOGGER.error("Heracles not loaded!");
-            return this;
-        }
-        if (questId.isEmpty()) {
-            GTPM.LOGGER.error("Quest ID cannot be empty for recipe {}", this.id);
-            return this;
-        }
-        return addCondition(new HeraclesQuestCondition(isReverse, questId));
-    }
-
-    public GTRecipeBuilder heraclesQuest(String questId) {
-        return heraclesQuest(questId, false);
     }
 
     // public GTRecipeBuilder gameStage(String stageName) {
@@ -1539,7 +1558,8 @@ public class GTRecipeBuilder {
         tempFluidStacks = null;
 
         assert recipeType != null;
-        output.accept(id.withPrefix(recipeType.registryName.getPath() + "/"), buildDefinition(), null);
+        output.accept(ResourceKey.create(Registries.RECIPE, id.withPrefix(recipeType.registryName.getPath() + "/")),
+                buildDefinition(), null);
     }
 
     private void gatherMaterialInfoFromStack(ItemStack input) {
@@ -1559,25 +1579,14 @@ public class GTRecipeBuilder {
         var itemInputs = input.getOrDefault(ItemRecipeCapability.CAP, ObjectList.of());
         if (itemOutputs.size() == 1 && (!itemInputs.isEmpty() || !tempFluidStacks.isEmpty())) {
             var currOutput = ItemRecipeCapability.CAP.of(itemOutputs.getFirst().content);
-            Item out = null;
-            int outputCount = 0;
+            var first = currOutput.ingredient().items().findFirst();
+            if (first.isEmpty()) return;
+            Item out = first.get().value();
+            // Use the maximum output count when assigning decomposition data.
+            int outputCount = currOutput.getContainedCustom() instanceof IntProviderIngredient ranged ?
+                    ranged.getCountProvider().maxInclusive() : currOutput.count();
 
-            if (currOutput.getContainedCustom() instanceof IntProviderIngredient intProvider) {
-                ItemStack[] items = intProvider.getInner().getItems();
-                if (items.length > 0) {
-                    out = items[0].getItem();
-                    // use the max amount of items for decomp info so dupes can't happen
-                    outputCount = intProvider.getCountProvider().getMaxValue();
-                }
-            } else if (!currOutput.ingredient().hasNoItems()) {
-                ItemStack[] items = currOutput.getItems();
-                if (items.length > 0) {
-                    out = items[0].getItem();
-                    outputCount = items[0].getCount();
-                }
-            }
-
-            if (out == null || out == Items.AIR) {
+            if (out == Items.AIR) {
                 return;
             }
 
@@ -1610,25 +1619,14 @@ public class GTRecipeBuilder {
         var itemOutputs = output.get(ItemRecipeCapability.CAP);
         if (itemOutputs.size() == 1) {
             var currOutput = ItemRecipeCapability.CAP.of(itemOutputs.getFirst().content);
-            Item out = null;
-            int outputCount = 0;
+            var first = currOutput.ingredient().items().findFirst();
+            if (first.isEmpty()) return;
+            Item out = first.get().value();
+            // Use the maximum output count when assigning decomposition data.
+            int outputCount = currOutput.getContainedCustom() instanceof IntProviderIngredient ranged ?
+                    ranged.getCountProvider().maxInclusive() : currOutput.count();
 
-            if (currOutput.getContainedCustom() instanceof IntProviderIngredient intProvider) {
-                ItemStack[] items = intProvider.getInner().getItems();
-                if (items.length > 0) {
-                    out = items[0].getItem();
-                    // use the max amount of items for decomp info so dupes can't happen
-                    outputCount = intProvider.getCountProvider().getMaxValue();
-                }
-            } else if (!currOutput.ingredient().hasNoItems()) {
-                ItemStack[] items = currOutput.getItems();
-                if (items.length > 0) {
-                    out = items[0].getItem();
-                    outputCount = items[0].getCount();
-                }
-            }
-
-            if (out == null || out == Items.AIR) {
+            if (out == Items.AIR) {
                 return;
             }
 

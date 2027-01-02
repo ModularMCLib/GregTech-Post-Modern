@@ -24,8 +24,8 @@ import com.modularmc.gtpm.common.capability.LocalizedHazardSavedData;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTSoundEntries;
 import com.modularmc.gtpm.common.network.packets.prospecting.SPacketProspectBedrockFluid;
+import com.modularmc.gtpm.common.machine.owner.MachineOwner;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
-import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
@@ -44,7 +44,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -57,8 +56,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -227,16 +227,16 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         if (player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setNextMode(item);
                 var mode = getMode(item);
                 player.sendSystemMessage(Component.translatable("behavior.portable_scanner.mode.caption",
                         Component.translatable(mode.getLangKey())));
             }
-            return InteractionResultHolder.success(item);
+            return InteractionResult.SUCCESS;
         }
         return IInteractionItem.super.use(item, level, player, usedHand);
     }
@@ -279,7 +279,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                             .withStyle(ChatFormatting.AQUA),
                     Component.translatable(NumberUtils.formatGrouped(pos.getZ()))
                             .withStyle(ChatFormatting.AQUA),
-                    Component.translatable(level.dimension().location().toString())
+                    Component.translatable(level.dimension().identifier().toString())
                             .withStyle(ChatFormatting.AQUA)));
 
             // Hardness and blast resistance
@@ -322,27 +322,27 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
                 }
 
                 // Fluid tanks
-                IFluidHandler fluidHandler = tileEntity.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+                ResourceHandler<FluidResource> fluidHandler = tileEntity.getLevel().getCapability(Capabilities.Fluid.BLOCK,
                         tileEntity.getBlockPos(), null);
                 if (fluidHandler != null) {
                     list.add(Component.translatable("behavior.portable_scanner.divider"));
                     boolean allTanksEmpty = true;
 
-                    for (int i = 0; i < fluidHandler.getTanks(); i++) {
-                        FluidStack fluidStack = fluidHandler.getFluidInTank(i);
+                    for (int i = 0; i < fluidHandler.size(); i++) {
+                        var fluid = fluidHandler.getResource(i);
 
-                        if (fluidStack.isEmpty()) {
+                        if (fluid.isEmpty()) {
                             continue;
                         }
 
                         energyCost += 500;
                         allTanksEmpty = false;
                         list.add(Component.translatable("behavior.portable_scanner.tank", i,
-                                Component.translatable(NumberUtils.formatGrouped(fluidStack.getAmount()))
+                                Component.translatable(NumberUtils.formatGrouped(fluidHandler.getAmountAsLong(i)))
                                         .withStyle(ChatFormatting.GREEN),
-                                Component.translatable(NumberUtils.formatGrouped(fluidHandler.getTankCapacity(i)))
+                                Component.translatable(NumberUtils.formatGrouped(fluidHandler.getCapacityAsLong(i, fluid)))
                                         .withStyle(ChatFormatting.YELLOW),
-                                ((MutableComponent) fluidStack.getHoverName()).withStyle(ChatFormatting.GOLD)));
+                                fluid.getHoverName().copy().withStyle(ChatFormatting.GOLD)));
                     }
 
                     if (allTanksEmpty) {
@@ -552,7 +552,7 @@ public class PortableScannerBehavior implements IInteractionItem, IAddInformatio
         }
 
         if (mode == DisplayMode.SHOW_INTERNAL_JAVA_INFO &&
-                player.hasPermissions(GTPMConfigHolder.INSTANCE.machines.ownerOPBypass) &&
+                MachineOwner.canBypassOwnership(player) &&
                 tileEntity instanceof ManagedSyncBlockEntity syncBlockEntity) {
             MetaMachine machine = (syncBlockEntity instanceof MetaMachine m) ? m : null;
             PipeBlockEntity<?, ?> pipe = (syncBlockEntity instanceof PipeBlockEntity<?, ?> p) ? p : null;

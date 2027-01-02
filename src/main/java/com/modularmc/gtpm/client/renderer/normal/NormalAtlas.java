@@ -2,26 +2,25 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.integration.iris.IrisAlbedo;
 import com.modularmc.gtpm.integration.iris.IrisBloom;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.data.AtlasIds;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
+import com.mojang.blaze3d.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -31,7 +30,7 @@ import org.jspecify.annotations.Nullable;
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class NormalAtlas {
 
-    private static final int MAX_PENDING = 64;
+    private static final int MAX_PENDING = 192;
     private static final int MAX_PENDING_PIXELS = 1024 * 1024;
     private static @Nullable NormalAtlas current;
     private static volatile boolean routing;
@@ -56,7 +55,7 @@ public final class NormalAtlas {
 
     private NormalAtlas(TextureAtlas blocks) {
         for (var sprite : blocks.getTextures().values()) {
-            if (!BlockNormals.accepts(sprite.contents().name())) continue;
+            if (!BlockNormals.needsNormals(sprite.contents().name())) continue;
             if (!visible(sprite)) hidden.add(sprite);
             else waiting.add(sprite);
         }
@@ -93,7 +92,7 @@ public final class NormalAtlas {
         while (!waiting.isEmpty() && pending.size() < MAX_PENDING && pixels < MAX_PENDING_PIXELS) {
             var sprite = waiting.pop();
             try {
-                var job = NormalSprite.prepare(sprite, client.getResourceManager());
+                var job = NormalSprite.prepare(sprite, client.getResourceManager(), width);
                 pending.add(job);
                 pixels += job.pixels();
             } catch (RuntimeException error) {
@@ -111,15 +110,9 @@ public final class NormalAtlas {
     }
 
     /** 流体没有烘焙面，按当前位置实际使用的静止、流动和侧面覆层贴图选择地形缓冲。 */
-    public static boolean contains(FluidState state, BlockAndTintGetter level, BlockPos pos) {
-        if (!routing) return false;
-        var textures = IClientFluidTypeExtensions.of(state);
-        var still = textures.getStillTexture(state, level, pos);
-        if (still != null && BlockNormals.accepts(still)) return true;
-        var flowing = textures.getFlowingTexture(state, level, pos);
-        if (flowing != null && BlockNormals.accepts(flowing)) return true;
-        var overlay = textures.getOverlayTexture(state, level, pos);
-        return overlay != null && BlockNormals.accepts(overlay);
+    public static boolean contains(FluidModel model) {
+        return contains(model.stillMaterial().sprite()) || contains(model.flowingMaterial().sprite()) ||
+                model.overlayMaterial() != null && contains(model.overlayMaterial().sprite());
     }
 
     /** 光影切换可能发生在帧开始之后，不能把专属地形层绘入光影或阴影目标。 */
@@ -131,13 +124,19 @@ public final class NormalAtlas {
         return GTPM.MODS.IRIS.isLoaded() && (IrisBloom.active() || IrisBloom.shadow());
     }
 
+    /** 在当前帧内借用法线图集视图，重载后重新获取。 */
+    public static @Nullable GpuTextureView view() {
+        var atlas = current;
+        return atlas == null ? null : atlas.texture.view();
+    }
+
     public static int texture() {
         var atlas = current;
         return atlas == null ? 0 : atlas.texture.id();
     }
 
-    /** 编译线程每个透明网格只读一次。重载时旧表可随在途任务自然释放。 */
-    public static @Nullable NormalTiles translucentTiles() {
+    /** 编译线程每个网格只读一次。重载时旧表可随在途任务自然释放。 */
+    public static @Nullable NormalTiles tiles() {
         return routing ? tiles : null;
     }
 
@@ -205,6 +204,7 @@ public final class NormalAtlas {
             supplyIris = provideNormals();
             if (shaderPackActive()) client.reloadResourcePacks();
         }
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(client, supplyIris && shaderPackActive());
 
         boolean previous = routing;
         if (!enabled || failed) {
@@ -214,7 +214,7 @@ public final class NormalAtlas {
             try {
                 if (current == null) {
                     release();
-                    current = new NormalAtlas(client.getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS));
+                    current = new NormalAtlas(client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS));
                     routing = true;
                     hasNormalLayers = true;
                 }
@@ -224,18 +224,23 @@ public final class NormalAtlas {
                 disable(error);
             }
         }
-        if (previous != routing) {
-            // 不清空旧缓冲。重编译期间专属层仍绘制已有网格，缺少图集时使用普通地形程序。
-            if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
-            else if (client.levelRenderer.viewArea != null) {
-                for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
-            }
+        if (previous != routing) rebuildTerrain();
+    }
+
+    /** 开关或材质标签改变后，在客户端线程重编译现有区段，保留旧网格直到替换完成。 */
+    public static void rebuildTerrain() {
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        if (GTPM.MODS.SODIUM.isLoaded()) GTSodiumCompat.rebuildTerrain(client.level);
+        else if (client.levelRenderer.viewArea != null) {
+            for (var section : client.levelRenderer.viewArea.sections) section.setDirty(false);
         }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ClientLevel) {
+            if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.update(Minecraft.getInstance(), false);
             release();
             hasNormalLayers = false;
             routing = !failed && enabled();
@@ -244,10 +249,12 @@ public final class NormalAtlas {
 
     @SubscribeEvent
     public static void shutdown(GameShuttingDownEvent event) {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
     }
 
     public static void clear() {
+        if (GTPM.MODS.IRIS.isLoaded()) IrisAlbedo.clear();
         release();
         routing = false;
         tiles = null;

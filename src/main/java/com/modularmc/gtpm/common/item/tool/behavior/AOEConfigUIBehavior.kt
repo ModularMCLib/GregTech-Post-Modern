@@ -24,6 +24,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.mojang.serialization.Codec
+import com.mojang.serialization.MapCodec
 import io.netty.buffer.ByteBuf
 
 open class AOEConfigUIBehavior : IToolUIBehavior<AOEConfigUIBehavior> {
@@ -116,7 +117,7 @@ open class AOEConfigUIBehavior : IToolUIBehavior<AOEConfigUIBehavior> {
 		val INSTANCE = AOEConfigUIBehavior()
 
 		@JvmField
-		val CODEC: Codec<AOEConfigUIBehavior> = Codec.unit(INSTANCE)
+		val CODEC: Codec<AOEConfigUIBehavior> = MapCodec.unitCodec(INSTANCE)
 
 		@JvmField
 		val STREAM_CODEC: StreamCodec<ByteBuf, AOEConfigUIBehavior> = StreamCodec.unit(INSTANCE)

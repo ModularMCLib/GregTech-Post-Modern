@@ -4,9 +4,16 @@ import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.LevelRenderer
-import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.ShapeRenderer
+import net.minecraft.client.renderer.gizmos.DrawableGizmoPrimitives
+import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.client.renderer.state.level.CameraRenderState
 import net.minecraft.core.BlockPos
+import net.minecraft.gizmos.CuboidGizmo
+import net.minecraft.gizmos.GizmoStyle
+import net.minecraft.util.ARGB
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.shapes.Shapes
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
@@ -23,6 +30,7 @@ class PreviewOutlines {
 	private val removals = OutlineBoxes()
 	private val conflicts = OutlineBoxes()
 	private val pose = PoseStack()
+	private val localCamera = CameraRenderState()
 
 	fun clear() {
 		selected.clear()
@@ -83,22 +91,15 @@ class PreviewOutlines {
 				PreviewSelection.Mode.TOGGLE -> 0xffa047
 			}
 		}
-		val red = (color shr 16) / 255f
-		val green = (color shr 8 and 255) / 255f
-		val blue = (color and 255) / 255f
-		if (volume != null) {
-			val fill = buffers.getBuffer(RenderType.debugFilledBox())
-			val min = volume.min
-			val max = volume.max
-			LevelRenderer.addChainedFilledBoxVertices(
-				pose, fill,
-				min.getX() - 0.012, min.getY() - 0.012, min.getZ() - 0.012,
-				max.getX() + 1.012, max.getY() + 1.012, max.getZ() + 1.012, red, green, blue,
-				if (dragging == null) 0.09f else 0.24f,
-			)
-			buffers.endBatch(RenderType.debugFilledBox())
+		val bounds = volume?.let { AABB.encapsulatingFullBlocks(it.min, it.max) }
+		if (bounds != null) {
+			val fill = DrawableGizmoPrimitives()
+			val alpha = if (dragging == null) 0.09f else 0.24f
+			CuboidGizmo(bounds.inflate(0.012), GizmoStyle.fill(ARGB.color(alpha, color)), false).emit(fill, 1f)
+			fill.render(pose, buffers, localCamera, pose.last().pose())
+			buffers.endBatch(RenderTypes.debugFilledBox())
 		}
-		val lines = buffers.getBuffer(RenderType.lines())
+		val lines = buffers.getBuffer(RenderTypes.lines())
 		boxes(lines, fills, 0x54f79d, 0.002)
 		boxes(lines, replacements, 0xffa047, 0.003)
 		if (ports) boxes(lines, hatches, 0x3edcff, 0.002)
@@ -109,15 +110,8 @@ class PreviewOutlines {
 			boxes(lines, selected, selectionColor, 0.009)
 			box(lines, selection.primary(), selection.primary(), 0xffca4f, 0.016)
 		}
-		if (volume != null) {
-			val min = volume.min
-			val max = volume.max
-			LevelRenderer.renderLineBox(
-				pose, lines, min.getX() - 0.02, min.getY() - 0.02, min.getZ() - 0.02,
-				max.getX() + 1.02, max.getY() + 1.02, max.getZ() + 1.02, red, green, blue, 1f,
-			)
-		}
-		buffers.endBatch(RenderType.lines())
+		if (bounds != null) outline(lines, bounds.inflate(0.02), color)
+		buffers.endBatch(RenderTypes.lines())
 	}
 
 	private fun boxes(lines: VertexConsumer, group: OutlineBoxes, color: Int, offset: Double) {
@@ -126,11 +120,10 @@ class PreviewOutlines {
 	}
 
 	private fun box(lines: VertexConsumer, min: Long, max: Long, color: Int, offset: Double) {
-		LevelRenderer.renderLineBox(
-			pose, lines, BlockPos.getX(min) - offset, BlockPos.getY(min) - offset,
-			BlockPos.getZ(min) - offset, BlockPos.getX(max) + 1 + offset, BlockPos.getY(max) + 1 + offset,
-			BlockPos.getZ(max) + 1 + offset,
-			(color shr 16) / 255f, (color shr 8 and 255) / 255f, (color and 255) / 255f, 1f,
-		)
+		outline(lines, AABB.encapsulatingFullBlocks(BlockPos.of(min), BlockPos.of(max)).inflate(offset), color)
+	}
+
+	private fun outline(lines: VertexConsumer, bounds: AABB, color: Int) {
+		ShapeRenderer.renderShape(pose, lines, Shapes.create(bounds), 0.0, 0.0, 0.0, ARGB.opaque(color), 2f)
 	}
 }

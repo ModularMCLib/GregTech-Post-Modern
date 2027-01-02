@@ -4,14 +4,11 @@ import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.ILaserContainer;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class NotifiableLaserContainer extends NotifiableEnergyContainer implements ILaserContainer {
 
     public static final MachineTraitType<NotifiableLaserContainer> TYPE = new MachineTraitType<>(
@@ -40,7 +37,7 @@ public class NotifiableLaserContainer extends NotifiableEnergyContainer implemen
     @Override
     public void serverTick() {
         amps = 0;
-        if (getMachine().getLevel().isClientSide)
+        if (getMachine().getLevel().isClientSide())
             return;
         if (getEnergyStored() < getOutputVoltage() || getOutputVoltage() <= 0 || getOutputAmperage() <= 0)
             return;

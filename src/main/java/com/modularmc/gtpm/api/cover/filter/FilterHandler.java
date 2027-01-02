@@ -24,6 +24,8 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -148,13 +150,12 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements ISyncM
             this.filterSlot = new CustomItemStackHandler(this.filterItem) {
 
                 @Override
-                public int getSlotLimit(int slot) {
+                protected long getCapacity(int slot, ItemResource resource) {
                     return 1;
                 }
             };
 
             this.filterSlot.setFilter(this::canInsertFilterItem);
-            this.filterSlot.setNonMutatingEmptySlotCapacityQueryEnabled(true);
             this.filterSlot.setOnContentsChanged(this::updateFilter);
         }
 
@@ -162,12 +163,12 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements ISyncM
     }
 
     public void setFilterItem(ItemStack item) {
-        getFilterSlot().setStackInSlot(0, item);
+        getFilterSlot().set(0, item);
     }
 
     private void updateFilter() {
         if (GTPM.isClientThread()) return;
-        ItemStack current = getFilterSlot().getStackInSlot(0);
+        ItemStack current = ItemUtil.getStack(getFilterSlot(), 0);
         if (current == filterItem) return;
         this.filterItem = current;
         filterRevision++;
@@ -186,8 +187,11 @@ public abstract class FilterHandler<T, F extends Filter<T, F>> implements ISyncM
         if (!this.filterItem.isEmpty()) {
             this.filter = loadFilter(this.filterItem);
             filter.setOnUpdated(updated -> {
+                if (!GTPM.isClientThread()) {
+                    getFilterSlot().setComponents(0, filterItem.getComponentsPatch());
+                    markAsChanged();
+                }
                 this.onFilterUpdated.accept(updated);
-                if (!GTPM.isClientThread()) markAsChanged();
             });
             if (filter instanceof SmartItemFilter smart && !filterItem.has(GTDataComponents.SMART_ITEM_FILTER) &&
                     container instanceof CoverBehavior cover &&

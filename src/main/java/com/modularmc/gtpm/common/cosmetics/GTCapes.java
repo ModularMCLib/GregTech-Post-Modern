@@ -3,30 +3,30 @@ package com.modularmc.gtpm.common.cosmetics;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.cosmetics.event.RegisterGTCapesEvent;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.UUID;
 
 public class GTCapes {
 
-    public static final ResourceLocation GREGTECH_CAPE = GTPM.id("gregtech");
-    public static final ResourceLocation GREEN_CAPE = GTPM.id("green");
-    public static final ResourceLocation YELLOW_CAPE = GTPM.id("yellow");
-    public static final ResourceLocation RED_CAPE = GTPM.id("red");
-    public static final ResourceLocation DEBUG_CAPE = GTPM.id("debug");
+    public static final Identifier GREGTECH_CAPE = GTPM.id("gregtech");
+    public static final Identifier GREEN_CAPE = GTPM.id("green");
+    public static final Identifier YELLOW_CAPE = GTPM.id("yellow");
+    public static final Identifier RED_CAPE = GTPM.id("red");
+    public static final Identifier DEBUG_CAPE = GTPM.id("debug");
 
-    public static final ResourceLocation RAINBOW_CAPE = GTPM.id("rainbow");
-    public static final ResourceLocation ACE_CAPE = GTPM.id("ace");
-    public static final ResourceLocation AGENDER_CAPE = GTPM.id("agender");
-    public static final ResourceLocation AROMANTIC_CAPE = GTPM.id("aromantic");
-    public static final ResourceLocation BI_CAPE = GTPM.id("bi");
-    public static final ResourceLocation GENDERFLUID_CAPE = GTPM.id("genderfluid");
-    public static final ResourceLocation GENDERQUEER_CAPE = GTPM.id("genderqueer");
-    public static final ResourceLocation INTERSEX_CAPE = GTPM.id("intersex");
-    public static final ResourceLocation LESBIAN_CAPE = GTPM.id("lesbian");
-    public static final ResourceLocation NONBINARY_CAPE = GTPM.id("nonbinary");
-    public static final ResourceLocation PAN_CAPE = GTPM.id("pan");
-    public static final ResourceLocation TRANS_CAPE = GTPM.id("trans");
+    public static final Identifier RAINBOW_CAPE = GTPM.id("rainbow");
+    public static final Identifier ACE_CAPE = GTPM.id("ace");
+    public static final Identifier AGENDER_CAPE = GTPM.id("agender");
+    public static final Identifier AROMANTIC_CAPE = GTPM.id("aromantic");
+    public static final Identifier BI_CAPE = GTPM.id("bi");
+    public static final Identifier GENDERFLUID_CAPE = GTPM.id("genderfluid");
+    public static final Identifier GENDERQUEER_CAPE = GTPM.id("genderqueer");
+    public static final Identifier INTERSEX_CAPE = GTPM.id("intersex");
+    public static final Identifier LESBIAN_CAPE = GTPM.id("lesbian");
+    public static final Identifier NONBINARY_CAPE = GTPM.id("nonbinary");
+    public static final Identifier PAN_CAPE = GTPM.id("pan");
+    public static final Identifier TRANS_CAPE = GTPM.id("trans");
 
     public static void registerGTCapes(RegisterGTCapesEvent event) {
         // TODO add the advancements to unlock these

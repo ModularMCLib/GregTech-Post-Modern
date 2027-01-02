@@ -13,8 +13,8 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged
 import com.modularmc.gtpm.api.sync_system.managed.ManagedStorage
 
-import net.minecraft.Util
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.util.Util
+import net.minecraft.resources.Identifier
 import net.neoforged.fml.ModList
 
 import com.mojang.serialization.Codec
@@ -106,7 +106,7 @@ class ClassSyncData private constructor(clazz: Class<*>) {
 		}
 		// Two fields sharing a key would overwrite a saved value or apply one packet to both fields.
 		fun checkKeys(fields: Set<FieldSyncData>) {
-			val keys = ObjectOpenHashSet<ResourceLocation>(fields.size)
+			val keys = ObjectOpenHashSet<Identifier>(fields.size)
 			for (field in fields) require(keys.add(field.componentKey)) { "Duplicate key ${field.componentKey} in ${clazz.name}" }
 		}
 		checkKeys(serverSaveFields)

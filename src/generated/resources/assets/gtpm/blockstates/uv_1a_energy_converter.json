@@ -1,26 +1,32 @@
 {
     "variants": {
         "facing=down": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter",
             "x": 90
         },
         "facing=east": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter",
             "y": 90
         },
         "facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter"
         },
         "facing=south": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter",
             "y": 180
         },
         "facing=up": {
-            "gtpm:z": 180,
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter",
-            "x": 270
+            "x": 270,
+            "y": 180
         },
         "facing=west": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uv_1a_energy_converter",
             "y": 270
         }

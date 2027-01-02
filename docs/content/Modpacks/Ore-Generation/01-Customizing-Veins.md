@@ -5,7 +5,7 @@ title: 自定义矿脉
 
 # 添加、覆盖与停用普通矿脉
 
-普通矿脉的动态注册表为 `gtpm:ore_vein`。矿脉文件的位置是 `data/<命名空间>/gtpm/ore_vein/<路径>.json`。例如 `gtpm:cassiterite` 对应 `data/gtpm/gtpm/ore_vein/cassiterite.json`。 [内置矿脉定义](https://github.com/ModularMCLib/GregTech-Post-Modern/tree/1.21/src/generated/resources/data/gtpm/gtpm/ore_vein)
+普通矿脉的动态注册表为 `gtpm:ore_vein`。矿脉文件的位置是 `data/<命名空间>/gtpm/ore_vein/<路径>.json`。例如 `gtpm:cassiterite` 对应 `data/gtpm/gtpm/ore_vein/cassiterite.json`。 [内置矿脉定义](https://github.com/ModularMCLib/GregTech-Post-Modern/tree/26.1/src/generated/resources/data/gtpm/gtpm/ore_vein)
 
 
 ## 创建矿脉
@@ -49,7 +49,7 @@ title: 自定义矿脉
     }
     ```
 
-启用数据包后重新进入世界。在有管理员权限的测试世界，可以用 `/gtceu place_vein example:silver_dike` 生成该矿脉并查看形状。命令接受可选的坐标参数。Dike 使用生成器配置的 `min_y` 和 `max_y` 作为垂直范围。
+启用数据包后重新进入世界。在有管理员权限的测试世界，可以用 `/gtpm place_vein example:silver_dike` 生成该矿脉并查看形状。命令接受可选的坐标参数。Dike 使用生成器配置的 `min_y` 和 `max_y` 作为垂直范围。
 
 
 ## 覆盖与停用矿脉

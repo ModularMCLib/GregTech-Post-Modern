@@ -13,11 +13,15 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.crafting.RecipeInput
+import net.minecraft.world.item.crafting.display.SlotDisplayContext
 import net.neoforged.neoforge.common.crafting.SizedIngredient
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient
+import net.neoforged.neoforge.transfer.fluid.FluidUtil
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import appeng.api.crafting.IPatternDetails
 import appeng.api.crafting.PatternDetailsHelper
@@ -33,7 +37,7 @@ import it.unimi.dsi.fastutil.objects.ObjectSet
 
 /** 用实际配方验证样板材料替换，只发布验证通过的样板。*/
 class MEWildcardPatternBufferPartMachine(info: BlockEntityCreationInfo) : MEPatternBufferPartMachine(info, 1, false) {
-	private val expansions = Object2ObjectLinkedOpenHashMap<IPatternDetails, ResourceLocation>()
+	private val expansions = Object2ObjectLinkedOpenHashMap<IPatternDetails, Identifier>()
 
 	@SaveField
 	@SyncToClient
@@ -73,20 +77,20 @@ class MEWildcardPatternBufferPartMachine(info: BlockEntityCreationInfo) : MEPatt
 		val template = super.getAvailablePatterns().firstOrNull()
 		val primary = template?.primaryOutput?.what() as? AEItemKey
 		val level = level
-		if (template != null && primary != null && level != null) {
+		if (template != null && primary != null && level is ServerLevel) {
 			val reference: MaterialEntry = ChemicalHelper.getMaterialEntry(primary.getItem())
 			if (!reference.isEmpty()) {
 				val selected = super.slotMode(0, this)
+				val context = SlotDisplayContext.fromLevel(level)
 				for (type in availableModes()) {
 					if (selected != null && type !== selected) continue
-					for (holder in level.recipeManager
-						.getAllRecipesFor<RecipeInput, GTRecipeDefinition>(type)) {
+					for (holder in level.recipeAccess().recipeMap().byType<RecipeInput, GTRecipeDefinition>(type)) {
 						val recipe = holder.value()
 						val products = recipe.outputs.get(ItemRecipeCapability.CAP)
 						if (products == null || products.isEmpty()) continue
-						val stacks = (products.first().content as SizedIngredient).ingredient().getItems()
-						if (stacks.size == 0) continue
-						val target = ChemicalHelper.getMaterialEntry(stacks[0].getItem())
+						val product = (products.first().content as SizedIngredient).ingredient().display().resolveForFirstStack(context)
+						if (product.isEmpty) continue
+						val target = ChemicalHelper.getMaterialEntry(product.item)
 						if (target.isEmpty() || target.tagPrefix !== reference.tagPrefix) continue
 						val inputs = ObjectArrayList<GenericStack>()
 						for (input in template.getInputs()) {
@@ -110,8 +114,8 @@ class MEWildcardPatternBufferPartMachine(info: BlockEntityCreationInfo) : MEPatt
 							getLevel(),
 						)
 						if (expanded == null || expansions.containsKey(expanded)) continue
-						outputs.add(stacks[0].copyWithCount(1))
-						if (!isExcluded(stacks[0])) expansions.put(expanded, holder.id())
+						outputs.add(product.copyWithCount(1))
+						if (!isExcluded(product)) expansions.put(expanded, holder.id().identifier())
 					}
 					if (!outputs.isEmpty()) break
 				}
@@ -143,16 +147,16 @@ class MEWildcardPatternBufferPartMachine(info: BlockEntityCreationInfo) : MEPatt
 				slotItems[0],
 				shareInventory,
 			)) {
-				for (i in 0..<handler.getSlots()) {
-					val stack = handler.getStackInSlot(i)
+				for (i in 0..<handler.size()) {
+					val stack = ItemUtil.getStack(handler, i)
 					if (stack.getCount() >= entry.amount() && content.ingredient().test(stack)) return true
 				}
 			}
 		} else if (content is SizedFluidIngredient) {
 			for (handler in ObjectList.of(slotFluids[0], shareTank)) {
 				for (tank in handler.getStorages()) {
-					if (tank.getFluidAmount() >= entry.amount() && content.ingredient()
-							.test(tank.getFluid())
+					if (tank.getAmountAsLong(0) >= entry.amount() && content.ingredient()
+							.test(FluidUtil.getStack(tank, 0))
 					) {
 						return true
 					}
@@ -179,7 +183,7 @@ class MEWildcardPatternBufferPartMachine(info: BlockEntityCreationInfo) : MEPatt
 		queuePatternSync()
 	}
 
-	override fun routeRecipe(index: Int, entry: MEPatternPartMachine): ResourceLocation? = if (activeRecipe.isEmpty()) null else ResourceLocation.tryParse(activeRecipe)
+	override fun routeRecipe(index: Int, entry: MEPatternPartMachine): Identifier? = if (activeRecipe.isEmpty()) null else Identifier.tryParse(activeRecipe)
 
 	override fun slotMode(index: Int, entry: MEPatternPartMachine): GTRecipeType? {
 		val selected = entry.selectedMode()

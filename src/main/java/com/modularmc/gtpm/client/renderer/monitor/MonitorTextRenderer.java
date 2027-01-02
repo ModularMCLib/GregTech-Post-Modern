@@ -1,20 +1,21 @@
 package com.modularmc.gtpm.client.renderer.monitor;
 
-import com.modularmc.gtpm.api.placeholder.GraphicsComponent;
 import com.modularmc.gtpm.api.placeholder.MultiLineComponent;
+import com.modularmc.gtpm.api.placeholder.PlaceholderHandler;
+import com.modularmc.gtpm.client.model.ModelSubmission;
 import com.modularmc.gtpm.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 
 public class MonitorTextRenderer implements IMonitorRenderer {
 
@@ -28,67 +29,70 @@ public class MonitorTextRenderer implements IMonitorRenderer {
     }
 
     @Override
-    public void render(CentralMonitorMachine machine, MonitorGroup group, float partialTick, PoseStack poseStack,
-                       MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        try {
-            BlockPos rel = group.getRow(0, machine::toRelative).getFirst();
-            int row = 0;
-            int columns = group.getRow(0, machine::toRelative).size();
-            poseStack.translate(rel.getX(), rel.getY(), rel.getZ());
-            int layer = 0;
-            for (GraphicsComponent graphics : text.getGraphics()) {
-                if (graphics.x() < 0 || graphics.y() < 0) continue;
-                float maxX = graphics.x2();
-                float maxY = graphics.y2();
-                if (maxX == Math.floor(maxX)) maxX--;
-                if (maxY == Math.floor(maxY)) maxY--;
-                BlockPos relativePos = rel.offset(Mth.floor(maxX), Mth.floor(maxY), 0);
-                if (!group.getMonitorPositions().stream().map(machine::toRelative).toList().contains(relativePos))
-                    continue;
-                poseStack.pushPose();
-                poseStack.translate(graphics.x(), graphics.y(), layer * .001f);
-                graphics.get().render(machine, group, partialTick, poseStack, buffer, packedLight, packedOverlay);
-                poseStack.popPose();
-                layer++;
-            }
-            poseStack.translate(0, 0, layer * .001f);
-            poseStack.scale(TEXT_SCALE * scale, TEXT_SCALE * scale, TEXT_SCALE * scale);
-            float y = 9;
-            for (Component s : text) {
-                boolean didAnything = false;
-                for (FormattedCharSequence line : Minecraft.getInstance().font.split(s,
-                        Math.round(columns * 135 / scale))) {
-                    if (y >= 144) {
-                        try {
-                            row++;
-                            columns = group.getRow(row, machine::toRelative).size();
-                            y -= 144;
-                            poseStack.translate(-rel.getX() / (TEXT_SCALE * scale), -rel.getY() / (TEXT_SCALE * scale),
-                                    -rel.getZ() / (TEXT_SCALE * scale));
-                            rel = group.getRow(row, machine::toRelative).get(0);
-                            poseStack.translate(rel.getX() / (TEXT_SCALE * scale), rel.getY() / (TEXT_SCALE * scale),
-                                    rel.getZ() / (TEXT_SCALE * scale));
-                        } catch (IndexOutOfBoundsException e) {
-                            return;
-                        }
-                    }
-                    Minecraft.getInstance().font.drawInBatch(
-                            line,
-                            9, y,
-                            0xFFFFFF,
-                            false,
-                            poseStack.last().pose(),
-                            buffer,
-                            Font.DisplayMode.NORMAL,
-                            0,
-                            LightTexture.FULL_BRIGHT);
-                    y += Minecraft.getInstance().font.lineHeight * scale;
-                    didAnything = true;
+    public @Nullable ModelSubmission extract(CentralMonitorMachine machine, MonitorGroup group, float partialTick) {
+        var positions = new LongOpenHashSet();
+        var rows = new Int2ObjectAVLTreeMap<ObjectArrayList<BlockPos>>();
+        for (var pos : group.getMonitorPositions()) {
+            var relative = machine.toRelative(pos);
+            positions.add(relative.asLong());
+            rows.computeIfAbsent(relative.getY(), key -> new ObjectArrayList<>()).add(relative);
+        }
+        var lines = rows.values().iterator();
+        var row = lines.next();
+        var origin = leftmost(row);
+        var commands = new ObjectArrayList<ModelSubmission>();
+        for (var graphic : text.getGraphics()) {
+            if (graphic.x() < 0 || graphic.y() < 0) continue;
+            var corner = origin.offset(Mth.ceil(graphic.x2()) - 1, Mth.ceil(graphic.y2()) - 1, 0);
+            if (!positions.contains(corner.asLong())) continue;
+            var renderer = PlaceholderHandler.getRenderer(graphic.rendererId());
+            if (renderer == null) continue;
+            var layer = renderer.extract(machine, group, partialTick, graphic.renderData());
+            if (layer == null) continue;
+            float x = origin.getX() + graphic.x();
+            float y = origin.getY() + graphic.y();
+            float z = origin.getZ() + commands.size() * .001f;
+            commands.add((pose, collector, light, overlay) -> {
+                pose.pushPose();
+                pose.translate(x, y, z);
+                layer.submit(pose, collector, light, overlay);
+                pose.popPose();
+            });
+        }
+
+        var font = Minecraft.getInstance().font;
+        float depth = commands.size() * .001f;
+        float size = TEXT_SCALE * scale;
+        float y = 9;
+        for (var component : text) {
+            var wrapped = font.split(component, Math.round(row.size() * 135 / scale));
+            if (wrapped.isEmpty()) y += font.lineHeight * scale;
+            for (var line : wrapped) {
+                while (y >= 144) {
+                    if (!lines.hasNext()) return ModelSubmission.sequence(commands);
+                    row = lines.next();
+                    origin = leftmost(row);
+                    y -= 144;
                 }
-                if (!didAnything) {
-                    y += Minecraft.getInstance().font.lineHeight * scale;
-                }
+                var at = origin;
+                float baseline = y;
+                commands.add((pose, collector, light, overlay) -> {
+                    pose.pushPose();
+                    pose.translate(at.getX(), at.getY(), at.getZ() + depth);
+                    pose.scale(size, size, size);
+                    collector.submitText(pose, 9, baseline, line, false, Font.DisplayMode.NORMAL,
+                            LightCoordsUtil.FULL_BRIGHT, -1, 0, 0);
+                    pose.popPose();
+                });
+                y += font.lineHeight * scale;
             }
-        } catch (IndexOutOfBoundsException ignored) {}
+        }
+        return ModelSubmission.sequence(commands);
+    }
+
+    private static BlockPos leftmost(ObjectArrayList<BlockPos> row) {
+        var left = row.getFirst();
+        for (var pos : row) if (pos.getX() < left.getX()) left = pos;
+        return left;
     }
 }

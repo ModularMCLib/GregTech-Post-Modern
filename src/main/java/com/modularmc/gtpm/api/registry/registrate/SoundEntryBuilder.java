@@ -13,7 +13,7 @@ import com.modularmc.registrate.localization.TranslationKey;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
@@ -63,14 +63,14 @@ public class SoundEntryBuilder {
     private final GTRegistrate registrate;
     private @Nullable Consumer<LocalizationDeclaration.Builder> localization;
 
-    protected ResourceLocation id;
+    protected Identifier id;
     protected boolean hasSubtitle = true;
     protected SoundSource category = SoundSource.BLOCKS;
     protected List<ConfiguredSoundEvent> wrappedEvents;
-    protected List<ResourceLocation> variants;
+    protected List<Identifier> variants;
     protected int attenuationDistance;
 
-    public SoundEntryBuilder(GTRegistrate registrate, ResourceLocation id) {
+    public SoundEntryBuilder(GTRegistrate registrate, Identifier id) {
         this.registrate = registrate;
         wrappedEvents = new ArrayList<>();
         variants = new ArrayList<>();
@@ -102,7 +102,7 @@ public class SoundEntryBuilder {
         return addVariant(id.withPath(name));
     }
 
-    public SoundEntryBuilder addVariant(ResourceLocation id) {
+    public SoundEntryBuilder addVariant(Identifier id) {
         variants.add(id);
         return this;
     }

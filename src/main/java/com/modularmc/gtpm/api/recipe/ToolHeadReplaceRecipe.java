@@ -11,7 +11,6 @@ import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTRecipeSerializers;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
@@ -33,8 +32,15 @@ public class ToolHeadReplaceRecipe extends CustomRecipe {
         TOOL_HEAD_TO_TOOL_MAP.computeIfAbsent(toolHead, p -> new GTToolType[GTValues.MAX])[tool.electricTier] = tool;
     }
 
+    private final CraftingBookCategory category;
+
+    @Override
+    public CraftingBookCategory category() {
+        return category;
+    }
+
     public ToolHeadReplaceRecipe(CraftingBookCategory category) {
-        super(category);
+        this.category = category;
     }
 
     @Override
@@ -75,7 +81,7 @@ public class ToolHeadReplaceRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingInput inv, @NotNull HolderLookup.Provider registries) {
+    public @NotNull ItemStack assemble(CraftingInput inv) {
         List<ItemStack> list = new ArrayList<>();
 
         for (int i = 0; i < inv.size(); i++) {
@@ -126,12 +132,7 @@ public class ToolHeadReplaceRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
-    }
-
-    @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<ToolHeadReplaceRecipe> getSerializer() {
         return GTRecipeSerializers.CRAFTING_TOOL_HEAD_REPLACE.get();
     }
 }

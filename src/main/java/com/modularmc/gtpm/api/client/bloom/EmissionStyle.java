@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.api.client.bloom;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
 import org.jspecify.annotations.NullMarked;
@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * @param cull    是否剔除背面
  */
 @NullMarked
-public record EmissionStyle(VertexFormat.Mode mode, @Nullable ResourceLocation texture, boolean cull) {
+public record EmissionStyle(VertexFormat.Mode mode, @Nullable Identifier texture, boolean cull) {
 
     /** 纯色几何只需位置和未预乘的顶点颜色。 */
     public EmissionStyle(VertexFormat.Mode mode, boolean cull) {

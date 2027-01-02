@@ -183,7 +183,7 @@ public final class RecipeDB {
      */
     boolean add(GTRecipe recipe, List<@Unmodifiable List<AbstractMapIngredient>> ingredients) {
         // Add combustion fuels to the Powerless Jetpack
-        if (recipe.getType() == GTRecipeTypes.COMBUSTION_GENERATOR_FUELS) {
+        if (recipe.recipeType == GTRecipeTypes.COMBUSTION_GENERATOR_FUELS) {
             Content content = recipe.getInputContents(FluidRecipeCapability.CAP).getFirst();
             SizedFluidIngredient fluid = FluidRecipeCapability.CAP.of(content.content);
             PowerlessJetpack.FUELS.putIfAbsent(fluid, recipe.duration);
@@ -222,7 +222,7 @@ public final class RecipeDB {
                         if (GTPMConfigHolder.INSTANCE.dev.debug || GTPM.isDev()) {
                             GTPM.LOGGER.warn(
                                     "Recipe duplicate or conflict found in GTRecipeType {} and was not added. See next lines for details",
-                                    BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType()));
+                                    BuiltInRegistries.RECIPE_TYPE.getKey(recipe.recipeType));
                             if (v.left().isPresent()) {
                                 GTPM.LOGGER.warn("Attempted to add GTRecipe: {}, which conflicts with {}",
                                         recipe.getId(), v.left().get().getId());

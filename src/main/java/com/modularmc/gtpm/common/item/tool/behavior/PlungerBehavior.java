@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.item.tool.behavior;
 
+import com.modularmc.gtpm.api.item.IGTTool;
 import com.modularmc.gtpm.api.item.component.IComponentCapability;
 import com.modularmc.gtpm.api.item.component.IInteractionItem;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
@@ -7,11 +8,11 @@ import com.modularmc.gtpm.api.item.tool.behavior.IToolBehavior;
 import com.modularmc.gtpm.api.item.tool.behavior.ToolBehaviorType;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
-import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTToolBehaviors;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,22 +22,27 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.VoidingResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
+@NullMarked
 public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, IComponentCapability, IInteractionItem {
 
     public static final PlungerBehavior INSTANCE = PlungerBehavior.create();
-    public static final Codec<PlungerBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<PlungerBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, PlungerBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
@@ -62,29 +68,32 @@ public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, ICompone
             return InteractionResult.PASS;
         }
 
-        IFluidHandler fluidHandler;
+        ResourceHandler<FluidResource> fluidHandler;
         if (level.getBlockEntity(context.getClickedPos()) instanceof MetaMachine machine) {
             fluidHandler = machine.getFluidHandlerCap(context.getClickedFace(), false);
         } else {
-            fluidHandler = FluidUtil.getFluidHandler(level, context.getClickedPos(), context.getClickedFace())
-                    .orElse(null);
-        }
-        if (fluidHandler == null) {
-            return InteractionResult.PASS;
+            fluidHandler = level.getCapability(Capabilities.Fluid.BLOCK, context.getClickedPos(), context.getClickedFace());
         }
 
-        FluidStack drained = fluidHandler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.SIMULATE);
-        if (!drained.isEmpty()) {
-            fluidHandler.drain(FluidType.BUCKET_VOLUME, IFluidHandler.FluidAction.EXECUTE);
-            ToolHelper.onActionDone(player, stack, level, context.getClickLocation());
-            return InteractionResult.sidedSuccess(level.isClientSide);
+        try (var transaction = Transaction.openRoot()) {
+            if (ResourceHandlerUtil.extractFirst(fluidHandler, fluid -> true, FluidType.BUCKET_VOLUME,
+                    transaction) == null) return InteractionResult.PASS;
+            if (level.isClientSide()) {
+                var sound = ((IGTTool) stack.getItem()).getSound();
+                var pos = context.getClickLocation();
+                if (sound != null) level.playSound(player, pos.x, pos.y, pos.z, sound.getMainEvent(),
+                        SoundSource.PLAYERS, 1.0F, 1.0F);
+                return InteractionResult.SUCCESS;
+            }
+            transaction.commit();
         }
-        return InteractionResult.PASS;
+        ToolHelper.onActionDone(player, stack, level, context.getClickLocation());
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void addInformation(@NotNull ItemStack stack, Item.TooltipContext context, @NotNull List<Component> tooltip,
-                               @NotNull TooltipFlag flag) {
+    public void addInformation(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
+                               TooltipFlag flag) {
         tooltip.add(Component.translatable("item.gtpm.tool.behavior.plunger"));
     }
 
@@ -95,17 +104,19 @@ public class PlungerBehavior implements IToolBehavior<PlungerBehavior>, ICompone
 
     @Override
     public void attachCapabilities(RegisterCapabilitiesEvent event, Item item) {
-        event.registerItem(Capabilities.FluidHandler.ITEM,
-                (stack, unused) -> new FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, stack, Integer.MAX_VALUE) {
+        event.registerItem(Capabilities.Fluid.ITEM, (stack, access) -> new VoidingResourceHandler<>(FluidResource.EMPTY) {
 
-                    @Override
-                    public int fill(@NotNull FluidStack resource, @NotNull FluidAction action) {
-                        int result = resource.getAmount();
-                        if (result > 0) {
-                            ToolHelper.damageItem(this.getContainer(), null);
-                        }
-                        return result;
-                    }
-                }, item);
+            @Override
+            public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+                int accepted = super.insert(index, resource, amount, transaction);
+                var tool = access.getResource();
+                if (accepted == 0 || !tool.is(item)) return 0;
+                var damaged = tool.toStack();
+                ToolHelper.damageItem(damaged, null);
+                int changed = damaged.isEmpty() ? access.extract(tool, 1, transaction) :
+                        access.exchange(ItemResource.of(damaged), 1, transaction);
+                return changed == 1 ? accepted : 0;
+            }
+        }, item);
     }
 }

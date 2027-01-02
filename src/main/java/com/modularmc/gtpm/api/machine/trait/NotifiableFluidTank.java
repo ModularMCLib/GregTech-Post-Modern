@@ -5,36 +5,38 @@ import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.delivery.BulkRecipeOutput;
 import com.modularmc.gtpm.api.recipe.handler.BulkRecipeInput;
 import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.api.transfer.BulkResourceHandler;
+import com.modularmc.gtpm.api.transfer.CombinedBulkResourceHandler;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
-import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Predicate;
 
 public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluidIngredient>
-                                 implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait,
-                                 IFluidHandlerModifiable,
-                                 FluidExportSource {
+                                 implements BulkRecipeInput, BulkRecipeOutput, ICapabilityTrait.Fluids {
 
     public static final MachineTraitType<NotifiableFluidTank> TYPE = new MachineTraitType<>(NotifiableFluidTank.class);
 
@@ -53,8 +55,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     @Getter
     protected boolean allowSameFluids; // Can different tanks be filled with the same fluid. It should be determined
                                        // while creating tanks.
-    private @Nullable Boolean isEmpty;
-    private boolean exporting;
+    public final BulkResourceHandler<FluidResource> storage;
 
     @SaveField
     @SyncToClient
@@ -63,7 +64,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     @Getter
     protected Predicate<FluidStack> filter = f -> true;
 
-    public NotifiableFluidTank(int slots, int capacity, IO io, IO capabilityIO) {
+    public NotifiableFluidTank(int slots, long capacity, IO io, IO capabilityIO) {
         super();
         this.handlerIO = io;
         this.allowSameFluids = io == IO.OUT;
@@ -73,6 +74,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
             this.storages[i] = new CustomFluidTank(capacity);
             this.storages[i].setOnContentsChanged(this::onContentsChanged);
         }
+        this.storage = new TankStorage();
     }
 
     public NotifiableFluidTank(List<CustomFluidTank> storages, IO io, IO capabilityIO) {
@@ -84,9 +86,10 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
             storage.setOnContentsChanged(this::onContentsChanged);
         }
         this.allowSameFluids = io == IO.IN || io == IO.OUT;
+        this.storage = new TankStorage();
     }
 
-    public NotifiableFluidTank(int slots, int capacity, IO io) {
+    public NotifiableFluidTank(int slots, long capacity, IO io) {
         this(slots, capacity, io, io);
     }
 
@@ -95,7 +98,6 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     }
 
     public void onContentsChanged() {
-        isEmpty = null;
         onFieldWrite(false, true);
         notifyListeners();
     }
@@ -113,44 +115,39 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     private List<Content> transferBulk(IO io, List<Content> entries, boolean simulate) {
         if (!handlerIO.support(io)) return entries;
         if (!simulate) beginTransfer();
-        try {
+        try (var transaction = Transaction.openRoot()) {
             ObjectArrayList<Content> left = null;
-            FluidStack[] preview = simulate && entries.size() > 1 ? new FluidStack[storages.length] : null;
-            var action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
             for (var entry : entries) {
                 var fluid = ((SizedFluidIngredient) entry.content).ingredient();
+                if (fluid.fluids().isEmpty()) continue;
                 long amount = entry.amount();
-                long remaining;
-                if (io == IO.IN) {
-                    if (fluid.hasNoFluids()) continue;
-                    remaining = extractInput(fluid, amount, action, preview);
-                } else {
-                    var stacks = fluid.getStacks();
-                    if (stacks.length == 0 || stacks[0].isEmpty()) continue;
-                    remaining = fillOutput(stacks[0], amount, action, preview);
-                }
+                long remaining = transfer(io, fluid, amount, transaction);
                 if (remaining == 0) continue;
                 if (left == null) left = new ObjectArrayList<>(entries.size());
                 left.add(remaining == amount ? entry : entry.withAmount(remaining));
             }
+            if (!simulate) transaction.commit();
             return left == null ? List.of() : left;
         } finally {
             if (!simulate) endTransfer();
         }
     }
 
-    private long extractInput(FluidIngredient fluid, long amount, FluidAction action, FluidStack @Nullable [] preview) {
-        for (int tank = 0; tank < storages.length && amount > 0; tank++) {
-            FluidStack current = preview != null && preview[tank] != null ? preview[tank] :
-                    getFluidInTank(tank);
-            if (current.isEmpty() || !fluid.test(current)) continue;
-            int drained = storages[tank].drain((int) Math.min(current.getAmount(), amount), action).getAmount();
-            if (preview != null && drained > 0) {
-                preview[tank] = current.copyWithAmount(current.getAmount() - drained);
+    private long transfer(IO io, FluidIngredient ingredient, long remaining, TransactionContext transaction) {
+        var storage = recipeStorage();
+        if (io == IO.IN) {
+            for (int tank = 0; tank < storage.size() && remaining > 0; tank++) {
+                var resource = storage.getResource(tank);
+                if (!resource.isEmpty() && resource.test(ingredient)) {
+                    remaining -= GTTransferUtils.extract(storage, tank, resource, remaining, transaction);
+                }
             }
-            amount -= drained;
+        } else {
+            var output = RecipeHelper.fluidStacks(ingredient).findFirst().orElse(FluidStack.EMPTY);
+            if (output.isEmpty()) return remaining;
+            remaining -= GTTransferUtils.insert(storage, FluidResource.of(output), remaining, transaction);
         }
-        return amount;
+        return remaining;
     }
 
     @Override
@@ -160,75 +157,58 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         if (io != IO.IN && io != IO.OUT) return left;
 
         if (!simulate) beginTransfer();
-        try {
-            return transfer(io, left, simulate);
+        try (var transaction = Transaction.openRoot()) {
+            for (var it = left.listIterator(); it.hasNext();) {
+                var ingredient = it.next();
+                var fluid = ingredient.ingredient();
+                int amount = ingredient.amount();
+                if (fluid instanceof IntProviderFluidIngredient provider) {
+                    fluid = provider.getInner();
+                    amount = simulate ? provider.getCountProvider().maxInclusive() :
+                            provider.getCountProvider().sample(GTValues.RNG);
+                }
+                if (amount <= 0 || fluid.fluids().isEmpty()) {
+                    it.remove();
+                    continue;
+                }
+                int remaining = (int) transfer(io, fluid, amount, transaction);
+                if (remaining == 0) it.remove();
+                else if (remaining != ingredient.amount() || fluid != ingredient.ingredient()) {
+                    it.set(new SizedFluidIngredient(fluid, remaining));
+                }
+            }
+            if (!simulate) transaction.commit();
+            return left;
         } finally {
             if (!simulate) endTransfer();
         }
     }
 
-    private List<SizedFluidIngredient> transfer(IO io, List<SizedFluidIngredient> left, boolean simulate) {
-        FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-        // Only a simulation with multiple entries needs a shadow of the changed tanks.
-        FluidStack[] preview = simulate && left.size() > 1 ? new FluidStack[storages.length] : null;
-        for (var it = left.listIterator(); it.hasNext();) {
-            var ingredient = it.next();
-            var fluid = ingredient.ingredient();
-            int amount = ingredient.amount();
-            if (fluid instanceof IntProviderFluidIngredient provider) {
-                fluid = provider.getInner();
-                amount = simulate ? provider.getCountProvider().getMaxValue() :
-                        provider.getCountProvider().sample(GTValues.RNG);
-            }
-            if (amount <= 0 || fluid.hasNoFluids()) {
-                it.remove();
-                continue;
-            }
-            if (io == IO.OUT) {
-                var stacks = fluid.getStacks();
-                if (stacks.length == 0 || stacks[0].isEmpty()) {
-                    it.remove();
-                    continue;
-                }
-                amount -= fillInternal(stacks[0].copyWithAmount(amount), action, preview);
-            } else {
-                amount = (int) extractInput(fluid, amount, action, preview);
-            }
-            if (amount == 0) it.remove();
-            else if (amount != ingredient.amount() || fluid != ingredient.ingredient()) {
-                // Carry an already sampled remainder across hatches without rolling the provider again.
-                it.set(new SizedFluidIngredient(fluid, amount));
-            }
-        }
-        return left;
-    }
-
     @Override
     public boolean test(SizedFluidIngredient ingredient) {
-        return !this.isLocked() || ingredient.ingredient().test(this.lockedFluid.getFluid());
+        return !isLocked() || lockedFluid.getResource(0).test(ingredient.ingredient());
     }
 
     @Override
     public int getPriority() {
-        return !isLocked() || lockedFluid.getFluid().isEmpty() ? super.getPriority() : HIGH - getTanks();
+        return isLocked() ? HIGH - size() : super.getPriority();
     }
 
     public boolean isLocked() {
-        return !lockedFluid.getFluid().isEmpty();
+        return !lockedFluid.isEmpty();
     }
 
     public void setLocked(boolean locked) {
-        setLocked(locked, storages[0].getFluid());
+        setLocked(locked, FluidUtil.getStack(this, 0));
     }
 
     public void setLocked(boolean locked, FluidStack fluidStack) {
         if (this.isLocked() == locked) return;
         if (locked && !fluidStack.isEmpty()) {
-            this.lockedFluid.setFluid(fluidStack.copy());
-            this.lockedFluid.getFluid().setAmount(1);
-            setFilter(stack -> FluidStack.isSameFluidSameComponents(stack, this.lockedFluid.getFluid()));
+            lockedFluid.set(0, FluidResource.of(fluidStack), 1);
+            setFilter(lockedFluid.getResource(0)::matches);
         } else {
-            this.lockedFluid.setFluid(FluidStack.EMPTY);
+            lockedFluid.set(FluidStack.EMPTY);
             setFilter(stack -> true);
         }
         syncDataHolder.markClientSyncFieldDirty("lockedFluid");
@@ -238,7 +218,7 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     public NotifiableFluidTank setFilter(Predicate<FluidStack> filter) {
         this.filter = filter;
         for (CustomFluidTank storage : storages) {
-            storage.setValidator(filter);
+            storage.setFilter(filter);
         }
         return this;
     }
@@ -248,23 +228,26 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
         return FluidRecipeCapability.CAP;
     }
 
-    public int getTanks() {
-        return storages.length;
+    protected ResourceHandler<FluidResource> recipeStorage() {
+        return storage;
+    }
+
+    @Override
+    public int size() {
+        return recipeStorage().size();
     }
 
     @Override
     public int getSize() {
-        return getTanks();
+        return size();
     }
 
     @Override
     public List<Object> getContents() {
-        var ingredients = new ObjectArrayList<Object>(getTanks());
-        for (int i = 0; i < getTanks(); ++i) {
-            FluidStack stack = getFluidInTank(i);
-            if (!stack.isEmpty()) {
-                ingredients.add(stack);
-            }
+        var ingredients = new ObjectArrayList<Object>(size());
+        for (int i = 0; i < size(); ++i) {
+            var stack = FluidUtil.getStack(this, i);
+            if (!stack.isEmpty()) ingredients.add(stack);
         }
         return ingredients;
     }
@@ -272,54 +255,12 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     @Override
     public double getTotalContentAmount() {
         long amount = 0;
-        for (int i = 0; i < getTanks(); ++i) {
-            FluidStack stack = getFluidInTank(i);
-            if (!stack.isEmpty()) {
-                amount += stack.getAmount();
-            }
-        }
+        for (int i = 0; i < size(); ++i) amount += getAmountAsLong(i);
         return amount;
     }
 
     public boolean isEmpty() {
-        if (isEmpty == null) {
-            isEmpty = true;
-            for (CustomFluidTank storage : storages) {
-                if (!storage.getFluid().isEmpty()) {
-                    isEmpty = false;
-                    break;
-                }
-            }
-        }
-        return isEmpty;
-    }
-
-    /** Offers each local tank once on the server thread. A partial fill leaves the balance in that same tank. */
-    @Override
-    public int exportFluids(IFluidHandler target, Predicate<FluidStack> allowed, int limit) {
-        if (exporting || target == this || !canCapOutput()) return 0;
-        int sent = 0;
-        for (var tank : storages) {
-            if (sent >= limit) break;
-            if (target == tank || tank.isEmpty() || !allowed.test(tank.getFluid())) continue;
-            var offer = tank.drain(limit - sent, FluidAction.SIMULATE);
-            if (offer.isEmpty()) continue;
-            int amount = offer.getAmount();
-            exporting = true;
-            try {
-                int accepted = target.fill(offer, FluidAction.EXECUTE);
-                if (accepted < 0 || accepted > amount)
-                    throw new IllegalStateException("Invalid fluid receipt from " + target);
-                if (accepted == 0) continue;
-                if (tank.drain(accepted, FluidAction.EXECUTE).getAmount() != accepted) {
-                    throw new IllegalStateException("Fluid output changed during transfer");
-                }
-                sent += accepted;
-            } finally {
-                exporting = false;
-            }
-        }
-        return sent;
+        return ResourceHandlerUtil.isEmpty(this);
     }
 
     public void exportToNearby(Direction... facings) {
@@ -347,125 +288,83 @@ public class NotifiableFluidTank extends NotifiableRecipeHandlerTrait<SizedFluid
     // ******* Capability ********//
     //////////////////////////////////////
     @Override
-    public FluidStack getFluidInTank(int tank) {
-        return storages[tank].getFluid();
+    public FluidResource getResource(int index) {
+        return recipeStorage().getResource(index);
     }
 
     @Override
-    public void setFluidInTank(int tank, @NotNull FluidStack fluidStack) {
-        storages[tank].setFluid(fluidStack);
+    public long getAmountAsLong(int index) {
+        return recipeStorage().getAmountAsLong(index);
     }
 
     @Override
-    public int getTankCapacity(int tank) {
-        return storages[tank].getCapacity();
+    public long getCapacityAsLong(int index, FluidResource resource) {
+        return recipeStorage().getCapacityAsLong(index, resource);
     }
 
     @Override
-    public boolean isFluidValid(int tank, FluidStack stack) {
-        return storages[tank].isFluidValid(stack);
+    public boolean isValid(int index, FluidResource resource) {
+        return recipeStorage().isValid(index, resource);
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
-        if (!canCapInput()) return 0;
-        return fillInternal(resource, action);
+    public long insert(int index, FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapInput() ? storage.insert(index, resource, amount, transaction) : 0;
     }
 
-    public int fillInternal(FluidStack resource, FluidAction action) {
-        return fillInternal(resource, action, null);
+    @Override
+    public long insert(FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapInput() ? storage.insert(resource, amount, transaction) : 0;
     }
 
-    private int fillInternal(FluidStack resource, FluidAction action, FluidStack @Nullable [] preview) {
-        if (resource.isEmpty()) return 0;
-        if (storages.length == 1 && preview == null) return storages[0].fill(resource, action);
-
-        return resource.getAmount() - (int) fillOutput(resource, resource.getAmount(), action, preview);
+    @Override
+    public long extract(int index, FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapOutput() ? storage.extract(index, resource, amount, transaction) : 0;
     }
 
-    private long fillOutput(FluidStack resource, long remaining, FluidAction action, FluidStack @Nullable [] preview) {
-        // Top up matching tanks before opening an empty one, regardless of their physical order.
-        for (int pass = 0; pass < 2; pass++) {
-            for (int tank = 0; tank < storages.length; tank++) {
-                var storage = storages[tank];
-                var current = preview != null && preview[tank] != null ? preview[tank] : storage.getFluid();
-                if (pass == 0 ? current.isEmpty() || !FluidStack.isSameFluidSameComponents(current, resource) :
-                        !current.isEmpty())
-                    continue;
+    private final class TankStorage extends CombinedBulkResourceHandler<FluidResource> {
 
-                int space = storage.getCapacity() - current.getAmount();
-                if (space > 0) {
-                    int offered = (int) Math.min(space, remaining);
-                    int filled = storage.fill(resource.copyWithAmount(offered), action);
-                    if (filled > 0) {
-                        if (preview != null) preview[tank] = resource.copyWithAmount(current.getAmount() + filled);
-                        remaining -= filled;
-                        if (remaining == 0 || !allowSameFluids) return remaining;
-                    }
-                }
-                if (pass == 0 && !allowSameFluids) return remaining;
-            }
+        private TankStorage() {
+            super(List.of(storages));
         }
-        return remaining;
-    }
 
-    @Override
-    public FluidStack drain(FluidStack resource, FluidAction action) {
-        if (!exporting && canCapOutput()) {
-            return drainInternal(resource, action);
+        private boolean accepts(int index, FluidResource resource) {
+            if (allowSameFluids || resource.isEmpty()) return true;
+            int existing = ResourceHandlerUtil.indexOf(this, resource);
+            return existing < 0 || existing == index;
         }
-        return FluidStack.EMPTY;
-    }
 
-    public FluidStack drainInternal(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty()) return FluidStack.EMPTY;
-
-        var copied = resource.copy();
-        for (var storage : storages) {
-            var candidate = copied.copy();
-            copied.shrink(storage.drain(candidate, action).getAmount());
-            if (copied.isEmpty()) break;
+        @Override
+        public boolean isValid(int index, FluidResource resource) {
+            return accepts(index, resource) && super.isValid(index, resource);
         }
-        copied.setAmount(resource.getAmount() - copied.getAmount());
-        return copied;
-    }
 
-    @Override
-    public FluidStack drain(int maxDrain, FluidAction action) {
-        if (!exporting && canCapOutput()) {
-            return drainInternal(maxDrain, action);
+        @Override
+        public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+            return accepts(index, resource) ? super.insert(index, resource, amount, transaction) : 0;
         }
-        return FluidStack.EMPTY;
-    }
 
-    public FluidStack drainInternal(int maxDrain, FluidAction action) {
-        if (maxDrain == 0) return FluidStack.EMPTY;
-        FluidStack totalDrained = null;
-        for (var storage : storages) {
-            if (totalDrained == null || totalDrained.isEmpty()) {
-                totalDrained = storage.drain(maxDrain, action);
-                if (totalDrained.isEmpty()) {
-                    totalDrained = null;
-                } else {
-                    maxDrain -= totalDrained.getAmount();
-                }
-            } else {
-                FluidStack copy = totalDrained.copy();
-                copy.setAmount(maxDrain);
-                FluidStack drain = storage.drain(copy, action);
-                totalDrained.grow(drain.getAmount());
-                maxDrain -= drain.getAmount();
-            }
-            if (maxDrain <= 0) break;
+        @Override
+        public long insert(int index, FluidResource resource, long amount, TransactionContext transaction) {
+            return accepts(index, resource) ? super.insert(index, resource, amount, transaction) : 0;
         }
-        return totalDrained == null ? FluidStack.EMPTY : totalDrained;
+
+        @Override
+        public long insert(FluidResource resource, long amount, TransactionContext transaction) {
+            return GTTransferUtils.insertStacking(this, resource, amount, transaction);
+        }
+
+        @Override
+        public int insert(FluidResource resource, int amount, TransactionContext transaction) {
+            return ResourceHandlerUtil.insertStacking(this, resource, amount, transaction);
+        }
     }
 
     @Override
     public void onMachineLoad() {
         super.onMachineLoad();
         if (this.isLocked()) {
-            setFilter(stack -> FluidStack.isSameFluidSameComponents(stack, this.lockedFluid.getFluid()));
+            setFilter(lockedFluid.getResource(0)::matches);
         }
     }
 }

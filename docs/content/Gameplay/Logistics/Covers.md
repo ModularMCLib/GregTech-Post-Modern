@@ -41,7 +41,7 @@ Robot Arms 和 Fluid Regulators 是 Conveyor 与 Pump 的进阶版本。它们�
 
 ## 过滤器（Filters）
 物流 covers 可以安装 Filters，以明确允许（whitelist）或禁止（blacklist）指定物品或流体通过这些 covers。
-Filters 可以通过对空气右键进行配置；物品和流体既可以从物品栏中放入 filter（不会消耗），也可以从 NEI/JEI/EMI 中拖入。
+Filters 可以通过对空气右键进行配置；物品和流体既可以从物品栏中放入 filter（不会消耗），也可以从 JEI 中拖入。
 
 Filters 有五种类型：
 

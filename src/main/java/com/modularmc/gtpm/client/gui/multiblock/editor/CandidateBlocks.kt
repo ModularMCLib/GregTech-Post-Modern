@@ -8,7 +8,7 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -45,7 +45,7 @@ internal object CandidateBlocks {
 		for (raw in input.split("[,，]".toRegex()).toTypedArray()) {
 			val name = raw.trim()
 			require(!name.isEmpty()) { RuleForm.tr("empty_id").string }
-			val key = ResourceLocation.tryParse(name)
+			val key = Identifier.tryParse(name)
 			require(!(key == null || !BuiltInRegistries.BLOCK.containsKey(key))) {
 				RuleForm.tr(
 					UNKNOWN_CANDIDATE,
@@ -83,8 +83,8 @@ internal object CandidateBlocks {
 				if (id.isEmpty()) {
 					RuleForm.tr(TOGGLE_CANDIDATE)
 				} else {
-					BuiltInRegistries.BLOCK.get(
-						ResourceLocation.parse(id),
+					BuiltInRegistries.BLOCK.getValue(
+						Identifier.parse(id),
 					).name.copy().append("  ·  " + id)
 				}
 			},
@@ -99,7 +99,7 @@ internal object CandidateBlocks {
 					val name = raw.trim()
 					if (name.isEmpty()) continue
 					// Keep incomplete manual entries editable until Apply validates the whole list.
-					val key = ResourceLocation.tryParse(name)
+					val key = Identifier.tryParse(name)
 					current.add(if (key == null) name else key.toString())
 				}
 				if (!current.remove(id)) current.add(id)

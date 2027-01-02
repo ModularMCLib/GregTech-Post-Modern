@@ -26,9 +26,10 @@ import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
 import lombok.Getter;
@@ -71,7 +72,8 @@ public class SimpleTieredMachine extends WorkableTieredMachine
 
         this.chargerInventory = new CustomItemStackHandler() {
 
-            public int getSlotLimit(int slot) {
+            @Override
+            protected long getCapacity(int slot, ItemResource resource) {
                 return 1;
             }
         };
@@ -157,7 +159,7 @@ public class SimpleTieredMachine extends WorkableTieredMachine
     }
 
     @SuppressWarnings("UnstableApiUsage")
-    public static BiFunction<ResourceLocation, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = Util
+    public static BiFunction<Identifier, GTRecipeType, EditableMachineUI> EDITABLE_UI_CREATOR = Util
             .memoize((path, recipeType) -> new EditableMachineUI("simple", path,
                     () -> MachineUIXmlTemplates.createSimpleMachineXml(
                             recipeType.getRecipeUI().createTemplateDocument()),

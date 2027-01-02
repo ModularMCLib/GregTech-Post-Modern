@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.common.team
 
+import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.sync_system.FieldCodecs
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData
@@ -24,9 +25,8 @@ import com.modularmc.gtpm.api.team.TeamId
 import com.modularmc.gtpm.api.team.TeamRecord
 import com.modularmc.gtpm.api.team.WorkContextRecord
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
-import net.minecraft.world.level.saveddata.SavedData
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -51,7 +51,7 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	@SaveField internal val allianceMembers = Object2ObjectOpenHashMap<String, AllianceMember>()
 
-	@SaveField internal val roles = Object2ObjectOpenHashMap<ResourceLocation, RoleDefinition>()
+	@SaveField internal val roles = Object2ObjectOpenHashMap<Identifier, RoleDefinition>()
 
 	@SaveField internal val roleBindings = Object2ObjectOpenHashMap<UUID, RoleBinding>()
 
@@ -110,7 +110,7 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	@SaveField internal val rules = Object2ObjectOpenHashMap<String, Rule>()
 
-	@SaveField internal val alliances = Object2ObjectOpenHashMap<ResourceLocation, TeamId>()
+	@SaveField internal val alliances = Object2ObjectOpenHashMap<Identifier, TeamId>()
 
 	@SaveField internal val shares = ObjectOpenHashSet<String>()
 
@@ -134,7 +134,7 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	@SaveField internal val archiveJobs = Object2ObjectOpenHashMap<UUID, TeamId>()
 
-	@SaveField internal val jobProviders = Object2ObjectOpenHashMap<UUID, ResourceLocation>()
+	@SaveField internal val jobProviders = Object2ObjectOpenHashMap<UUID, Identifier>()
 
 	@SaveField internal val jobPolicies = Object2ObjectOpenHashMap<UUID, ArchivePolicy>()
 
@@ -152,9 +152,10 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 
 	internal val directory by lazy(LazyThreadSafetyMode.NONE) { TeamDirectory(this) }
 
-	companion object {
-		private const val DATA_NAME = "gtpm_team_data"
+	// Team records can change in place without assigning the containing field.
+	override fun isDirty(): Boolean = true
 
+	companion object {
 		init {
 			FieldCodecs.register(TeamRecord::class.java, TeamRecord.CODEC)
 			FieldCodecs.register(MembershipRecord::class.java, MembershipRecord.CODEC)
@@ -174,12 +175,9 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 			FieldCodecs.register(AuditRecord::class.java, AuditRecord.CODEC)
 		}
 
-		private val FACTORY = SavedData.Factory(
-			::TeamSavedData,
-			{ tag, provider -> TeamSavedData().apply { loadFields(tag, provider) } },
-		)
+		private val TYPE = savedType(GTPM.id("team_data"), ::TeamSavedData)
 
 		@JvmStatic
-		fun getOrCreate(level: ServerLevel): TeamSavedData = level.server.overworld().dataStorage.computeIfAbsent(FACTORY, DATA_NAME)
+		fun getOrCreate(level: ServerLevel): TeamSavedData = level.server.dataStorage.computeIfAbsent(TYPE)
 	}
 }

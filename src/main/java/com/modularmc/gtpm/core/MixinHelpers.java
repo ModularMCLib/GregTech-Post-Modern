@@ -12,14 +12,11 @@ import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialStack;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.fluids.FluidState;
 import com.modularmc.gtpm.api.fluids.GTFluid;
-import com.modularmc.gtpm.api.fluids.store.FluidStorage;
 import com.modularmc.gtpm.api.fluids.store.FluidStorageKey;
 import com.modularmc.gtpm.api.registry.GTRegistries;
-import com.modularmc.gtpm.api.registry.registrate.GTClientFluidTypeExtensions;
 import com.modularmc.gtpm.common.data.GTMaterialBlocks;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
-import com.modularmc.gtpm.core.mixins.BlockBehaviourAccessor;
 import com.modularmc.gtpm.data.recipe.CustomTags;
 
 import com.modularmc.registrate.util.entry.BlockEntry;
@@ -29,15 +26,13 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.packs.VanillaBlockLoot;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.*;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -53,7 +48,6 @@ import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 
 import org.apache.logging.log4j.util.TriConsumer;
 import org.jetbrains.annotations.ApiStatus;
@@ -66,7 +60,7 @@ import java.util.stream.Collectors;
 @ApiStatus.Internal
 public class MixinHelpers {
 
-    public static <T> void generateGTDynamicTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tagMap,
+    public static <T> void generateGTDynamicTags(Map<Identifier, List<TagLoader.EntryWithSource>> tagMap,
                                                  Registry<T> registry) {
         if (registry == BuiltInRegistries.ITEM) {
             ItemMaterialData.MATERIAL_ENTRY_ITEM_MAP.forEach((entry, itemLikes) -> {
@@ -90,8 +84,8 @@ public class MixinHelpers {
                     OreProperty ore = material.getProperty(PropertyKey.ORE);
                     Material washedIn = ore.getWashedIn().first();
                     if (washedIn.isNull()) return;
-                    ResourceLocation generalTag = CustomTags.CHEM_BATH_WASHABLE.location();
-                    ResourceLocation specificTag = CustomTags.chemicalBathTag(washedIn);
+                    Identifier generalTag = CustomTags.CHEM_BATH_WASHABLE.location();
+                    Identifier specificTag = CustomTags.chemicalBathTag(washedIn);
 
                     tagMap.computeIfAbsent(generalTag, path -> new ArrayList<>()).addAll(entries);
                     tagMap.computeIfAbsent(specificTag, path -> new ArrayList<>()).addAll(entries);
@@ -110,7 +104,7 @@ public class MixinHelpers {
 
             GTMaterialItems.ARMOR_ITEMS.rowMap().forEach((material, map) -> {
                 map.forEach((type, item) -> {
-                    if (type == null || type == ArmorItem.Type.BODY) {
+                    if (type == null || type == ArmorType.BODY) {
                         return;
                     }
                     if (item != null) {
@@ -133,7 +127,7 @@ public class MixinHelpers {
                 return;
             }
             // If AE2 is loaded, add the Fluid P2P attunement tag to all the buckets
-            var p2pFluidAttunements = ResourceLocation.fromNamespaceAndPath(GTValues.MODID_APPENG,
+            var p2pFluidAttunements = Identifier.fromNamespaceAndPath(GTValues.MODID_APPENG,
                     "p2p_attunements/fluid_p2p_tunnel");
             for (Material material : GTRegistries.MATERIALS) {
                 FluidProperty property = material.getProperty(PropertyKey.FLUID);
@@ -225,9 +219,9 @@ public class MixinHelpers {
                     }
                     ItemMaterialData.FLUID_MATERIAL.put(fluid, material);
 
-                    ResourceLocation fluidId = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location();
+                    Identifier fluidId = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().identifier();
                     TagLoader.EntryWithSource entry = makeElementEntry(fluidId);
-                    ResourceLocation fluidIdTag = ResourceLocation.fromNamespaceAndPath("c", fluidId.getPath());
+                    Identifier fluidIdTag = Identifier.fromNamespaceAndPath("c", fluidId.getPath());
                     tagMap.computeIfAbsent(fluidIdTag, path -> new ArrayList<>()).add(entry);
 
                     FluidState state;
@@ -253,7 +247,7 @@ public class MixinHelpers {
     }
 
     public static TagLoader.EntryWithSource makeItemEntry(ItemLike item) {
-        return makeElementEntry(BuiltInRegistries.ITEM.getResourceKey(item.asItem()).orElseThrow().location());
+        return makeElementEntry(BuiltInRegistries.ITEM.getResourceKey(item.asItem()).orElseThrow().identifier());
     }
 
     public static TagLoader.EntryWithSource makeBlockEntry(Supplier<? extends Block> block) {
@@ -261,14 +255,14 @@ public class MixinHelpers {
     }
 
     public static TagLoader.EntryWithSource makeBlockEntry(Block block) {
-        return makeElementEntry(BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow().location());
+        return makeElementEntry(BuiltInRegistries.BLOCK.getResourceKey(block).orElseThrow().identifier());
     }
 
     public static TagLoader.EntryWithSource makeFluidEntry(Fluid fluid) {
-        return makeElementEntry(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location());
+        return makeElementEntry(BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().identifier());
     }
 
-    public static TagLoader.EntryWithSource makeElementEntry(ResourceLocation id) {
+    public static TagLoader.EntryWithSource makeElementEntry(Identifier id) {
         return new TagLoader.EntryWithSource(TagEntry.element(id), GTValues.CUSTOM_TAG_SOURCE);
     }
 
@@ -276,27 +270,27 @@ public class MixinHelpers {
         return new TagLoader.EntryWithSource(TagEntry.tag(tag.location()), GTValues.CUSTOM_TAG_SOURCE);
     }
 
-    public static void generateGTDynamicLoot(TriConsumer<ResourceLocation, LootTable, RegistryAccess.Frozen> lootTables,
+    public static void generateGTDynamicLoot(TriConsumer<Identifier, LootTable, RegistryAccess.Frozen> lootTables,
                                              final RegistryAccess.Frozen access) {
         final VanillaBlockLoot blockLoot = new VanillaBlockLoot(access);
 
-        Holder<Enchantment> fortune = access.registryOrThrow(Registries.ENCHANTMENT)
-                .getHolderOrThrow(Enchantments.FORTUNE);
+        Holder<Enchantment> fortune = access.lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.FORTUNE);
         GTMaterialBlocks.MATERIAL_BLOCKS.rowMap().forEach((prefix, map) -> {
             if (TagPrefix.ORES.containsKey(prefix)) {
                 final TagPrefix.OreType type = TagPrefix.ORES.get(prefix);
                 map.forEach((material, blockEntry) -> {
-                    ResourceLocation lootTableId = blockEntry.getId().withPrefix("blocks/");
+                    Identifier lootTableId = blockEntry.getId().withPrefix("blocks/");
                     Block block = blockEntry.get();
 
-                    ItemStack dropItem = ChemicalHelper.get(TagPrefix.rawOre, material);
-                    if (dropItem.isEmpty()) dropItem = ChemicalHelper.get(TagPrefix.gem, material);
-                    if (dropItem.isEmpty()) dropItem = ChemicalHelper.get(TagPrefix.dust, material);
+                    Item dropItem = ChemicalHelper.getItem(TagPrefix.rawOre, material);
+                    if (dropItem == Items.AIR) dropItem = ChemicalHelper.getItem(TagPrefix.gem, material);
+                    if (dropItem == Items.AIR) dropItem = ChemicalHelper.getItem(TagPrefix.dust, material);
                     int oreMultiplier = type.isDoubleDrops() ? 2 : 1;
 
                     LootTable.Builder builder = blockLoot.createSilkTouchDispatchTable(block,
                             blockLoot.applyExplosionDecay(block,
-                                    LootItem.lootTableItem(dropItem.getItem())
+                                    LootItem.lootTableItem(dropItem)
                                             .apply(SetItemCountFunction
                                                     .setCount(ConstantValue.exactly(oreMultiplier)))));
                     // disable fortune for balance reasons. (for now, until we can think of a better solution.)
@@ -306,8 +300,10 @@ public class MixinHelpers {
                     boolean isEmpty = true;
                     for (MaterialStack secondaryMaterial : prefix.secondaryMaterials()) {
                         if (secondaryMaterial.material().hasProperty(PropertyKey.DUST)) {
-                            ItemStack dustStack = ChemicalHelper.getGem(secondaryMaterial);
-                            pool.add(LootItem.lootTableItem(dustStack.getItem())
+                            TagPrefix dropPrefix = ChemicalHelper.getGemPrefix(secondaryMaterial);
+                            if (dropPrefix == null) continue;
+                            Item drop = ChemicalHelper.getItem(dropPrefix, secondaryMaterial.material());
+                            pool.add(LootItem.lootTableItem(drop)
                                     .when(blockLoot.doesNotHaveSilkTouch())
                                     .apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1)))
                                     // .apply(ApplyBonusCount.addUniformBonusCount(fortune))
@@ -320,8 +316,6 @@ public class MixinHelpers {
                         builder.withPool(pool);
                     }
                     lootTables.accept(lootTableId, builder.setParamSet(LootContextParamSets.BLOCK).build(), access);
-                    ((BlockBehaviourAccessor) blockEntry.get())
-                            .setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
                 });
             } else {
                 MixinHelpers.addMaterialBlockLootTables(lootTables, prefix, map, blockLoot, access);
@@ -337,49 +331,34 @@ public class MixinHelpers {
             MixinHelpers.addMaterialBlockLootTables(lootTables, prefix, map, blockLoot, access);
         });
         GTMaterialBlocks.SURFACE_ROCK_BLOCKS.forEach((material, blockEntry) -> {
-            ResourceLocation lootTableId = ResourceLocation.fromNamespaceAndPath(blockEntry.getId().getNamespace(),
+            Identifier lootTableId = Identifier.fromNamespaceAndPath(blockEntry.getId().getNamespace(),
                     "blocks/" + blockEntry.getId().getPath());
             LootTable.Builder builder = blockLoot
-                    .createSingleItemTable(ChemicalHelper.get(TagPrefix.dustTiny, material).getItem(),
+                    .createSingleItemTable(ChemicalHelper.getItem(TagPrefix.dustTiny, material),
                             UniformGenerator.between(3, 5))
                     .apply(ApplyBonusCount.addUniformBonusCount(fortune));
             lootTables.accept(lootTableId, builder.setParamSet(LootContextParamSets.BLOCK).build(), access);
-            ((BlockBehaviourAccessor) blockEntry.get())
-                    .setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
         });
         GTRegistries.MACHINES.forEach(machine -> {
             Block block = machine.getBlock();
-            ResourceLocation id = machine.getId();
-            ResourceLocation lootTableId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+            Identifier id = machine.getId();
+            Identifier lootTableId = Identifier.fromNamespaceAndPath(id.getNamespace(),
                     "blocks/" + id.getPath());
-            ((BlockBehaviourAccessor) block).setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
             lootTables.accept(lootTableId,
                     blockLoot.createSingleItemTable(block).setParamSet(LootContextParamSets.BLOCK).build(), access);
         });
     }
 
-    public static void addMaterialBlockLootTables(TriConsumer<ResourceLocation, LootTable, RegistryAccess.Frozen> lootTables,
+    public static void addMaterialBlockLootTables(TriConsumer<Identifier, LootTable, RegistryAccess.Frozen> lootTables,
                                                   TagPrefix prefix,
                                                   Map<Material, ? extends BlockEntry<? extends Block>> map,
                                                   VanillaBlockLoot blockLoot, RegistryAccess.Frozen access) {
         map.forEach((material, blockEntry) -> {
-            ResourceLocation lootTableId = blockEntry.getId().withPrefix("blocks/");
-            ((BlockBehaviourAccessor) blockEntry.get())
-                    .setDrops(ResourceKey.create(Registries.LOOT_TABLE, lootTableId));
+            Identifier lootTableId = blockEntry.getId().withPrefix("blocks/");
             lootTables.accept(lootTableId,
                     blockLoot.createSingleItemTable(blockEntry.get()).setParamSet(LootContextParamSets.BLOCK).build(),
                     access);
         });
-    }
-
-    public static void addFluidTexture(Material material, FluidStorage.FluidEntry value) {
-        IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(value.getFluid().get());
-        if (extensions instanceof GTClientFluidTypeExtensions gtExtensions && value.getBuilder() != null) {
-            value.getBuilder().determineTextures(material, value.getKey());
-
-            gtExtensions.setFlowingTexture(value.getBuilder().flowing());
-            gtExtensions.setStillTexture(value.getBuilder().still());
-        }
     }
 
     public static final class ClientCallWrapper {

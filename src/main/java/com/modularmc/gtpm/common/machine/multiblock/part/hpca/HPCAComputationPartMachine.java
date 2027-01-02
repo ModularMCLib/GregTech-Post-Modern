@@ -11,14 +11,10 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
 import lombok.Getter;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 @TransPrefix(valuePrefix = "gtpm.machine.hpca")
 @VariantEnUS(id = "computation_component.damaged.name", value = "Damaged HPCA Computation Component")
 @VariantZhCN(id = "computation_component.damaged.name", value = "损坏的HPCA计算组件")

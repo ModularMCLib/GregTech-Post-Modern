@@ -29,7 +29,7 @@ public final class DatapackKeyBuilder<T> {
     private @Nullable Object2ObjectArrayMap<String, Consumer<LocalizationDeclaration.Builder>> localizations;
 
     public DatapackKeyBuilder(GTRegistrate registrate, ResourceKey<T> key) {
-        this(registrate, key, key.location().toLanguageKey(key.registry().getPath()));
+        this(registrate, key, key.identifier().toLanguageKey(key.registry().getPath()));
     }
 
     @ApiStatus.Internal

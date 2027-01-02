@@ -18,11 +18,10 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 import net.minecraft.core.BlockPos
 import net.minecraft.core.RegistryAccess
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.context.UseOnContext
@@ -42,9 +41,9 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 	@field:VariantEnUS("open", "Right-click in the air to open the exporter.")
 	@field:VariantZhCN("open", "对空右键打开导出器。")
 	@SaveField
-	private var machineId: ResourceLocation? = null
+	private var machineId: Identifier? = null
 
-	@SaveField private var dimension: ResourceLocation? = null
+	@SaveField private var dimension: Identifier? = null
 
 	@field:VariantEnUS("bind", "Right-click a controller to inspect its definition.")
 	@field:VariantZhCN("bind", "右键多方块主机查看结构定义。")
@@ -71,7 +70,7 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 	private var scanSelected = false
 
 	@JvmRecord
-	data class Selection(val dimension: ResourceLocation?, val controller: BlockPos?, val first: BlockPos?, val second: BlockPos?, val scanSelected: Boolean)
+	data class Selection(val dimension: Identifier?, val controller: BlockPos?, val first: BlockPos?, val second: BlockPos?, val scanSelected: Boolean)
 
 	fun selection() = Selection(dimension, controller, first, second, scanSelected)
 
@@ -101,11 +100,11 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 				if (!HeldItemUIHelper.open(player, context.hand)) return InteractionResult.FAIL
 			}
 		}
-		return InteractionResult.sidedSuccess(level.isClientSide)
+		return if (level.isClientSide) InteractionResult.SUCCESS else InteractionResult.CONSUME
 	}
 
 	private fun enterDimension(level: Level) {
-		val current = level.dimension().location()
+		val current = level.dimension().identifier()
 		if (current == dimension) return
 		dimension = current
 		machineId = null
@@ -128,10 +127,10 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 			Component.translatable("gtpm.multiblock.export.second", pos.toShortString(), abs(delta.x) + 1, abs(delta.y) + 1, abs(delta.z) + 1)
 		}
 		saveToStack()
-		player.displayClientMessage(message, true)
+		player.sendOverlayMessage(message)
 	}
 
-	override fun use(stack: ItemStack, level: Level, player: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
+	override fun use(stack: ItemStack, level: Level, player: Player, hand: InteractionHand): InteractionResult {
 		if (!player.isShiftKeyDown) return super<IItemUIFactory>.use(stack, level, player, hand)
 		if (player is ServerPlayer && !player.isSpectator) {
 			val state = create(stack, player.registryAccess()) as StructureExporterBehavior
@@ -139,9 +138,9 @@ class StructureExporterBehavior private constructor(stack: ItemStack, registries
 			state.second = null
 			state.scanSelected = false
 			state.saveToStack()
-			player.displayClientMessage(Component.translatable("gtpm.multiblock.export.cleared"), true)
+			player.sendOverlayMessage(Component.translatable("gtpm.multiblock.export.cleared"))
 		}
-		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide)
+		return if (level.isClientSide) InteractionResult.SUCCESS else InteractionResult.CONSUME
 	}
 
 	override fun canCreateUI(holder: HeldItemUIHolder, player: Player) = !player.isSpectator && holder.syncHolder === this

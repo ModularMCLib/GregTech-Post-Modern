@@ -32,9 +32,11 @@ import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.client.renderer.BlockEntityWithBERModelRenderer;
-import com.modularmc.gtpm.client.renderer.ItemWithBERModelRenderer;
+import com.modularmc.gtpm.client.renderer.block.BlockEntityTint;
+import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTRecipeModifiers;
 import com.modularmc.gtpm.common.data.GTRecipeTypes;
+import com.modularmc.gtpm.common.data.models.GTModels;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.model.builder.MachineModelBuilder;
 
@@ -46,16 +48,12 @@ import com.modularmc.registrate.localization.DeclarationDefaults;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.TranslationKey;
 import com.modularmc.registrate.providers.DataGenContext;
-import com.modularmc.registrate.providers.core.ProviderType;
-import com.modularmc.registrate.util.entry.BlockEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 import com.modularmc.registrate.util.nullness.NonNullConsumer;
 import com.modularmc.registrate.util.nullness.NonNullUnaryOperator;
 
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -67,8 +65,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
@@ -94,14 +90,14 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
 
     protected final GTRegistrate registrate;
     protected final String name;
-    protected final ResourceLocation id;
+    protected final Identifier id;
     protected final BiFunction<BlockBehaviour.Properties, DEFINITION, MetaMachineBlock> blockFactory;
     protected final BiFunction<MetaMachineBlock, Item.Properties, MetaMachineItem> itemFactory;
     @Setter
     protected Function<BlockEntityCreationInfo, MetaMachine> blockEntityFactory;
 
     @Setter
-    protected Function<ResourceLocation, DEFINITION> definition;
+    protected Function<Identifier, DEFINITION> definition;
     @Nullable
     @Getter
     private MachineBuilder.@Nullable ModelInitializer model = null;
@@ -157,11 +153,11 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     private @Nullable Consumer<LocalizationDeclaration.Builder> primaryTooltip;
 
     public MachineBuilder(GTRegistrate registrate, String name,
-                          Function<ResourceLocation, DEFINITION> definition,
+                          Function<Identifier, DEFINITION> definition,
                           BiFunction<BlockBehaviour.Properties, DEFINITION, MetaMachineBlock> blockFactory,
                           BiFunction<MetaMachineBlock, Item.Properties, MetaMachineItem> itemFactory,
                           Function<BlockEntityCreationInfo, MetaMachine> blockEntityFactory) {
-        this.id = ResourceLocation.fromNamespaceAndPath(registrate.getModid(), name);
+        this.id = Identifier.fromNamespaceAndPath(registrate.getModid(), name);
         this.registrate = registrate;
         this.name = name;
         this.blockFactory = blockFactory;
@@ -339,7 +335,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return getThis();
     }
 
-    /** Declares the machine block name before registration. */
+    /** Declares the machine's block and item names before registration. */
     public TYPE localization(Consumer<LocalizationDeclaration.Builder> configure) {
         var text = new LocalizationDeclaration.Builder();
         configure.accept(text);
@@ -401,7 +397,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return getThis();
     }
 
-    public TYPE simpleModel(ResourceLocation modelName) {
+    public TYPE simpleModel(Identifier modelName) {
         return model(createBasicMachineModel(modelName));
     }
 
@@ -409,17 +405,17 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         return simpleModel(registrate.makeResourceLocation("block/machine/template/" + name));
     }
 
-    public TYPE tieredHullModel(ResourceLocation model) {
+    public TYPE tieredHullModel(Identifier model) {
         return model(createTieredHullMachineModel(model));
     }
 
     public TYPE overlayTieredHullModel(String name) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
         return overlayTieredHullModel(
-                ResourceLocation.fromNamespaceAndPath(registrate.getModid(), "block/machine/part/" + name));
+                Identifier.fromNamespaceAndPath(registrate.getModid(), "block/machine/part/" + name));
     }
 
-    public TYPE overlayTieredHullModel(ResourceLocation overlayModel) {
+    public TYPE overlayTieredHullModel(Identifier overlayModel) {
         return model(createOverlayTieredHullMachineModel(overlayModel));
     }
 
@@ -431,23 +427,23 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
                                             @Nullable String pipeOverlay,
                                             @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = ResourceLocation.fromNamespaceAndPath(registrate.getModid(),
+        Identifier overlayTex = Identifier.fromNamespaceAndPath(registrate.getModid(),
                 "block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
                 registrate.makeResourceLocation("block/overlay/machine/" + pipeOverlay);
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
                 registrate.makeResourceLocation("block/overlay/machine/" + emissiveOverlay);
         return colorOverlayTieredHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
-    public TYPE colorOverlayTieredHullModel(ResourceLocation overlay) {
+    public TYPE colorOverlayTieredHullModel(Identifier overlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
         return colorOverlayTieredHullModel(overlay, null, null);
     }
 
-    public TYPE colorOverlayTieredHullModel(ResourceLocation overlay,
-                                            @Nullable ResourceLocation pipeOverlay,
-                                            @Nullable ResourceLocation emissiveOverlay) {
+    public TYPE colorOverlayTieredHullModel(Identifier overlay,
+                                            @Nullable Identifier pipeOverlay,
+                                            @Nullable Identifier emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_PAINTED, false);
         return model(createColorOverlayTieredHullMachineModel(overlay, pipeOverlay, emissiveOverlay));
     }
@@ -455,10 +451,10 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     public TYPE overlaySteamHullModel(String name) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
         return overlaySteamHullModel(
-                ResourceLocation.fromNamespaceAndPath(registrate.getModid(), "block/machine/part/" + name));
+                Identifier.fromNamespaceAndPath(registrate.getModid(), "block/machine/part/" + name));
     }
 
-    public TYPE overlaySteamHullModel(ResourceLocation overlayModel) {
+    public TYPE overlaySteamHullModel(Identifier overlayModel) {
         modelProperty(GTMachineModelProperties.IS_STEEL_MACHINE,
                 GTPMConfigHolder.INSTANCE.machines.steelSteamMultiblocks);
         return model(createOverlaySteamHullMachineModel(overlayModel));
@@ -472,67 +468,67 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
                                            @Nullable String pipeOverlay,
                                            @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = ResourceLocation.fromNamespaceAndPath(registrate.getModid(),
+        Identifier overlayTex = Identifier.fromNamespaceAndPath(registrate.getModid(),
                 "block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
-                ResourceLocation.fromNamespaceAndPath(registrate.getModid(), "block/overlay/machine/" + pipeOverlay);
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
-                ResourceLocation.fromNamespaceAndPath(registrate.getModid(),
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
+                Identifier.fromNamespaceAndPath(registrate.getModid(), "block/overlay/machine/" + pipeOverlay);
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
+                Identifier.fromNamespaceAndPath(registrate.getModid(),
                         "block/overlay/machine/" + emissiveOverlay);
         return colorOverlaySteamHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
     public TYPE colorOverlaySteamHullModel(String overlay,
-                                           @Nullable ResourceLocation pipeOverlay,
+                                           @Nullable Identifier pipeOverlay,
                                            @Nullable String emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_FORMED, false);
-        ResourceLocation overlayTex = ResourceLocation.fromNamespaceAndPath(registrate.getModid(),
+        Identifier overlayTex = Identifier.fromNamespaceAndPath(registrate.getModid(),
                 "block/overlay/machine/" + overlay);
-        ResourceLocation pipeOverlayTex = pipeOverlay == null ? null :
+        Identifier pipeOverlayTex = pipeOverlay == null ? null :
                 registrate.makeResourceLocation("block/overlay/machine/" + pipeOverlay);
-        ResourceLocation emissiveOverlayTex = emissiveOverlay == null ? null :
+        Identifier emissiveOverlayTex = emissiveOverlay == null ? null :
                 registrate.makeResourceLocation("block/overlay/machine/" + emissiveOverlay);
         return colorOverlaySteamHullModel(overlayTex, pipeOverlayTex, emissiveOverlayTex);
     }
 
-    public TYPE colorOverlaySteamHullModel(ResourceLocation overlay) {
+    public TYPE colorOverlaySteamHullModel(Identifier overlay) {
         return colorOverlaySteamHullModel(overlay, null, null);
     }
 
-    public TYPE colorOverlaySteamHullModel(ResourceLocation overlay,
-                                           @Nullable ResourceLocation pipeOverlay,
-                                           @Nullable ResourceLocation emissiveOverlay) {
+    public TYPE colorOverlaySteamHullModel(Identifier overlay,
+                                           @Nullable Identifier pipeOverlay,
+                                           @Nullable Identifier emissiveOverlay) {
         modelProperty(GTMachineModelProperties.IS_PAINTED, false);
         return model(createColorOverlaySteamHullMachineModel(overlay, pipeOverlay, emissiveOverlay));
     }
 
-    public TYPE workableTieredHullModel(ResourceLocation workableModel) {
+    public TYPE workableTieredHullModel(Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE);
         return model(createWorkableTieredHullMachineModel(workableModel));
     }
 
-    public TYPE simpleGeneratorModel(ResourceLocation workableModel) {
+    public TYPE simpleGeneratorModel(Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE);
         return model(createSimpleGeneratorModel(workableModel));
     }
 
-    public TYPE workableSteamHullModel(boolean isHighPressure, ResourceLocation workableModel) {
+    public TYPE workableSteamHullModel(boolean isHighPressure, Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE);
         return model(createWorkableSteamHullMachineModel(isHighPressure, workableModel));
     }
 
-    public TYPE workableCasingModel(ResourceLocation baseCasing, ResourceLocation workableModel) {
+    public TYPE workableCasingModel(Identifier baseCasing, Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE);
         return model(createWorkableCasingMachineModel(baseCasing, workableModel));
     }
 
-    public TYPE sidedOverlayCasingModel(ResourceLocation baseCasing,
-                                        ResourceLocation workableModel) {
+    public TYPE sidedOverlayCasingModel(Identifier baseCasing,
+                                        Identifier workableModel) {
         return model(createSidedOverlayCasingMachineModel(baseCasing, workableModel));
     }
 
-    public TYPE sidedWorkableCasingModel(ResourceLocation baseCasing,
-                                         ResourceLocation workableModel) {
+    public TYPE sidedWorkableCasingModel(Identifier baseCasing,
+                                         Identifier workableModel) {
         modelProperty(GTMachineModelProperties.RECIPE_LOGIC_STATUS, WorkLogic.Status.IDLE);
         return model(createSidedWorkableCasingMachineModel(baseCasing, workableModel));
     }
@@ -700,16 +696,22 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             simpleModel(registrate.makeResourceLocation("block/machine/template/" + name));
         }
         var blockBuilder = BlockBuilderWrapper.makeBlockBuilder(getThis(), definition);
+        var itemBuilder = registrate.item(name, properties -> itemFactory.apply(blockBuilder.getEntry(), properties))
+                .model(() -> GTModels::machineItemModel)
+                .properties(itemProp);
         if (localization != null) {
             var declaration = localization;
             var defaults = new DeclarationDefaults(declaration.domains(), declaration.type(), declaration.glossary(),
                     declaration.glossaryIds(), declaration.unitIds());
-            blockBuilder.localization(text -> {
+            Consumer<LocalizationDeclaration.Builder> translation = text -> {
                 text.source(declaration.source()).defaults(defaults);
                 declaration.translations().forEach(text::translation);
-            });
+            };
+            blockBuilder.localization(translation);
+            itemBuilder.localization(translation);
         } else if (langValue != null) {
             blockBuilder.lang(langValue);
+            itemBuilder.lang(langValue);
         }
         if (langValue != null) {
             definition.setLangValue(langValue);
@@ -719,7 +721,6 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         }
         var block = blockBuilder.register();
 
-        var itemBuilder = ItemBuilderWrapper.makeItemBuilder(getThis(), block);
         if (this.itemBuilder != null) {
             this.itemBuilder.accept(itemBuilder);
         }
@@ -773,6 +774,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
         definition.setAllowExtendedFacing(allowExtendedFacing);
         definition.setShape(shape);
         definition.setDefaultPaintingColor(paintingColor);
+        definition.setItemColor(itemColor);
         definition.setRenderXEIPreview(renderMultiblockXEIPreview);
         definition.setRenderWorldPreview(renderMultiblockWorldPreview);
         GTRegistries.register(GTRegistries.MACHINES, definition.getId(), definition);
@@ -783,7 +785,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     public interface ModelInitializer {
 
         void configureModel(DataGenContext<Block, ? extends Block> context, GTBlockstateProvider provider,
-                            MachineModelBuilder<BlockModelBuilder> builder);
+                            MachineModelBuilder builder);
 
         default ModelInitializer andThen(ModelInitializer after) {
             return (ctx, prov, builder) -> {
@@ -792,7 +794,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             };
         }
 
-        default ModelInitializer andThen(Consumer<MachineModelBuilder<BlockModelBuilder>> after) {
+        default ModelInitializer andThen(Consumer<MachineModelBuilder> after) {
             return (ctx, prov, builder) -> {
                 this.configureModel(ctx, prov, builder);
                 after.accept(builder);
@@ -806,7 +808,7 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
             };
         }
 
-        default ModelInitializer compose(UnaryOperator<MachineModelBuilder<BlockModelBuilder>> before) {
+        default ModelInitializer compose(UnaryOperator<MachineModelBuilder> before) {
             return (ctx, prov, builder) -> this.configureModel(ctx, prov, before.apply(builder));
         }
     }
@@ -814,47 +816,23 @@ public class MachineBuilder<DEFINITION extends MachineDefinition, TYPE extends M
     // spotless:off
     protected static class BlockBuilderWrapper {
 
-        public static <DEFINITION extends MachineDefinition> BlockBuilder<Block, ? extends AbstractRegistrate<?>> makeBlockBuilder(MachineBuilder<DEFINITION, ?> builder,
-                                                                                                                                   DEFINITION definition) {
+        public static <DEFINITION extends MachineDefinition> BlockBuilder<MetaMachineBlock, ? extends AbstractRegistrate<?>> makeBlockBuilder(
+                MachineBuilder<DEFINITION, ?> builder, DEFINITION definition) {
             return builder.registrate.block(properties -> makeBlock(builder, definition, properties))
-                    .color(() -> () -> MetaMachineBlock::colorTinted)
+                    .color(() -> () -> BlockEntityTint.MACHINE)
                     .initialProperties(() -> Blocks.DISPENSER)
-                    .properties(BlockBehaviour.Properties::noLootTable)
-                    .addLayer(() -> RenderType::cutout)
-                    .exBlockstate(builder.blockModel != null ? builder.blockModel : createMachineModel(builder.model))
+                    .gtBlockstate(() -> builder.blockModel != null ? builder.blockModel : createMachineModel(definition, builder.model))
                     .properties(builder.blockProp)
+                    .properties(GTBlocks::dynamicLoot)
                     .onRegister(b -> Arrays.stream(builder.abilities).forEach(a -> a.register(builder.getTier(), b)));
         }
 
-        private static <DEFINITION extends MachineDefinition> Block makeBlock(MachineBuilder<DEFINITION, ?> builder, DEFINITION definition,
-                                                                              BlockBehaviour.Properties properties) {
+        private static <DEFINITION extends MachineDefinition> MetaMachineBlock makeBlock(MachineBuilder<DEFINITION, ?> builder,
+                                                                                       DEFINITION definition, BlockBehaviour.Properties properties) {
             MachineDefinition.setBuilt(definition);
             var b = builder.blockFactory.apply(properties, definition);
             MachineDefinition.clearBuilt();
             return b;
-        }
-    }
-
-    protected static class ItemBuilderWrapper {
-
-        public static <DEFINITION extends MachineDefinition> ItemBuilder<MetaMachineItem, ? extends AbstractRegistrate<?>> makeItemBuilder(MachineBuilder<DEFINITION, ?> builder,
-                                                                                                                                           BlockEntry<Block> block) {
-            return builder.registrate
-                    .item(properties -> builder.itemFactory.apply((MetaMachineBlock) block.get(), properties))
-                    .setData(ProviderType.LANG, NonNullBiConsumer.noop()) // do not gen any lang keys
-                    // copied from BlockBuilder#item
-                    .model(() -> (ctx, prov) -> prov.withExistingParent(ctx.getName(),
-                            ResourceLocation.fromNamespaceAndPath(builder.registrate.getModid(),
-                                    "block/machine/" + ctx.getName())))
-                    .clientExtension(() -> () -> new IClientItemExtensions() {
-
-                        @Override
-                        public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                            return ItemWithBERModelRenderer.INSTANCE;
-                        }
-                    })
-                    .color(() -> () -> builder.itemColor::apply)
-                    .properties(builder.itemProp);
         }
     }
     // spotless:on

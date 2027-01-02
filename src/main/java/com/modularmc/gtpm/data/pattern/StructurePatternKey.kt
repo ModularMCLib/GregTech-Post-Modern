@@ -2,23 +2,23 @@ package com.modularmc.gtpm.data.pattern
 
 import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /** Identifies exactly one structure. Only the last marker separates a machine path from its structure. */
 @JvmRecord
-data class StructurePatternKey(val machineId: ResourceLocation, val structureName: String) {
+data class StructurePatternKey(val machineId: Identifier, val structureName: String) {
 	init {
 		require(validSegment(machineId.namespace) && machineId.path.split('/').all(::validSegment)) {
 			"Unsafe structure machine path: $machineId"
 		}
-		require(validSegment(structureName) && ResourceLocation.isValidPath(structureName) && '/' !in structureName) {
+		require(validSegment(structureName) && Identifier.isValidPath(structureName) && '/' !in structureName) {
 			"Structure name must be a single resource path segment: $structureName"
 		}
 	}
 
 	fun isDefaultStructure(): Boolean = DEFAULT_STRUCTURE_NAME == structureName
 
-	fun resourceId(): ResourceLocation = machineId.withPath { path ->
+	fun resourceId(): Identifier = machineId.withPath { path ->
 		if (isDefaultStructure()) {
 			"$path/_main"
 		} else {
@@ -35,10 +35,10 @@ data class StructurePatternKey(val machineId: ResourceLocation, val structureNam
 		val DEFAULT_STRUCTURE_NAME: String = MultiblockControllerMachine.DEFAULT_STRUCTURE
 
 		@JvmStatic
-		fun main(machineId: ResourceLocation): StructurePatternKey = StructurePatternKey(machineId, DEFAULT_STRUCTURE_NAME)
+		fun main(machineId: Identifier): StructurePatternKey = StructurePatternKey(machineId, DEFAULT_STRUCTURE_NAME)
 
 		@JvmStatic
-		fun fromResourceId(id: ResourceLocation): StructurePatternKey {
+		fun fromResourceId(id: Identifier): StructurePatternKey {
 			val path = id.path
 			if (path.endsWith("/_main")) return main(id.withPath(path.removeSuffix("/_main")))
 			val parent = path.substringBeforeLast('/', "")

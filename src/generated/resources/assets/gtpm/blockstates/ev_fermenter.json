@@ -1,17 +1,21 @@
 {
     "variants": {
         "facing=east": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/ev_fermenter",
             "y": 90
         },
         "facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/ev_fermenter"
         },
         "facing=south": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/ev_fermenter",
             "y": 180
         },
         "facing=west": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/ev_fermenter",
             "y": 270
         }

@@ -20,8 +20,8 @@ import com.modularmc.gtpm.common.item.behavior.CoverPlaceBehavior;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTestAssertPosException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,11 +30,14 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.RegisterEvent;
+import net.neoforged.testframework.conf.FrameworkConfiguration;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static com.modularmc.gtpm.common.data.GTRecipeTypes.ELECTRIC;
@@ -44,6 +47,12 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 public class TestUtils {
 
     private static boolean recipeTypesRegistered;
+
+    @SubscribeEvent
+    public static void registerTests(FMLConstructModEvent event) {
+        var container = event.getContainer();
+        FrameworkConfiguration.builder(GTPM.id("tests")).build().create().init(container.getEventBus(), container);
+    }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void registerTestRecipeTypes(RegisterEvent event) {
@@ -269,7 +278,7 @@ public class TestUtils {
      * Returns a test recipe type whose I/O limits were declared during registration.
      */
     public static GTRecipeType getRecipeType(String name) {
-        if (!(BuiltInRegistries.RECIPE_TYPE.get(GTPM.id(name)) instanceof GTRecipeType type)) {
+        if (!(BuiltInRegistries.RECIPE_TYPE.getValue(GTPM.id(name)) instanceof GTRecipeType type)) {
             throw new IllegalArgumentException("Test recipe type was not registered: " + name);
         }
         return type;
@@ -300,9 +309,7 @@ public class TestUtils {
 
     public static MetaMachine setMachine(GameTestHelper helper, BlockPos pos, MachineDefinition machineDefinition) {
         helper.setBlock(pos, machineDefinition.getBlock());
-        var blockEntity = helper.getBlockEntity(pos);
-        helper.assertTrue(blockEntity instanceof MetaMachine, "expected a meta machine block entity");
-        return (MetaMachine) blockEntity;
+        return helper.getBlockEntity(pos, MetaMachine.class);
     }
 
     public static void assertEqual(GameTestHelper helper, List<MutableComponent> text, String s) {
@@ -358,9 +365,8 @@ public class TestUtils {
         BlockPos absolutePos = helper.absolutePos(pos);
         int strength = helper.getLevel().getBestNeighborSignal(absolutePos);
         if (strength > max || strength < min) {
-            throw new GameTestAssertPosException(
-                    "Expected redstone signal between %d and %d, got %d".formatted(min, max, strength),
-                    absolutePos, pos, helper.getTick());
+            throw helper.assertionException(pos, Component.literal(
+                    "Expected redstone signal between %d and %d, got %d".formatted(min, max, strength)));
         }
     }
 
@@ -375,9 +381,8 @@ public class TestUtils {
             }
         }
         if (!pass) {
-            throw new GameTestAssertPosException(
-                    "Expected redstone signal to be one of %s, got %d".formatted(values, strength),
-                    absolutePos, pos, helper.getTick());
+            throw helper.assertionException(pos, Component.literal(
+                    "Expected redstone signal to be one of %s, got %d".formatted(Arrays.toString(values), strength)));
         }
     }
 }

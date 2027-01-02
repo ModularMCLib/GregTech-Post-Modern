@@ -28,6 +28,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -76,7 +77,7 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
 
     @Override
     public IGuiTexture getIcon(State state) {
-        ItemStack circuitStack = circuitMachine.getCircuitInventory().getStackInSlot(SELECTED_SLOT);
+        ItemStack circuitStack = ItemUtil.getStack(circuitMachine.getCircuitInventory(), SELECTED_SLOT);
         if (IntCircuitBehaviour.isIntegratedCircuit(circuitStack)) {
             return GuiTextures.itemStack(circuitStack);
         }
@@ -156,7 +157,7 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
             return false;
         }
         if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit &&
-                circuitMachine.getCircuitInventory().getStackInSlot(SELECTED_SLOT).isEmpty()) {
+                ItemUtil.getStack(circuitMachine.getCircuitInventory(), SELECTED_SLOT).isEmpty()) {
             return false;
         }
 
@@ -197,7 +198,7 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
     }
 
     private int getNextValue(boolean increment) {
-        ItemStack currentStack = circuitMachine.getCircuitInventory().getStackInSlot(SELECTED_SLOT);
+        ItemStack currentStack = ItemUtil.getStack(circuitMachine.getCircuitInventory(), SELECTED_SLOT);
         int currentValue = IntCircuitBehaviour.getCircuitConfiguration(currentStack);
         if (increment) {
             if (currentValue == IntCircuitBehaviour.CIRCUIT_MAX) {
@@ -219,14 +220,14 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
 
     private static boolean writeCircuitButtonConfiguration(NotifiableItemStackHandler circuitInventory,
                                                            int configuration) {
-        ItemStack stack = circuitInventory.getStackInSlot(SELECTED_SLOT).copy();
+        ItemStack stack = ItemUtil.getStack(circuitInventory, SELECTED_SLOT).copy();
         if (IntCircuitBehaviour.isIntegratedCircuit(stack)) {
             IntCircuitBehaviour.setCircuitConfiguration(stack, configuration);
-            circuitInventory.setStackInSlot(SELECTED_SLOT, stack);
+            circuitInventory.storage.set(SELECTED_SLOT, stack);
             return true;
         }
         if (GTPMConfigHolder.INSTANCE.machines.ghostCircuit) {
-            circuitInventory.setStackInSlot(SELECTED_SLOT, IntCircuitBehaviour.stack(configuration));
+            circuitInventory.storage.set(SELECTED_SLOT, IntCircuitBehaviour.stack(configuration));
             return true;
         }
         return false;
@@ -236,16 +237,16 @@ public class CircuitFancyConfigurator implements IFancyConfigurator, IFancyCusto
                                                         int configuration) {
         if (configuration == NO_CONFIG) {
             if (GTPMConfigHolder.INSTANCE.machines.ghostCircuit ||
-                    circuitInventory.getStackInSlot(SELECTED_SLOT).isEmpty()) {
-                circuitInventory.setStackInSlot(SELECTED_SLOT, ItemStack.EMPTY);
+                    ItemUtil.getStack(circuitInventory, SELECTED_SLOT).isEmpty()) {
+                circuitInventory.storage.set(SELECTED_SLOT, ItemStack.EMPTY);
             } else {
-                circuitInventory.setStackInSlot(SELECTED_SLOT, IntCircuitBehaviour.stack(0));
+                circuitInventory.storage.set(SELECTED_SLOT, IntCircuitBehaviour.stack(0));
             }
             return;
         }
         if (GTPMConfigHolder.INSTANCE.machines.ghostCircuit ||
-                !circuitInventory.getStackInSlot(SELECTED_SLOT).isEmpty()) {
-            circuitInventory.setStackInSlot(SELECTED_SLOT, IntCircuitBehaviour.stack(configuration));
+                !ItemUtil.getStack(circuitInventory, SELECTED_SLOT).isEmpty()) {
+            circuitInventory.storage.set(SELECTED_SLOT, IntCircuitBehaviour.stack(configuration));
         }
     }
 }

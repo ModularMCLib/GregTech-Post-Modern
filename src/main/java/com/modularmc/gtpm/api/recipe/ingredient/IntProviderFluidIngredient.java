@@ -1,12 +1,16 @@
 package com.modularmc.gtpm.api.recipe.ingredient;
 
 import com.modularmc.gtpm.api.GTValues;
-import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.data.recipe.GTIngredientTypes;
 
+import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.IntProvider;
+import net.minecraft.util.valueproviders.IntProviders;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredientType;
@@ -16,9 +20,9 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -28,12 +32,13 @@ import java.util.stream.Stream;
  * and either an {@link IntProvider} or {@code int, int} range bounds (inclusive).
  * Functions similarly to {@link IntProviderIngredient}.
  */
+@NullMarked
 public class IntProviderFluidIngredient extends FluidIngredient implements IRangedIngredient {
 
     // spotless:off
     public static final MapCodec<IntProviderFluidIngredient> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             FluidIngredient.CODEC.fieldOf("inner").forGetter(IntProviderFluidIngredient::getInner),
-            IntProvider.CODEC.fieldOf("count_provider").forGetter(IntProviderFluidIngredient::getCountProvider),
+            IntProviders.NON_NEGATIVE_CODEC.fieldOf("count_provider").forGetter(IntProviderFluidIngredient::getCountProvider),
             Codec.INT.optionalFieldOf("sampled_count", -1).forGetter(IRangedIngredient::getSampledCount)
     ).apply(instance, IntProviderFluidIngredient::new));
     // spotless:on
@@ -52,8 +57,6 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
      */
     @Getter
     private final FluidIngredient inner;
-    @Setter
-    protected FluidStack @Nullable [] fluidStacks = null;
 
     protected IntProviderFluidIngredient(FluidIngredient inner, IntProvider provider) {
         this.inner = inner;
@@ -67,70 +70,28 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
     }
 
     public IntProviderFluidIngredient copy() {
-        IntProviderFluidIngredient copied = new IntProviderFluidIngredient(this.inner, this.countProvider);
-        copied.setSampledCount(this.sampledCount);
-        copied.setFluidStacks(this.fluidStacks);
-        return copied;
+        return new IntProviderFluidIngredient(inner, countProvider, sampledCount);
     }
 
-    /**
-     * An {@link IntProviderFluidIngredient} does not have an amount.
-     * You probably want either {@link IntProviderFluidIngredient#getStacks()} or
-     * {@link IntProviderFluidIngredient#getMaxSizeStack()}.
-     */
-    @Deprecated
-    public int getAmount() {
-        if (GTPMConfigHolder.INSTANCE.dev.debug) {
-            throw new IllegalCallerException("An IPFI should never have getAmount() called on it!");
-        }
-        return -1;
-    }
-
-    /**
-     * Gets a usable {@link FluidStack FluidStack[]} from this {@link IntProviderFluidIngredient}.
-     * If this ingredient has not yet had its {@link IntProviderFluidIngredient#sampledCount} rolled, rolls it.
-     *
-     * @return a {@link FluidStack FluidStack[]} with amount {@link IntProviderFluidIngredient#sampledCount}
-     */
     @Override
-    public Stream<FluidStack> generateStacks() {
-        if (fluidStacks == null) {
-            int cachedAmount = rollSampledCount(GTValues.RNG);
-            if (cachedAmount == 0) {
-                return Stream.of(EMPTY_STACK_ARRAY);
-            }
-            var innerStacks = inner.getStacks();
-            this.fluidStacks = new FluidStack[innerStacks.length];
-            for (int i = 0; i < fluidStacks.length; i++) {
-                fluidStacks[i] = innerStacks[i].copyWithAmount(cachedAmount);
-            }
-        }
-        return Stream.of(fluidStacks);
+    protected Stream<Holder<Fluid>> generateFluids() {
+        return inner.fluids().stream();
     }
 
-    /**
-     * Gets a usable {@link FluidStack FluidStack[]} from this {@link IntProviderFluidIngredient}.
-     * If this ingredient has not yet had its {@link IntProviderFluidIngredient#sampledCount} rolled, rolls it.
-     *
-     * @return a {@link FluidStack FluidStack[]} with amount {@link IntProviderFluidIngredient#sampledCount}
-     */
+    @Override
+    public SlotDisplay display() {
+        return inner.display();
+    }
+
+    /** All variants share one sampled amount until the recipe resets this ingredient. */
     public FluidStack[] getFluidStacks() {
-        if (fluidStacks == null) {
-            int cachedAmount = rollSampledCount(GTValues.RNG);
-            if (cachedAmount == 0) {
-                return EMPTY_STACK_ARRAY;
-            }
-            var innerStacks = inner.getStacks();
-            this.fluidStacks = new FluidStack[innerStacks.length];
-            for (int i = 0; i < fluidStacks.length; i++) {
-                fluidStacks[i] = innerStacks[i].copyWithAmount(cachedAmount);
-            }
-        }
-        return fluidStacks;
+        int count = rollSampledCount();
+        if (count == 0) return EMPTY_STACK_ARRAY;
+        return RecipeHelper.fluidStacks(inner).map(stack -> stack.copyWithAmount(count)).toArray(FluidStack[]::new);
     }
 
     @Override
-    public boolean test(@NotNull FluidStack stack) {
+    public boolean test(FluidStack stack) {
         return inner.test(stack);
     }
 
@@ -149,12 +110,11 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
      * Mainly used for things like Recipe provider simulations to see if there is enough tank space to handle
      * the recipe output.
      *
-     * @return a {@link FluidStack} with amount {@link IntProvider#getMaxValue()}
+     * @return a {@link FluidStack} with amount {@link IntProvider#maxInclusive()}
      */
-    public @NotNull FluidStack getMaxSizeStack() {
-        FluidStack[] in = inner.getStacks();
-        if (in.length == 0) return FluidStack.EMPTY;
-        return in[0].copyWithAmount(countProvider.getMaxValue());
+    public FluidStack getMaxSizeStack() {
+        return RecipeHelper.fluidStacks(inner).findFirst().map(stack -> stack.copyWithAmount(countProvider.maxInclusive()))
+                .orElse(FluidStack.EMPTY);
     }
 
     /**
@@ -165,7 +125,7 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
      * @param random {@link RandomSource}, must be threadsafe, usually called using {@link GTValues#RNG}.
      * @return the amount rolled
      */
-    public int rollSampledCount(@NotNull RandomSource random) {
+    public int rollSampledCount(RandomSource random) {
         if (sampledCount == -1) {
             sampledCount = countProvider.sample(random);
         }
@@ -174,7 +134,7 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
 
     @Override
     public int hashCode() {
-        return this.inner.hashCode();// * 31 * this.countProvider.hashCode();
+        return Objects.hash(inner, countProvider.codec(), countProvider.minInclusive(), countProvider.maxInclusive());
     }
 
     @Override
@@ -189,8 +149,8 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
 
     public static boolean intProviderEqual(IntProvider o1, IntProvider o2) {
         if (o1 == o2) return true;
-        if (o1.getType() != o2.getType()) return false;
-        return o1.getMinValue() == o2.getMinValue() && o1.getMaxValue() == o2.getMaxValue();
+        if (o1.codec() != o2.codec()) return false;
+        return o1.minInclusive() == o2.minInclusive() && o1.maxInclusive() == o2.maxInclusive();
     }
 
     /**
@@ -199,7 +159,6 @@ public class IntProviderFluidIngredient extends FluidIngredient implements IRang
     @Override
     public void reset() {
         sampledCount = -1;
-        fluidStacks = null;
     }
 
     /**

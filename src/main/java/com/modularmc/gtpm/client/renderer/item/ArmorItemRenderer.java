@@ -1,49 +1,45 @@
 package com.modularmc.gtpm.client.renderer.item;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
+import com.modularmc.gtpm.client.model.item.GTItemTintSource;
+import com.modularmc.gtpm.utils.data.RuntimeBlockstateProvider;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.DelegatedModel;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.GsonHelper;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.neoforged.neoforge.client.model.item.TrimmedArmorModel;
 
-import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.util.HashSet;
 import java.util.Set;
 
 public class ArmorItemRenderer {
 
-    private static final Set<ArmorItemRenderer> MODELS = new HashSet<>();
+    private static final Set<ArmorItemRenderer> MODELS = new ObjectOpenHashSet<>();
 
     public static void reinitModels() {
+        var provider = RuntimeBlockstateProvider.INSTANCE;
         for (ArmorItemRenderer model : MODELS) {
-            // read the base armor model JSON
-            JsonObject original;
-            try (BufferedReader reader = Minecraft.getInstance().getResourceManager()
-                    .openAsReader(GTPM.id("models/item/armor/%s.json".formatted(model.armorType.getName())))) {
-                original = GsonHelper.parse(reader, true);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-
-            GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(model.item), original);
+            var slot = model.armorType.getName();
+            var itemId = BuiltInRegistries.ITEM.getKey(model.item).withPrefix("item/");
+            provider.modelOutput().accept(itemId, new DelegatedModel(GTPM.id("item/armor/" + slot)));
+            var base = ItemModelUtils.tintedModel(itemId, new GTItemTintSource(0));
+            provider.item(model.item, new TrimmedArmorModel.Unbaked(base, ItemModelGenerators.prefixForSlotTrim(slot)));
         }
     }
 
     private final Item item;
-    private final ArmorItem.Type armorType;
+    private final ArmorType armorType;
 
-    protected ArmorItemRenderer(Item item, ArmorItem.Type armorType) {
+    protected ArmorItemRenderer(Item item, ArmorType armorType) {
         this.item = item;
         this.armorType = armorType;
     }
 
-    public static void create(Item item, ArmorItem.Type armorType) {
+    public static void create(Item item, ArmorType armorType) {
         MODELS.add(new ArmorItemRenderer(item, armorType));
     }
 }

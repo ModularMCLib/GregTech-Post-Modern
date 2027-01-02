@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
@@ -13,23 +14,21 @@ import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.ISubscription;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class DrumMachine extends MetaMachine {
 
     @Getter
@@ -79,7 +78,7 @@ public class DrumMachine extends MetaMachine {
     }
 
     private void updateStoredFluidFromCache() {
-        FluidStack cachedFluid = cache.getFluidInTank(0);
+        FluidStack cachedFluid = FluidUtil.getStack(cache, 0);
         this.stored = cachedFluid.isEmpty() ? FluidStack.EMPTY : cachedFluid;
     }
 
@@ -98,11 +97,11 @@ public class DrumMachine extends MetaMachine {
     //////////////////////////////////////
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         stored = componentInput.getOrDefault(GTDataComponents.FLUID_CONTENT, SimpleFluidContent.EMPTY).copy();
         // "stored" may not be same as cache (due to item's fluid cap). we should update it.
-        cache.getStorages()[0].setFluid(stored.copy());
+        cache.getStorages()[0].set(stored);
     }
 
     @Override
@@ -113,9 +112,10 @@ public class DrumMachine extends MetaMachine {
 
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
-        if (FluidUtil.getFluidHandler(context.getItemInHand()).isEmpty()) return super.onUseWithItem(context);
+        if (!FluidContainerSlotInteraction.hasFluidContainer(context.getItemInHand())) return super.onUseWithItem(context);
         if (isRemote()) return InteractionResult.SUCCESS;
-        return FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), cache) ?
+        return FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(),
+                context.getClickedPos(), cache, null) ?
                 InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

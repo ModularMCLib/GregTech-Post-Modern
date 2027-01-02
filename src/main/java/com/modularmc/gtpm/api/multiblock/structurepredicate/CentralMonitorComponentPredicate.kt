@@ -7,7 +7,7 @@ import com.modularmc.gtpm.common.data.GTBlocks
 import com.modularmc.gtpm.common.data.GTMachines
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.neoforged.neoforge.common.util.Lazy
 
 import com.mojang.serialization.MapCodec
@@ -45,7 +45,7 @@ enum class CentralMonitorComponentPredicate : AlternativePredicate {
 				},
 			)
 		}
-		private fun machineBlocks(definitions: Array<out MachineDefinition?>): ObjectList<ResourceLocation> = ObjectArrayList<ResourceLocation>().also { result -> definitions.forEach { if (it != null) result.add(it.id) } }
+		private fun machineBlocks(definitions: Array<out MachineDefinition?>): ObjectList<Identifier> = ObjectArrayList<Identifier>().also { result -> definitions.forEach { if (it != null) result.add(it.id) } }
 
 		@JvmField
 		val CODEC: MapCodec<CentralMonitorComponentPredicate> = MapCodec.unit(INSTANCE)

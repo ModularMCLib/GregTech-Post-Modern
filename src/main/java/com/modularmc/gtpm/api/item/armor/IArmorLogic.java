@@ -1,18 +1,14 @@
 package com.modularmc.gtpm.api.item.armor;
 
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -24,7 +20,7 @@ public interface IArmorLogic {
 
     default void addToolComponents(ArmorComponentItem item) {}
 
-    ArmorItem.Type getArmorType();
+    ArmorType getArmorType();
 
     /**
      * Get the displayed effective armor.
@@ -56,7 +52,6 @@ public interface IArmorLogic {
 
     default void onArmorTick(Level world, Player player, ItemStack itemStack) {}
 
-    @OnlyIn(Dist.CLIENT)
     default void renderHelmetOverlay(ItemStack itemStack, Player player, float partialTicks) {}
 
     default int getArmorLayersAmount(ItemStack itemStack) {
@@ -68,14 +63,7 @@ public interface IArmorLogic {
     }
 
     @Nullable
-    ResourceLocation getArmorTexture(ItemStack stack, Entity entity,
-                                     EquipmentSlot slot, ArmorMaterial.Layer layer);
-
-    @NotNull
-    default HumanoidModel<?> getArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlot armorSlot,
-                                           HumanoidModel<?> defaultModel) {
-        return defaultModel;
-    }
+    Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot);
 
     /**
      *

@@ -1,9 +1,11 @@
 {
     "variants": {
         "active=false": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/normal_laser_pipe"
         },
         "active=true": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/normal_laser_pipe_active"
         }
     }

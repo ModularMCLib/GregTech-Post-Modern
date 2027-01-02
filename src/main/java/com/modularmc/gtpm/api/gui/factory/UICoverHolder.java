@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.cover.CoverBehavior;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -32,7 +32,7 @@ public interface UICoverHolder {
     /**
      * Returns the cover definition id captured when the UI opened.
      */
-    ResourceLocation getCoverDefinitionId();
+    Identifier getCoverDefinitionId();
 
     /**
      * Returns the opaque session id assigned when this cover menu opened.

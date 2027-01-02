@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCSender
 import com.modularmc.gtpm.client.renderer.preview.ConstructionOverlays
 
 import net.minecraft.core.BlockPos
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.phys.AABB
@@ -21,7 +21,7 @@ import java.util.UUID
 internal class ConstructionAudience(private val level: ServerLevel, private val localPreview: ServerPlayer? = null) {
 	private val id = UUID.randomUUID()
 	private val viewers = ReferenceOpenHashSet<ServerPlayer>()
-	private val dimension = level.dimension().location()
+	private val dimension = level.dimension().identifier()
 
 	fun show(box: AABB, phase: ConstructionPhase) {
 		val low = BlockPos.containing(box.minX, box.minY, box.minZ)
@@ -58,13 +58,13 @@ private const val SHOW = "construction_frame"
 private const val HIDE = "remove_construction_frame"
 
 @RPCPacket(SHOW)
-private fun showFrame(sender: RPCSender, dimension: ResourceLocation, id: UUID, low: BlockPos, high: BlockPos, phase: ConstructionPhase) {
+private fun showFrame(sender: RPCSender, dimension: Identifier, id: UUID, low: BlockPos, high: BlockPos, phase: ConstructionPhase) {
 	if (sender.isServer()) {
 		GTPM.runOnClient { Runnable { ConstructionOverlays.update(dimension, id, AABB.encapsulatingFullBlocks(low, high), phase) } }
 	}
 }
 
 @RPCPacket(HIDE)
-private fun hideFrame(sender: RPCSender, dimension: ResourceLocation, id: UUID) {
+private fun hideFrame(sender: RPCSender, dimension: Identifier, id: UUID) {
 	if (sender.isServer()) GTPM.runOnClient { Runnable { ConstructionOverlays.remove(dimension, id) } }
 }

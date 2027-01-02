@@ -47,10 +47,10 @@ public final class MachineObservers {
                     cache.menus.computeIfAbsent(machine, ignored -> new ObjectArrayList<>(1)).add(player);
             }
         }
-        long pos = ChunkPos.asLong(source.getBlockPos());
+        long pos = ChunkPos.pack(source.getBlockPos());
         var viewers = cache.tracking.get(pos);
         if (viewers == null) {
-            viewers = level.getChunkSource().chunkMap.getPlayers(new ChunkPos(pos), false);
+            viewers = level.getChunkSource().chunkMap.getPlayers(ChunkPos.unpack(pos), false);
             cache.tracking.put(pos, viewers);
         }
         var menu = cache.menus.get(source);

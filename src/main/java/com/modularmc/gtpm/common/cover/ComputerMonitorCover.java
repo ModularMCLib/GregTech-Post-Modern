@@ -41,13 +41,13 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -57,8 +57,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 @TransPrefix(valuePrefix = "gtpm")
 @VariantEnUS(id = "display_source.computer_monitor_cover", value = "Computer Monitor Cover")
@@ -104,8 +103,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
              value = "例如，你可以设字符串为“能量：{}/{} EU”，并在文本框中填入“energy”和“energyCapacity”。")
 @VariantEnUS(id = "gui.computer_monitor_cover.update_interval", value = "Update interval (in ticks)")
 @VariantZhCN(id = "gui.computer_monitor_cover.update_interval", value = "更新间隔（单位：tick）")
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public class ComputerMonitorCover extends CoverBehavior
                                   implements CoverUIProvider, IDataStickInteractable,
                                   IPlaceholderInfoProviderCover {
@@ -431,8 +429,8 @@ public class ComputerMonitorCover extends CoverBehavior
     public List<ItemStack> getAdditionalDrops() {
         List<ItemStack> drops = super.getAdditionalDrops();
         for (int i = 0; i < 8; i++) {
-            if (!itemStackHandler.getStackInSlot(i).isEmpty()) {
-                drops.add(itemStackHandler.getStackInSlot(i));
+            if (!ItemUtil.getStack(itemStackHandler, i).isEmpty()) {
+                drops.add(ItemUtil.getStack(itemStackHandler, i));
             }
         }
         return drops;
@@ -449,14 +447,14 @@ public class ComputerMonitorCover extends CoverBehavior
         formatStringArgs.clear();
         formatStringArgs.addAll(config.args());
         updateInterval = config.updateInterval();
-        return InteractionResult.sidedSuccess(player.level().isClientSide);
+        return player.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     @Override
     public InteractionResult onDataStickShiftUse(Player player, ItemStack dataStick) {
         dataStick.set(GTDataComponents.COMPUTER_MONITOR_CONFIG,
                 new ComputerMonitorConfig(formatStringLines, formatStringArgs, updateInterval));
-        return InteractionResult.sidedSuccess(player.level().isClientSide);
+        return player.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 
     public void replaceFormatStringLines(List<String> lines) {

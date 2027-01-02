@@ -1,0 +1,11 @@
+{
+    "model": {
+        "type": "neoforge:fluid_container",
+        "fluid": "minecraft:empty",
+        "textures": {
+            "base": "gtpm:item/liquid_fuel_jetpack/base",
+            "cover": "gtpm:item/liquid_fuel_jetpack/base",
+            "fluid": "gtpm:item/liquid_fuel_jetpack/overlay"
+        }
+    }
+}

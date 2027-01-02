@@ -132,7 +132,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 	private fun refresh(force: Boolean) {
 		val player = viewer as? ServerPlayer ?: return
-		val directory = TeamDirectory.get(player.server)
+		val directory = TeamDirectory.get(player.level().server)
 		val data = directory.data
 		if (candidates.isNotEmpty() && player.tickCount - candidatesTick > 200) candidates = emptyList()
 		if (!force && data.sequence == lastSequence && player.tickCount % 20 != 0) return
@@ -148,7 +148,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 			selected = null
 			show(TerminalTab.TEAMS)
 		}
-		val page = directory.page(actor, team, tab, player.server)
+		val page = directory.page(actor, team, tab, player.level().server)
 		if (page == null) {
 			show(if (team == null) TerminalTab.TEAMS else TerminalTab.OVERVIEW)
 			failed = true
@@ -185,8 +185,8 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		}
 		for (row in next) {
 			if (team != null && row.type == RowType.MEMBER) directory.memberDetails(actor, team, row)
-			if (row.type == RowType.MACHINE) directory.machineDetails(actor, team, player.server, row)
-			if (team != null && row.type == RowType.REQUEST) directory.requestDetails(actor, team, row, player.server)
+			if (row.type == RowType.MACHINE) directory.machineDetails(actor, team, player.level().server, row)
+			if (team != null && row.type == RowType.REQUEST) directory.requestDetails(actor, team, row, player.level().server)
 		}
 		val toReview = ObjectArrayList<String>()
 		val allowed = if (team == null) {
@@ -239,7 +239,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	private fun ready(sender: RPCSender, opening: UUID, expected: Long): ServerPlayer? {
 		val player = sender.asPlayer() ?: return null
 		if (player !== viewer || opening != nonce || version == 0L || expected != version || player.containerMenu.containerId != window) return null
-		if (lastSequence != TeamDirectory.get(player.server).data.sequence) {
+		if (lastSequence != TeamDirectory.get(player.level().server).data.sequence) {
 			refresh(false)
 			if (version != expected) {
 				if (!failed) {
@@ -260,7 +260,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		if (start == 0) {
 			if (player.tickCount == lastFindTick) return
 			lastFindTick = player.tickCount
-			val directory = TeamDirectory.get(player.server)
+			val directory = TeamDirectory.get(player.level().server)
 			val team = selected?.let(directory.data.teams::get)?.takeIf { directory.visible(player.uuid, it) }
 			candidates = directory.suggest(player, team, source, tab, filter)
 		} else if (suggestions.request != request || suggestions.source != source.name || start != suggestions.offset + suggestions.values.size || start >= candidates.size) {
@@ -294,7 +294,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 	fun navigate(sender: RPCSender, opening: UUID, expected: Long, event: String, argument: String) {
 		val player = ready(sender, opening, expected) ?: return
 		if (argument.length > 1024 || argument.any(Char::isISOControl)) return
-		val directory = TeamDirectory.get(player.server)
+		val directory = TeamDirectory.get(player.level().server)
 		val actor = player.uuid
 		when (event) {
 			"tab" -> {
@@ -355,7 +355,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 						finish(result)
 					}
 
-					else -> finish(directory.act(player.server, actor, selected ?: return, teamRevision, event, argument))
+					else -> finish(directory.act(player.level().server, actor, selected ?: return, teamRevision, event, argument))
 				}
 			}
 		}
@@ -368,14 +368,14 @@ class TeamTerminal private constructor(private val window: Int, private val view
 		val player = ready(sender, opening, expected) ?: return
 		val row = rows.getOrNull(index) ?: return
 		if (action !in row.actions || input.length > 1024 || input.any(Char::isISOControl)) return
-		val directory = TeamDirectory.get(player.server)
+		val directory = TeamDirectory.get(player.level().server)
 		val actor = player.uuid
 		val result = when (action) {
 			"accept", "decline", "withdraw" -> directory.answer(actor, row.key.uuidOrNull() ?: return, action == "accept")
 
-			"acceptasset" -> directory.act(player.server, actor, row.offer ?: return, row.revision, action, row.key)
+			"acceptasset" -> directory.act(player.level().server, actor, row.offer ?: return, row.revision, action, row.key)
 
-			"admit" -> directory.act(player.server, actor, selected ?: return, teamRevision, action, "${row.key} ${row.team?.value ?: return}")
+			"admit" -> directory.act(player.level().server, actor, selected ?: return, teamRevision, action, "${row.key} ${row.team?.value ?: return}")
 
 			else -> {
 				val argument = if (input.isEmpty()) row.key else "${row.key} $input"
@@ -384,7 +384,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 					refresh(true)
 					return
 				}
-				directory.act(player.server, actor, selected ?: return, teamRevision, action, argument)
+				directory.act(player.level().server, actor, selected ?: return, teamRevision, action, argument)
 			}
 		}
 		finish(result)
@@ -398,7 +398,7 @@ class TeamTerminal private constructor(private val window: Int, private val view
 
 			is TeamResult.Success -> when (val value = result.value) {
 				is UUID -> {
-					val data = TeamDirectory.get((viewer as ServerPlayer).server).data
+					val data = TeamDirectory.get((viewer as ServerPlayer).level().server).data
 					val code = listOf("REQ", "GR", "DEP", "POS", "MEM").firstNotNullOfOrNull { data.codes["$it|$value"] }
 					if (code != null) TeamMessage.REGISTERED(code) else TeamMessage.SUCCESS(result.revision)
 				}

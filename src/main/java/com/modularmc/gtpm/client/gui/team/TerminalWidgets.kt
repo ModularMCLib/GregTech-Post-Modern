@@ -26,8 +26,8 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.util.FastColor.ARGB32
+import net.minecraft.resources.Identifier
+import net.minecraft.util.ARGB
 import net.minecraft.world.item.Items
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -47,7 +47,7 @@ internal object Ink {
 	private val dark: Boolean
 		get() {
 			val color = text
-			return 0.299 * ARGB32.red(color) + 0.587 * ARGB32.green(color) + 0.114 * ARGB32.blue(color) >= 128
+			return 0.299 * ARGB.red(color) + 0.587 * ARGB.green(color) + 0.114 * ARGB.blue(color) >= 128
 		}
 
 	val muted get() = if (dark) 0xFFC0C8D0.toInt() else 0xFF4F5256.toInt()
@@ -175,7 +175,7 @@ internal fun UIElement.scrollRows(id: String, x: Int, y: Int, width: Int, step: 
 
 internal fun portrait(id: UUID): IGuiTexture {
 	val skin = Minecraft.getInstance().connection?.getPlayerInfo(id)?.skin ?: DefaultPlayerSkin.get(id)
-	val texture = ResourceTexture(skin.texture())
+	val texture = ResourceTexture(skin.body().texturePath())
 	// Keep face and hat in the same LDLib render batch as the row background.
 	return GuiTextureGroup(texture.getSubTexture(1 / 8f, 1 / 8f, 1 / 8f, 1 / 8f), texture.getSubTexture(5 / 8f, 1 / 8f, 1 / 8f, 1 / 8f))
 }
@@ -226,6 +226,6 @@ internal fun UIElement.rowIcon(row: Row, tab: String, x: Int, y: Int, size: Int)
 
 internal fun machineIcon(description: String): IGuiTexture {
 	val path = description.removePrefix("block.").replaceFirst('.', ':')
-	val item = ResourceLocation.tryParse(path)?.let { BuiltInRegistries.ITEM.get(it) }
+	val item = Identifier.tryParse(path)?.let { BuiltInRegistries.ITEM.getValue(it) }
 	return if (item == null || item == Items.AIR) pageIcon(TerminalTab.ASSETS) else ItemStackTexture(item)
 }

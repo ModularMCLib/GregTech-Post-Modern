@@ -1,6 +1,5 @@
 package com.modularmc.gtpm.api.recipe;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.CWURecipeCapability;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.common.recipe.condition.AdjacentBlockCondition;
@@ -11,23 +10,20 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -39,34 +35,31 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
 public class GTRecipeSerializerTest {
 
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5")
     public static void serializeTest(GameTestHelper helper) {
         var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
 
         // Create Fluid Condition based on fluidSetIn
-        TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "lava"));
+        TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", "lava"));
         HolderSet<Fluid> waterSet = HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER),
                 BuiltInRegistries.FLUID.wrapAsHolder(Fluids.FLOWING_WATER));
         HolderSet<Fluid> lavaSet = GTRegistries.builtinRegistry()
-                .registryOrThrow(Registries.FLUID)
-                .getOrCreateTag(lavaTag);
+                .lookupOrThrow(Registries.FLUID)
+                .getOrThrow(lavaTag);
         List<HolderSet<Fluid>> fluidSetIn = List.of(waterSet, lavaSet);
         AdjacentFluidCondition fluidCondition = new AdjacentFluidCondition(fluidSetIn);
 
         // Create Block Condition based on blockSetIn
-        TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
+        TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
         HolderSet<Block> blockSet = HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.DIAMOND_BLOCK),
                 BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.GOLD_BLOCK));
         HolderSet<Block> oreSet = GTRegistries.builtinRegistry()
-                .registryOrThrow(Registries.BLOCK)
-                .getOrCreateTag(oreTag);
+                .lookupOrThrow(Registries.BLOCK)
+                .getOrThrow(oreTag);
         List<HolderSet<Block>> blockSetIn = List.of(blockSet, oreSet);
         AdjacentBlockCondition blockCondition = new AdjacentBlockCondition(blockSetIn);
 
@@ -79,10 +72,10 @@ public class GTRecipeSerializerTest {
                 .totalCWU(Long.MAX_VALUE)
                 .buildDefinition();
         JsonElement recipeJson = Recipe.CODEC.encodeStart(ops, originalRecipe)
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(message -> helper.assertionException(Component.literal(message)));
 
         Recipe<?> parsedRecipe = Recipe.CODEC.parse(ops, recipeJson)
-                .getOrThrow(GameTestAssertException::new);
+                .getOrThrow(message -> helper.assertionException(Component.literal(message)));
         if (!(parsedRecipe instanceof GTRecipeDefinition recipe)) {
             helper.fail("Expected recipe to deserialize back to itself, but it didn't. Got %s instead"
                     .formatted(parsedRecipe));
@@ -120,9 +113,8 @@ public class GTRecipeSerializerTest {
         helper.succeed();
     }
 
-    @TestHolder()
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5")
     public static void networkSerializesRecipeDataComponents(GameTestHelper helper) {
         GTRecipeDefinition originalRecipe = GTRecipeBuilder.ofRaw()
                 .blastFurnaceTemp(2100)
@@ -153,17 +145,16 @@ public class GTRecipeSerializerTest {
         helper.succeed();
     }
 
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5")
     public static void testSerializingFluidCondition(GameTestHelper helper) {
-        TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "lava"));
+        TagKey<Fluid> lavaTag = TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", "lava"));
         HolderSet<Fluid> waterSet = HolderSet.direct(BuiltInRegistries.FLUID.wrapAsHolder(Fluids.WATER),
                 BuiltInRegistries.FLUID.wrapAsHolder(Fluids.FLOWING_WATER));
         HolderSet<Fluid> lavaSet = GTRegistries.builtinRegistry()
-                .registryOrThrow(Registries.FLUID)
-                .getOrCreateTag(lavaTag);
+                .lookupOrThrow(Registries.FLUID)
+                .getOrThrow(lavaTag);
         List<HolderSet<Fluid>> fluidSetIn = List.of(waterSet, lavaSet);
         AdjacentFluidCondition condition = new AdjacentFluidCondition(fluidSetIn);
 
@@ -179,17 +170,16 @@ public class GTRecipeSerializerTest {
         helper.succeed();
     }
 
-    @TestHolder()
     // TODO this should use JUnit
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5")
+    @TestHolder
+    @GameTest(template = "gtpm:empty_5x5")
     public static void testSerializingBlockCondition(GameTestHelper helper) {
-        TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "ores"));
+        TagKey<Block> oreTag = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
         HolderSet<Block> blockSet = HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.DIAMOND_BLOCK),
                 BuiltInRegistries.BLOCK.wrapAsHolder(Blocks.GOLD_BLOCK));
         HolderSet<Block> oreSet = GTRegistries.builtinRegistry()
-                .registryOrThrow(Registries.BLOCK)
-                .getOrCreateTag(oreTag);
+                .lookupOrThrow(Registries.BLOCK)
+                .getOrThrow(oreTag);
         List<HolderSet<Block>> blockSetIn = List.of(blockSet, oreSet);
         AdjacentBlockCondition condition = new AdjacentBlockCondition(blockSetIn);
 

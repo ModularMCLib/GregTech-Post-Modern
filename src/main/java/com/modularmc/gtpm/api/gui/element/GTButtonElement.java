@@ -16,32 +16,27 @@ import com.lowdragmc.lowdraglib2.gui.ui.elements.Button;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement.TextStyle;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.gui.util.UISoundUtils;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 button facade for GTM pixel-positioned textured buttons.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-button", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTButtonElement extends Button {
 
@@ -158,8 +153,7 @@ public class GTButtonElement extends Button {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void drawBackgroundAdditional(GUIContext context) {
+    public void drawBackgroundAdditional(IGUIContext context) {
         super.drawBackgroundAdditional(context);
         if (icon == IGuiTexture.EMPTY) return;
         float w = getSizeWidth();
@@ -181,8 +175,7 @@ public class GTButtonElement extends Button {
             private long displayedStep;
 
             @Override
-            @OnlyIn(Dist.CLIENT)
-            public void drawBackgroundAdditional(GUIContext context) {
+            public void drawBackgroundAdditional(IGUIContext context) {
                 super.drawBackgroundAdditional(context);
                 long currentStep = step.getAsLong();
                 if (displayedStep != currentStep) {

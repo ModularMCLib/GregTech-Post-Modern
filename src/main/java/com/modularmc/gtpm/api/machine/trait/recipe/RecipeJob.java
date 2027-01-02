@@ -20,7 +20,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import lombok.Getter;
@@ -79,7 +79,7 @@ public final class RecipeJob implements ISyncManaged {
     @SaveField
     private @Nullable GTRecipeType originType;
     @SaveField
-    private @Nullable ResourceLocation originId;
+    private @Nullable Identifier originId;
 
     public RecipeJob(RecipeLogic owner) {
         this.owner = owner;
@@ -151,15 +151,15 @@ public final class RecipeJob implements ISyncManaged {
     }
 
     public void rememberIdentity(GTRecipe original) {
-        if (lastRecipe.getType() != original.getType() || !lastRecipe.id.equals(original.id)) {
-            originType = original.getType();
+        if (lastRecipe.recipeType != original.recipeType || !lastRecipe.id.equals(original.id)) {
+            originType = original.recipeType;
             originId = original.id;
         }
     }
 
     public boolean matches(GTRecipe recipe) {
-        return originType == null ? lastRecipe.getType() == recipe.getType() && lastRecipe.id.equals(recipe.id) :
-                originType == recipe.getType() && recipe.id.equals(originId);
+        return originType == null ? lastRecipe.recipeType == recipe.recipeType && lastRecipe.id.equals(recipe.id) :
+                originType == recipe.recipeType && recipe.id.equals(originId);
     }
 
     public long reservedEUt() {

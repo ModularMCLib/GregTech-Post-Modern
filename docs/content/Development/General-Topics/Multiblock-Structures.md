@@ -36,7 +36,7 @@ title: 多方块结构开发
 Java DSL、JSON 和二进制都使用 `PatternDefinition`。`definition.getKey()` 返回唯一的 `StructurePatternKey`。使用 `type.file(root, key)` 生成路径，使用 `type.key(root.relativize(file))` 反解。`root` 指向 `multiblock/` 目录。下例从一棵源目录读取 JSON，再把二进制发布到另一棵目录。
 
 ```java
-var key = StructurePatternKey.main(ResourceLocation.parse("gtpm:distillation_tower"));
+var key = StructurePatternKey.main(Identifier.parse("gtpm:distillation_tower"));
 var json = StructureDefinitionType.JSON;
 var binary = StructureDefinitionType.BINARY_ZSTD;
 var source = PatternJsonCodec.read(json.file(inputRoot, key), key);
@@ -58,7 +58,7 @@ var restored = PatternBinaryCodec.read(target, binary.key(outputRoot.relativize(
 
 资源加载可早于附属注册。编译时 `PredicateRegistry` 按 ID 查找类型，`PredicateType` 通过 `JavaOps` 将属性交给注册的 `MapCodec`，未知类型会报告 ID。`PatternBuilder.where` 等入口持有的 Java 运行时谓词仅供进程内匹配。序列化时请使用带注册类型和数据属性的 `PatternPredicateDefinition`，两种写入器都会拒绝 `java` 运行时对象。
 
-`observePosition` 通过世界状态生成匹配观察结果。`candidateStates` 与 `previewChoices` 提供供预览、终端和等级选择使用的候选。`collectDependencies` 声明匹配读取的位置，成型检测按这些位置跟踪方块变化。`diagnose` 为匹配失败提供 Jade 所用的原因。 [StructurePredicate 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmc/gtpm/api/multiblock/structurepredicate/StructurePredicate.kt)
+`observePosition` 通过世界状态生成匹配观察结果。`candidateStates` 与 `previewChoices` 提供供预览、终端和等级选择使用的候选。`collectDependencies` 声明匹配读取的位置，成型检测按这些位置跟踪方块变化。`diagnose` 为匹配失败提供 Jade 所用的原因。 [StructurePredicate 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/multiblock/structurepredicate/StructurePredicate.kt)
 
 
 ## 注册材料来源
@@ -70,4 +70,4 @@ var restored = PatternBinaryCodec.read(target, binary.key(outputRoot.relativize(
 
 `MultiBlockPattern` 根据统一的结构模型解析布局并匹配世界。服务端收集候选读取依赖，按区块和位置索引结构变化，以共享预算分批处理检测。已有匹配快照可用于增量检查，候选依赖发生变化时会取消过时的检测。匹配成功后在服务端提交成型状态和部件归属。
 
-终端与 JEI、EMI 都通过 `BatchPlanner` 展开结构、选择候选和计算材料。查看器使用无世界绑定的预览，终端使用当前主机的位置、朝向和世界状态生成实际计划。结构重载使已缓存的预览计划失效。 [玩家操作](../../Gameplay/Multiblocks.md)
+终端与 JEI 都通过 `BatchPlanner` 展开结构、选择候选和计算材料。查看器使用无世界绑定的预览，终端使用当前主机的位置、朝向和世界状态生成实际计划。结构重载使已缓存的预览计划失效。 [玩家操作](../../Gameplay/Multiblocks.md)

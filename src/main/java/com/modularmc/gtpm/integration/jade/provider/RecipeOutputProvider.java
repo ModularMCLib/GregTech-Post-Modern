@@ -20,7 +20,7 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.fluid.JadeFluidObject;
-import snownee.jade.api.ui.IElementHelper;
+import snownee.jade.api.ui.JadeUI;
 import snownee.jade.util.FluidTextHelper;
 
 @NullMarked
@@ -43,7 +43,7 @@ public final class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic
         if (output.isEmpty()) return;
         tooltip.add(Component.translatable("gtpm.top.recipe_output"));
         output.forEachItem((item, estimate) -> {
-            tooltip.add(IElementHelper.get().smallItem(item));
+            tooltip.add(JadeUI.smallItem(item));
             tooltip.append(CommonComponents.space().append(item.getDisplayName()).append(" ")
                     .append(amount(estimate, false)).withStyle(ChatFormatting.WHITE));
         });
@@ -57,11 +57,13 @@ public final class RecipeOutputProvider extends MachineTraitProvider<RecipeLogic
 
     private static Component amount(OutputEstimate estimate, boolean fluid) {
         long min = estimate.minimum(), max = estimate.maximum();
-        if (estimate.expected() < 1)
-            return Component.literal(fluid ? "<" + FluidTextHelper.getUnicodeMillibuckets(1, true) : "<1");
-        String high = fluid ? FluidTextHelper.getUnicodeMillibuckets(max, true) : Long.toString(max);
-        if (min == max) return Component.literal((estimate.approximate() ? "≈" : "") + high);
-        String low = fluid ? FluidTextHelper.getUnicodeMillibuckets(min, true) : Long.toString(min);
-        return Component.translatable("gtpm.gui.content.range", low, high);
+        if (estimate.expected() < 1) return Component.literal("<").append(quantity(1, fluid));
+        var high = quantity(max, fluid);
+        if (min == max) return estimate.approximate() ? Component.literal("≈").append(high) : high;
+        return Component.translatable("gtpm.gui.content.range", quantity(min, fluid), high);
+    }
+
+    private static Component quantity(long amount, boolean fluid) {
+        return fluid ? FluidTextHelper.getMillibuckets(amount, true) : Component.literal(Long.toString(amount));
     }
 }

@@ -2,57 +2,27 @@ package com.modularmc.gtpm.core.mixins.client;
 
 import com.modularmc.gtpm.core.util.extensions.BakedQuadExt;
 
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 
-import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.*;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 
-import java.util.Arrays;
-
+@NullMarked
 @Mixin(BakedQuad.class)
-public class BakedQuadMixin implements BakedQuadExt {
+public abstract class BakedQuadMixin implements BakedQuadExt {
 
     @Unique
-    private String gtceu$textureKey = null;
+    private @Nullable String gtpm$textureKey;
 
     @Override
-    public BakedQuad gtceu$setTextureKey(@Nullable String key) {
-        this.gtceu$textureKey = key;
-        return (BakedQuad) (Object) this;
+    public void gtpm$setTextureKey(String key) {
+        gtpm$textureKey = key;
     }
 
     @Override
-    public String gtceu$getTextureKey() {
-        return gtceu$textureKey;
-    }
-
-    // @Intrinsic means this'll be skipped if someone else does it too
-    @Intrinsic
-    public boolean equals(Object o) {
-        if (!(o instanceof BakedQuad that)) return false;
-
-        return self().isShade() == that.isShade() &&
-                self().hasAmbientOcclusion() == that.hasAmbientOcclusion() &&
-                self().getTintIndex() == that.getTintIndex() &&
-                self().getDirection() == that.getDirection() &&
-                self().getSprite() == that.getSprite() &&
-                Arrays.equals(self().getVertices(), that.getVertices());
-    }
-
-    @Intrinsic
-    public int hashCode() {
-        int result = Boolean.hashCode(self().isShade());
-        result = 31 * result + Boolean.hashCode(self().hasAmbientOcclusion());
-        result = 31 * result + self().getTintIndex();
-        result = 31 * result + self().getDirection().hashCode();
-        result = 31 * result + self().getSprite().hashCode();
-        result = 31 * result + Arrays.hashCode(self().getVertices());
-
-        return result;
-    }
-
-    @Intrinsic
-    private BakedQuad self() {
-        return (BakedQuad) (Object) this;
+    public @Nullable String gtpm$getTextureKey() {
+        return gtpm$textureKey;
     }
 }

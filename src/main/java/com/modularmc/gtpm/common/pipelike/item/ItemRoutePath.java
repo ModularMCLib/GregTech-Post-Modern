@@ -10,7 +10,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class ItemRoutePath implements IRoutePath<IItemHandler> {
+public class ItemRoutePath implements IRoutePath<ResourceHandler<ItemResource>> {
 
     @Getter
     private final ItemPipeBlockEntity targetPipe;
@@ -55,7 +56,7 @@ public class ItemRoutePath implements IRoutePath<IItemHandler> {
     }
 
     @Override
-    public @Nullable IItemHandler getHandler(Level world) {
+    public @Nullable ResourceHandler<ItemResource> getHandler(Level world) {
         return GTTransferUtils.getAdjacentItemHandler(world, getTargetPipePos(), targetFacing).orElse(null);
     }
 

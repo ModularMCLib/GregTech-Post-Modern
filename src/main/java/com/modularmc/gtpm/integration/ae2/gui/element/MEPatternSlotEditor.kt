@@ -18,7 +18,8 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
@@ -80,7 +81,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 		addChildren(enabled, field, lock)
 		place(GTItemSlotElement(), 8, 4, 18, 18) {
 			setCanPutItems(false).setCanTakeItems(false).setBackgroundTexture(GuiTextures.SLOT)
-			setItem(machine.patternInventory.getStackInSlot(index), false)
+			setItem(ItemUtil.getStack(machine.patternInventory, index), false)
 			if (!hasPattern) getStyle().tooltips(label("requires_pattern"))
 		}
 		with(field) {
@@ -116,7 +117,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 		place(GTItemSlotElement(), 80, 63, 18, 18) {
 			setCanPutItems(false).setCanTakeItems(false).setBackgroundTexture(GuiTextures.SLOT)
 			getStyle().tooltips(label("circuit_hint"))
-			addEventListener(UIEvents.TICK) { setItem(machine.slotCircuits[index].getStackInSlot(0), false) }
+			addEventListener(UIEvents.TICK) { setItem(ItemUtil.getStack(machine.slotCircuits[index], 0), false) }
 			addEventListener(UIEvents.MOUSE_DOWN, { event ->
 				when (event.button) {
 					GLFW.GLFW_MOUSE_BUTTON_RIGHT -> setCircuit(-1)
@@ -132,7 +133,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 		refresh()
 	}
 
-	private fun circuit(): Int = IntCircuitBehaviour.getCircuitConfiguration(machine.slotCircuits[index].getStackInSlot(0))
+	private fun circuit(): Int = IntCircuitBehaviour.getCircuitConfiguration(ItemUtil.getStack(machine.slotCircuits[index], 0))
 
 	private fun setCircuit(value: Int) {
 		machine.rpcToServer("configurePatternCircuit", index, revision, value)
@@ -142,7 +143,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 
 	private fun current(): Boolean = !machine.isRemoved && machine.getPatternRevision(index) == revision && machine.hasEncodedPattern(index) == hasPattern
 
-	override fun transfer(id: ResourceLocation): Boolean {
+	override fun transfer(id: Identifier): Boolean {
 		if (!acceptsTransfer()) return false
 		val text = id.toString()
 		field.setText(text, false)
@@ -151,7 +152,7 @@ class MEPatternSlotEditor internal constructor(private val machine: MEPatternBuf
 	}
 
 	private fun configure(id: String, lockRecipe: Boolean) {
-		if (!hasPattern || !current() || id.length > 256 || (id.isNotEmpty() && ResourceLocation.tryParse(id) == null)) return
+		if (!hasPattern || !current() || id.length > 256 || (id.isNotEmpty() && Identifier.tryParse(id) == null)) return
 		machine.rpcToServer("configurePatternRecipe", index, revision, id, lockRecipe)
 	}
 

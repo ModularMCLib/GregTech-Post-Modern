@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "gtpm:machine",
+        "model": "gtpm:block/machine/zpm_8a_energy_converter"
+    }
+}

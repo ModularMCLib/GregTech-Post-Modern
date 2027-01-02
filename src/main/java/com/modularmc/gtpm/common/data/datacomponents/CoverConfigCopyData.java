@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import com.mojang.serialization.Codec;
@@ -15,7 +15,7 @@ import java.util.Map;
 
 public record CoverConfigCopyData(Map<Direction, Entry> covers) {
 
-    public static final ResourceLocation KEY = GTPM.id("cover_config");
+    public static final Identifier KEY = GTPM.id("cover_config");
 
     public static final Codec<CoverConfigCopyData> CODEC = Codec.unboundedMap(Direction.CODEC, Entry.CODEC)
             .xmap(CoverConfigCopyData::new, CoverConfigCopyData::covers);
@@ -32,10 +32,10 @@ public record CoverConfigCopyData(Map<Direction, Entry> covers) {
         return covers.isEmpty();
     }
 
-    public record Entry(ResourceLocation id, ItemStack attachItem, SyncFieldData config) {
+    public record Entry(Identifier id, ItemStack attachItem, SyncFieldData config) {
 
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.fieldOf("id").forGetter(Entry::id),
+                Identifier.CODEC.fieldOf("id").forGetter(Entry::id),
                 ItemStack.OPTIONAL_CODEC.fieldOf("attach_item").forGetter(Entry::attachItem),
                 SyncFieldData.CODEC.fieldOf("config").forGetter(Entry::config))
                 .apply(instance, Entry::new));

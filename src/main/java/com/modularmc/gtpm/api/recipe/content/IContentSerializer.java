@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.recipe.chance.logic.ExclusiveGroup;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
@@ -12,11 +13,11 @@ import com.mojang.serialization.JsonOps;
 public interface IContentSerializer<T> {
 
     default void toNetwork(RegistryFriendlyByteBuf buf, T content) {
-        buf.writeJsonWithCodec(codec(), content);
+        ByteBufCodecs.fromCodecWithRegistries(codec()).encode(buf, content);
     }
 
     default T fromNetwork(RegistryFriendlyByteBuf buf) {
-        return buf.readJsonWithCodec(codec());
+        return ByteBufCodecs.fromCodecWithRegistries(codec()).decode(buf);
     }
 
     default T fromJson(JsonElement json, HolderLookup.Provider provider) {
@@ -28,8 +29,6 @@ public interface IContentSerializer<T> {
     }
 
     T of(Object o);
-
-    T defaultValue();
 
     @SuppressWarnings("unchecked")
     default void toNetworkContent(RegistryFriendlyByteBuf buf, Content content) {

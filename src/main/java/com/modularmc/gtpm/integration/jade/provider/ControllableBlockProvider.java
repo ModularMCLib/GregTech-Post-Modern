@@ -18,31 +18,38 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public class ControllableBlockProvider extends CapabilityBlockProvider<IControllable> {
+public class ControllableBlockProvider extends CapabilityBlockProvider {
 
     public ControllableBlockProvider() {
-        super(GTPM.id("controllable_provider"));
+        super(new ServerData());
     }
 
-    @Nullable
-    @Override
-    protected IControllable getCapability(Level level, BlockPos pos, @Nullable Direction side) {
-        return GTCapabilityHelper.getControllable(level, pos, side);
-    }
+    public static final class ServerData extends CapabilityBlockProvider.Data<IControllable> {
 
-    @Override
-    protected void write(CompoundTag data, IControllable capability) {
-        data.putBoolean("WorkingEnabled", capability.isWorkingEnabled());
-        data.putBoolean("SuspendAfter", capability.isSuspendAfterFinish());
+        public ServerData() {
+            super(GTPM.id("controllable_provider"));
+        }
+
+        @Nullable
+        @Override
+        protected IControllable getCapability(Level level, BlockPos pos, @Nullable Direction side) {
+            return GTCapabilityHelper.getControllable(level, pos, side);
+        }
+
+        @Override
+        protected void write(CompoundTag data, IControllable capability) {
+            data.putBoolean("WorkingEnabled", capability.isWorkingEnabled());
+            data.putBoolean("SuspendAfter", capability.isSuspendAfterFinish());
+        }
     }
 
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (capData.contains("SuspendAfter") && capData.getBoolean("SuspendAfter")) {
+        if (capData.getBooleanOr("SuspendAfter", false)) {
             tooltip.add(
                     Component.translatable("behaviour.soft_hammer.disabled_cycle").withStyle(ChatFormatting.YELLOW));
-        } else if (capData.contains("WorkingEnabled") && !capData.getBoolean("WorkingEnabled")) {
+        } else if (!capData.getBooleanOr("WorkingEnabled", true)) {
             tooltip.add(Component.translatable("behaviour.soft_hammer.disabled").withStyle(ChatFormatting.YELLOW));
         }
     }

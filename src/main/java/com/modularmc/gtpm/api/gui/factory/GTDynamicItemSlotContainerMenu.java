@@ -20,31 +20,29 @@ import com.modularmc.gtpm.common.network.packets.SPacketDynamicItemSlotSelection
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 container that owns the ordered dynamic-slot handshake and rejects unacknowledged Vanilla interactions.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMenu {
 
     private final DynamicItemSlotMachineUIHolder holder;
@@ -66,7 +64,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
         this.menuSessionId = holder.getMenuSessionId();
         this.sessionElement = findSessionElement();
         int baseSlotCount = slots.size();
-        if (inventory.player.level().isClientSide) {
+        if (inventory.player.level().isClientSide()) {
             clientOpening = new DynamicItemSlotClientOpening(containerId, menuSessionId, baseSlotCount);
             serverOpening = null;
         } else {
@@ -206,7 +204,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
             DynamicItemSlotManifest activeManifest = opening.activeManifest().orElseThrow();
             applyInteractionState(opening::isBindingInteractive);
             sessionElement.applySelection(opening.selectedBindingId(), activeManifest);
-            PacketDistributor.sendToServer(new CPacketDynamicItemSlotActivatedToServer(token));
+            ClientPacketDistributor.sendToServer(new CPacketDynamicItemSlotActivatedToServer(token));
         } catch (RuntimeException exception) {
             closeAfterFailure(player, "applying dynamic item slot ACTIVATE", exception);
         }
@@ -241,7 +239,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
         Player player = inventory.player;
         DynamicItemSlotClientOpening opening = requireClientOpening(player);
         Optional<CPacketDynamicItemSlotSelectionToServer> request = prepareTargetSelectionRequest(opening, targetId);
-        request.ifPresent(PacketDistributor::sendToServer);
+        request.ifPresent(ClientPacketDistributor::sendToServer);
         return request.isPresent();
     }
 
@@ -274,7 +272,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
         Player player = inventory.player;
         DynamicItemSlotClientOpening opening = requireClientOpening(player);
         Optional<CPacketDynamicItemSlotSelectionToServer> request = prepareOverviewRequest(opening);
-        request.ifPresent(PacketDistributor::sendToServer);
+        request.ifPresent(ClientPacketDistributor::sendToServer);
         return request.isPresent();
     }
 
@@ -361,10 +359,10 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
      * Rejects invalid future slot ids and every click type targeting a disabled dynamic slot.
      */
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (!isValidClickSlotId(slotId, button, clickType)) {
             GTPM.LOGGER.warn("Dynamic item-slot menu {} rejected slot id {} for {} from {}",
-                    containerId, slotId, clickType, player.getGameProfile().getName());
+                    containerId, slotId, clickType, player.getGameProfile().name());
             resetQuickCraft();
             return;
         }
@@ -382,7 +380,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
     public ItemStack quickMoveStack(Player player, int slotId) {
         if (slotId < 0 || slotId >= slots.size()) {
             GTPM.LOGGER.warn("Dynamic item-slot menu {} rejected quick-move source slot {} from {}",
-                    containerId, slotId, player.getGameProfile().getName());
+                    containerId, slotId, player.getGameProfile().name());
             return ItemStack.EMPTY;
         }
         return isDisabledDynamicSlot(slots.get(slotId)) ? ItemStack.EMPTY : super.quickMoveStack(player, slotId);
@@ -445,7 +443,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
         if (!continueClientTransition(player, "PREPARED", preparation)) {
             return;
         }
-        PacketDistributor.sendToServer(new CPacketDynamicItemSlotPreparedToServer(token));
+        ClientPacketDistributor.sendToServer(new CPacketDynamicItemSlotPreparedToServer(token));
     }
 
     private GTDynamicItemSlotSessionElement findSessionElement() {
@@ -472,7 +470,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
     }
 
     private DynamicItemSlotClientOpening requireClientOpening(Player player) {
-        if (!player.level().isClientSide || inventory.player != player || player.containerMenu != this ||
+        if (!player.level().isClientSide() || inventory.player != player || player.containerMenu != this ||
                 clientOpening == null) {
             throw new IllegalStateException("dynamic item slot client message does not belong to this menu");
         }
@@ -524,7 +522,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
     private void closeAfterProtocolConflict(Player player, String message,
                                             DynamicItemSlotTransition transition) {
         GTPM.LOGGER.warn("Dynamic item-slot menu {} closed after {} returned {} for {}",
-                containerId, message, transition, player.getGameProfile().getName());
+                containerId, message, transition, player.getGameProfile().name());
         terminateOpenings();
         applyInteractionState(bindingId -> false);
         if (player.containerMenu == this) {
@@ -534,7 +532,7 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
 
     private void closeAfterFailure(Player player, String operation, RuntimeException exception) {
         GTPM.LOGGER.error("Dynamic item-slot menu {} failed while {} for {}",
-                containerId, operation, player.getGameProfile().getName(), exception);
+                containerId, operation, player.getGameProfile().name(), exception);
         terminateOpenings();
         applyInteractionState(bindingId -> false);
         if (player.containerMenu == this) {
@@ -561,13 +559,13 @@ public final class GTDynamicItemSlotContainerMenu extends GTMachineUIContainerMe
                 !dynamicSlot.isInteractionEnabled();
     }
 
-    private boolean isValidClickSlotId(int slotId, int button, ClickType clickType) {
-        if (clickType == ClickType.QUICK_CRAFT) {
+    private boolean isValidClickSlotId(int slotId, int button, ContainerInput clickType) {
+        if (clickType == ContainerInput.QUICK_CRAFT) {
             int header = getQuickcraftHeader(button);
             return header == 1 ? slotId >= 0 && slotId < slots.size() :
                     (header == 0 || header == 2) && slotId == -999;
         }
         return slotId >= 0 && slotId < slots.size() ||
-                slotId == -999 && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE);
+                slotId == -999 && (clickType == ContainerInput.PICKUP || clickType == ContainerInput.QUICK_MOVE);
     }
 }

@@ -4,7 +4,7 @@ title: Ambiguous Methods（歧义方法）
 
 ## Ambiguous Methods（歧义方法）
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
 
 有时在 KJS 中调用函数时会遇到 ambiguous methods。
 当存在多个 overloads（例如同名但类型不同的方法）且 KubeJS 无法根据你的参数判断应该调用哪个函数时，就会发生这种情况。

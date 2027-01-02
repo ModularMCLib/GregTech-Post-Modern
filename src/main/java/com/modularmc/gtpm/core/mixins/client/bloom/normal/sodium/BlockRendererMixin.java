@@ -1,17 +1,17 @@
 package com.modularmc.gtpm.core.mixins.client.bloom.normal.sodium;
 
 import com.modularmc.gtpm.client.util.TextureMetadataHelper;
+import com.modularmc.gtpm.core.mixins.client.normal.sodium.AbstractBlockRenderContextAccessor;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
-import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.ChunkBuildBuffers;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.buffers.ChunkModelBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.BlockRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
-import net.caffeinemc.mods.sodium.client.render.frapi.mesh.MutableQuadViewImpl;
-import net.minecraft.client.renderer.LightTexture;
+import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -41,12 +41,11 @@ public class BlockRendererMixin {
 
     @ModifyExpressionValue(method = "processQuad",
                            at = @At(value = "INVOKE",
-                                    target = "Lnet/fabricmc/fabric/api/renderer/v1/material/RenderMaterial;emissive()Z"))
+                                    target = "Lnet/caffeinemc/mods/sodium/client/render/model/MutableQuadViewImpl;emissive()Z"))
     private boolean gtpm$rememberModelLight(boolean emissive, @Local(argsOnly = true) MutableQuadViewImpl quad) {
         // 在 shadeQuad 合并环境光和 bufferQuad 重排顶点前，通过 Sodium 的面接口读取模型光照。
-        var model = (ModelQuadView) (Object) quad;
         for (int i = 0; i < 4; i++) {
-            gtpm$emission[i].light = emissive ? LightTexture.FULL_BRIGHT : model.sodium$getLight(i);
+            gtpm$emission[i].light = emissive ? LightCoordsUtil.FULL_BRIGHT : quad.getLight(i);
         }
         return emissive;
     }
@@ -72,7 +71,7 @@ public class BlockRendererMixin {
         for (int i = 0; i < 4; i++) {
             var copy = gtpm$emission[i];
             ChunkVertexEncoder.Vertex.copyVertexTo(vertices[i], copy);
-            copy.light = LightTexture.FULL_BRIGHT;
+            copy.light = LightCoordsUtil.FULL_BRIGHT;
             copy.ao = 1;
         }
         vertexBuffer.push(gtpm$emission, bits);

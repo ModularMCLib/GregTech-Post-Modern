@@ -11,6 +11,7 @@ import com.modularmc.gtpm.api.gui.element.GTPhantomFluidSlotElement;
 import com.modularmc.gtpm.api.gui.element.GTToggleButtonElement;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.fancyconfigurator.CircuitFancyConfigurator;
@@ -41,37 +42,28 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidActionResult;
+import net.minecraft.world.level.redstone.Orientation;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @TransPrefix(valuePrefix = "gtpm.gui")
 @VariantEnUS(id = "fluid_amount", value = "Fluid Amount:")
 @VariantZhCN(id = "fluid_amount", value = "流体总量：")
@@ -97,7 +89,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     @SaveField
     protected final NotifiableItemStackHandler circuitInventory;
 
-    public FluidHatchPartMachine(BlockEntityCreationInfo info, IO io, int initialCapacity, int slots) {
+    public FluidHatchPartMachine(BlockEntityCreationInfo info, IO io, long initialCapacity, int slots) {
         super(info, io);
         this.slots = slots;
         this.tank = attachTrait(createTank(initialCapacity, slots));
@@ -117,12 +109,12 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     // ***** Initialization ******//
     //////////////////////////////////////
 
-    protected NotifiableFluidTank createTank(int initialCapacity, int slots) {
+    protected NotifiableFluidTank createTank(long initialCapacity, int slots) {
         return new NotifiableFluidTank(slots, getTankCapacity(initialCapacity, getTier()), io);
     }
 
-    public static int getTankCapacity(int initialCapacity, int tier) {
-        return initialCapacity * (1 << Math.min(9, tier));
+    public static long getTankCapacity(long initialCapacity, int tier) {
+        return initialCapacity * (1L << Math.min(9, tier));
     }
 
     @Override
@@ -153,7 +145,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
             if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit) {
                 circuitInventory.dropInventoryInWorld();
             } else {
-                circuitInventory.setStackInSlot(0, ItemStack.EMPTY);
+                circuitInventory.storage.set(0, ItemStack.EMPTY);
             }
             setCircuitSlotEnabled(false);
         }
@@ -186,8 +178,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     //////////////////////////////////////
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         updateTankSubscription();
     }
 
@@ -237,7 +229,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
         if (io == IO.BOTH) return InteractionResult.PASS;
         if (context.getPlayer().isShiftKeyDown()) {
             if (swapIO()) {
-                return InteractionResult.sidedSuccess(getLevel().isClientSide);
+                return getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
             }
         }
         return InteractionResult.PASS;
@@ -266,8 +258,8 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
             newMachine.setFrontFacing(this.getFrontFacing());
             newMachine.setUpwardsFacing(this.getUpwardsFacing());
             newMachine.setPaintingColor(this.getPaintingColor());
-            for (int i = 0; i < this.tank.getTanks(); i++) {
-                newMachine.tank.setFluidInTank(i, this.tank.getFluidInTank(i));
+            for (int i = 0; i < this.tank.size(); i++) {
+                newMachine.tank.getStorages()[i].set(FluidUtil.getStack(this.tank, i));
             }
         }
         return true;
@@ -317,12 +309,10 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
         if (carried.isEmpty()) {
             return Optional.of(FluidStack.EMPTY);
         }
-        if (FluidUtil.getFluidHandler(carried).isEmpty()) {
+        if (!FluidContainerSlotInteraction.hasFluidContainer(carried)) {
             return Optional.empty();
         }
-        return Optional.of(FluidUtil.getFluidContained(carried)
-                .map(fluid -> fluid.copyWithAmount(1))
-                .orElse(FluidStack.EMPTY));
+        return Optional.of(FluidUtil.getFirstStackContained(carried).copyWithAmount(1));
     }
 
     private UIElement createSingleSlotGUI(Player player) {
@@ -389,21 +379,21 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     }
 
     private String getFluidAmountText() {
-        FluidStack fluid = tank.getFluidInTank(0);
+        FluidStack fluid = FluidUtil.getStack(tank, 0);
         if (!fluid.isEmpty()) {
             return getFormattedFluidAmount(fluid);
         }
-        return tank.getLockedFluid().getFluid().isEmpty() ? "" : "0";
+        return tank.getLockedFluid().isEmpty() ? "" : "0";
     }
 
     private Component getFluidName() {
-        FluidStack fluid = tank.getFluidInTank(0);
-        return (fluid.isEmpty() ? tank.getLockedFluid().getFluid() : fluid).getHoverName();
+        FluidStack fluid = FluidUtil.getStack(tank, 0);
+        return (fluid.isEmpty() ? FluidUtil.getStack(tank.getLockedFluid(), 0) : fluid).getHoverName();
     }
 
     private GTPhantomFluidSlotElement createLockedFluidSlot(Player player) {
         GTPhantomFluidSlotElement slot = new GTPhantomFluidSlotElement(
-                () -> tank.getLockedFluid().getFluid(),
+                () -> FluidUtil.getStack(tank.getLockedFluid(), 0),
                 fluid -> {
                     if (isRemote()) {
                         rpcToServer("setFluidHatchLockedFluid", fluid);
@@ -465,7 +455,7 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
                 .setBackgroundTexture(GuiTextures.FLUID_SLOT);
         fluidSlot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && isRemote() &&
-                    FluidUtil.getFluidHandler(player.containerMenu.getCarried()).isPresent()) {
+                    FluidContainerSlotInteraction.hasFluidContainer(player.containerMenu.getCarried())) {
 
                 rpcToServer("clickFluidHatchSlot", tankIndex, event.isShiftDown());
                 event.stopImmediatePropagation();
@@ -484,15 +474,15 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     @ApiStatus.Internal
     public void clickFluidHatchSlot(RPCSender sender, int tankIndex, boolean shiftDown) {
         var player = sender.asPlayer();
-
-        new FluidClickTarget(tank.getStorages()[tankIndex], true, io.support(IO.IN))
+        if (player == null || tankIndex < 0 || tankIndex >= tank.getStorages().length) return;
+        new FluidContainerSlotInteraction(tank.getStorages()[tankIndex], true, io.support(IO.IN))
                 .click(player, shiftDown);
     }
 
     @RPCMethod
     @ApiStatus.Internal
     public void setFluidHatchLockedFluid(FluidStack fluid) {
-        if (!tank.getFluidInTank(0).isEmpty()) {
+        if (!FluidUtil.getStack(tank, 0).isEmpty()) {
             return;
         }
         if (fluid.isEmpty()) {
@@ -506,112 +496,6 @@ public class FluidHatchPartMachine extends TieredIOPartMachine
     @ApiStatus.Internal
     public void setFluidHatchLocked(boolean locked) {
         tank.setLocked(locked);
-    }
-
-    private record FluidClickTarget(IFluidHandler fluidTank, boolean allowClickFilled,
-                                    boolean allowClickDrained) {
-
-        private void click(ServerPlayer player, boolean shiftDown) {
-            ItemStack currentStack = player.containerMenu.getCarried();
-            if (FluidUtil.getFluidHandler(currentStack).isEmpty()) {
-                return;
-            }
-            int maxAttempts = shiftDown ? currentStack.getCount() : 1;
-            FluidStack initialFluid = fluidTank.getFluidInTank(0).copy();
-            if (allowClickFilled && initialFluid.getAmount() > 0 &&
-                    fillContainer(player, currentStack, maxAttempts, initialFluid)) {
-                return;
-            }
-            if (allowClickDrained) {
-                emptyContainer(player, currentStack, maxAttempts);
-            }
-        }
-
-        private boolean fillContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts,
-                                      FluidStack initialFluid) {
-            boolean performedFill = false;
-            ItemStack filledResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                FluidActionResult result = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, true).getResult();
-                performedFill = true;
-                currentStack.shrink(1);
-                filledResult = mergeOrStoreFluidContainerResult(player, filledResult, remainingStack);
-            }
-            if (!performedFill) {
-                return false;
-            }
-            SoundEvent sound = initialFluid.getFluid().getFluidType().getSound(initialFluid,
-                    SoundActions.BUCKET_FILL);
-            if (sound == null) {
-                sound = SoundEvents.BUCKET_FILL;
-            }
-            player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            finishContainerClick(player, currentStack, filledResult);
-            return true;
-        }
-
-        private void emptyContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts) {
-            boolean performedEmptying = false;
-            ItemStack drainedResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                int remainingCapacity = fluidTank.getTankCapacity(0) - fluidTank.getFluidInTank(0).getAmount();
-                FluidActionResult result = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, true).getResult();
-                performedEmptying = true;
-                currentStack.shrink(1);
-                drainedResult = mergeOrStoreFluidContainerResult(player, drainedResult, remainingStack);
-            }
-            FluidStack filledFluid = fluidTank.getFluidInTank(0);
-            if (performedEmptying) {
-                SoundEvent sound = filledFluid.getFluid().getFluidType().getSound(filledFluid,
-                        SoundActions.BUCKET_EMPTY);
-                if (sound == null) {
-                    sound = SoundEvents.BUCKET_EMPTY;
-                }
-                player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                finishContainerClick(player, currentStack, drainedResult);
-            }
-        }
-
-        private static void finishContainerClick(ServerPlayer player, ItemStack currentStack,
-                                                 ItemStack resultStack) {
-            if (currentStack.isEmpty()) {
-                player.containerMenu.setCarried(resultStack);
-            } else {
-                player.containerMenu.setCarried(currentStack);
-                player.getInventory().placeItemBackInInventory(resultStack);
-            }
-            player.containerMenu.broadcastChanges();
-        }
-    }
-
-    private static ItemStack mergeOrStoreFluidContainerResult(ServerPlayer player, ItemStack storedResult,
-                                                              ItemStack remainingStack) {
-        if (storedResult.isEmpty()) {
-            return remainingStack.copy();
-        }
-        if (ItemStack.isSameItemSameComponents(storedResult, remainingStack)) {
-            int availableSpace = storedResult.getMaxStackSize() - storedResult.getCount();
-            if (remainingStack.getCount() <= availableSpace) {
-                storedResult.grow(remainingStack.getCount());
-            } else {
-                player.getInventory().placeItemBackInInventory(remainingStack);
-            }
-            return storedResult;
-        }
-        player.getInventory().placeItemBackInInventory(storedResult);
-        return remainingStack.copy();
     }
 
     /**

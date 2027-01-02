@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.gui.factory;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ public final class MachineUIHolderContext implements MachineUIHolder {
     }
 
     @Override
-    public ResourceLocation getMachineDefinitionId() {
+    public Identifier getMachineDefinitionId() {
         return machine.getDefinition().getId();
     }
 }

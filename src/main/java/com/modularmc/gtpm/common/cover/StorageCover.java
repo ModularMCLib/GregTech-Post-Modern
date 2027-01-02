@@ -26,6 +26,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -47,7 +49,7 @@ public class StorageCover extends CoverBehavior implements CoverUIProvider {
         inventory = new CustomItemStackHandler(SIZE) {
 
             @Override
-            public int getSlotLimit(int slot) {
+            protected long getCapacity(int slot, ItemResource resource) {
                 return 1;
             }
         };
@@ -60,7 +62,7 @@ public class StorageCover extends CoverBehavior implements CoverUIProvider {
     public List<ItemStack> getAdditionalDrops() {
         var list = super.getAdditionalDrops();
         for (int slot = 0; slot < SIZE; slot++) {
-            list.add(inventory.getStackInSlot(slot));
+            list.add(ItemUtil.getStack(inventory, slot));
         }
         return list;
     }

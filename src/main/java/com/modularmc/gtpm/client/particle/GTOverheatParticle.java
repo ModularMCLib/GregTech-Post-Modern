@@ -168,7 +168,7 @@ public final class GTOverheatParticle {
     }
 
     public boolean emitSmoke() {
-        if (blockEntity.getTemperature() <= 400 || blockEntity.getLevel().random.nextFloat() >= 0.04f) return false;
+        if (blockEntity.getTemperature() <= 400 || blockEntity.getLevel().getRandom().nextFloat() >= 0.04f) return false;
         spawnSmoke();
         return true;
     }
@@ -179,7 +179,7 @@ public final class GTOverheatParticle {
         float yPos = pos.getY() + 0.9F;
         float zPos = pos.getZ() + 0.5F;
 
-        float ySpd = 0.3F + 0.1F * blockEntity.getLevel().random.nextFloat();
+        float ySpd = 0.3F + 0.1F * blockEntity.getLevel().getRandom().nextFloat();
         blockEntity.getLevel().addParticle(ParticleTypes.LARGE_SMOKE, xPos, yPos, zPos, 0, ySpd, 0);
     }
 

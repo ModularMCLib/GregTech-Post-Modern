@@ -1,29 +1,22 @@
 package com.modularmc.gtpm.common.pipelike.fluidpipe;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.data.chemical.material.properties.FluidPipeProperties;
 import com.modularmc.gtpm.api.pipenet.LevelPipeNet;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelFluidPipeNet extends LevelPipeNet<FluidPipeProperties, FluidPipeNet> {
 
+    private static final SavedDataType<LevelFluidPipeNet> TYPE = levelType(GTPM.id("fluid_pipe_net"), LevelFluidPipeNet::new);
+
     public static LevelFluidPipeNet getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(
-                        new SavedData.Factory<>(() -> new LevelFluidPipeNet(serverLevel),
-                                (tag, provider) -> new LevelFluidPipeNet(serverLevel, tag, provider)),
-                        "gtceu_fluid_pipe_net");
+        return serverLevel.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public LevelFluidPipeNet(ServerLevel serverLevel) {
         super(serverLevel);
-    }
-
-    public LevelFluidPipeNet(ServerLevel serverLevel, CompoundTag tag, HolderLookup.Provider provider) {
-        super(serverLevel, tag, provider);
     }
 
     @Override

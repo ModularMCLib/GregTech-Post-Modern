@@ -8,22 +8,19 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * LDLib2 phantom fluid slot element backed by external state.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-phantom-fluid-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTPhantomFluidSlotElement extends GTFluidSlotElement {
 
@@ -99,8 +96,8 @@ public class GTPhantomFluidSlotElement extends GTFluidSlotElement {
             if (carried.isEmpty()) {
                 setFluid(FluidStack.EMPTY);
             } else {
-                FluidUtil.getFluidContained(carried)
-                        .ifPresent(fluid -> setFluid(fluid.copyWithAmount(FluidType.BUCKET_VOLUME)));
+                var fluid = FluidUtil.getFirstStackContained(carried);
+                if (!fluid.isEmpty()) setFluid(fluid.copyWithAmount(FluidType.BUCKET_VOLUME));
             }
             event.stopPropagation();
             event.hasHandler = true;

@@ -18,11 +18,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.ItemAbilities;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -78,7 +75,6 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
     public void setWorkingEnabled(boolean isWorkingAllowed) {}
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
         if (isActive()) {
@@ -127,7 +123,7 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
             return InteractionResult.PASS;
         }
 
-        if (getLevel().isClientSide && !isActive()) {
+        if (getLevel().isClientSide() && !isActive()) {
             return InteractionResult.SUCCESS;
         } else if (!isActive()) {
             boolean shouldActivate = false;
@@ -139,7 +135,7 @@ public class CharcoalPileIgniterMachine extends WorkableMultiblockMachine implem
                     }
                 }
             } else if (stack.isDamageableItem()) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+                stack.hurtAndBreak(1, player, hand.asEquipmentSlot());
                 shouldActivate = true;
             } else {
                 stack.shrink(1);

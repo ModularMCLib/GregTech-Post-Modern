@@ -7,11 +7,13 @@ import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.common.data.GTChanceLogics;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -31,7 +33,7 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     @Getter
     @Setter
     @Nullable
-    public ResourceLocation id;
+    public Identifier id;
     public final GTRecipeType recipeType;
     public final GTRecipeCategory recipeCategory;
     public final Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs;
@@ -49,7 +51,7 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     public final int duration;
     public final int groupColor;
 
-    public GTRecipeDefinition(ResourceLocation id,
+    public GTRecipeDefinition(Identifier id,
                               GTRecipeType recipeType,
                               Reference2ObjectMap<RecipeCapability<?>, List<Content>> inputs,
                               Reference2ObjectMap<RecipeCapability<?>, List<Content>> outputs,
@@ -116,7 +118,7 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
                 conditions, data, tier, duration, recipeCategory, groupColor);
     }
 
-    public GTRecipeDefinition withId(ResourceLocation id) {
+    public GTRecipeDefinition withId(Identifier id) {
         return new GTRecipeDefinition(id, recipeType, inputs, outputs, tickInputs, tickOutputs,
                 inputChanceLogics, outputChanceLogics, tickInputChanceLogics, tickOutputChanceLogics,
                 conditions, data, tier, duration, recipeCategory, groupColor);
@@ -173,22 +175,38 @@ public class GTRecipeDefinition implements Recipe<RecipeInput> {
     }
 
     @Override
-    public @NotNull ItemStack assemble(@NotNull RecipeInput input, HolderLookup.@NotNull Provider registries) {
+    public @NotNull ItemStack assemble(@NotNull RecipeInput input) {
         return ItemStack.EMPTY;
     }
 
+    // Machine recipes are matched by the GT recipe database, never placed by the vanilla recipe book.
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
+    public boolean isSpecial() {
+        return true;
+    }
+
+    @Override
+    public boolean showNotification() {
         return false;
     }
 
     @Override
-    public @NotNull ItemStack getResultItem(HolderLookup.@NotNull Provider registries) {
-        return ItemStack.EMPTY;
+    public String group() {
+        return recipeType.group;
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
+    }
+
+    @Override
+    public @NotNull RecipeSerializer<GTRecipeDefinition> getSerializer() {
         return recipeType.getSerializer();
     }
 

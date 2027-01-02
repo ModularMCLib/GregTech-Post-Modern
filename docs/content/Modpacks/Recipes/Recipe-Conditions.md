@@ -35,8 +35,8 @@ title: 配方条件
 | `gtpm:eu_to_start` | `eu_to_start` 指定启动要求的 EU。 |
 | `gtpm:research` | `research` 保存研究条目。 |
 | `gtpm:environmental_hazard` | `condition` 指定医学状态。 |
-| `gtpm:ftb_quest`、`gtpm:heracles_quest` | 在对应任务模组加载时注册，`questId` 为任务标识。 |
+| `gtpm:ftb_quest` | 在 FTB Quests 加载时注册，`questId` 为任务标识。 |
 
 配方启动检查在消耗一次性输入前执行。白天、降雨、雷暴、排气与洁净室等返回 `perTick() == true` 的条件还会在运行中检查。运行条件失败会使配方进入等待，并在机器界面显示原因。 [配方执行](../../Development/Recipe-Logic/Recipe-Execution.md)
 
-附属模组可在 `GTRegistries.RECIPE_CONDITIONS` 中注册自己的 `RecipeConditionType`，并提供该条件的 `MapCodec`。 [内置条件登记](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/common/data/GTRecipeConditions.java)
+附属模组可在 `GTRegistries.RECIPE_CONDITIONS` 中注册自己的 `RecipeConditionType`，并提供该条件的 `MapCodec`。 [自定义配方条件](../Examples/Custom-Recipe-Condition.md) · [内置条件登记](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/common/data/GTRecipeConditions.java)

@@ -30,8 +30,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -64,9 +66,9 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     public static final MachineTraitType<AutoOutputTrait> TYPE = new MachineTraitType<>(AutoOutputTrait.class);
 
     @Getter
-    protected final List<IItemHandler> itemHandlers;
+    protected final List<ResourceHandler<ItemResource>> itemHandlers;
     @Getter
-    protected final List<IFluidHandler> fluidHandlers;
+    protected final List<ResourceHandler<FluidResource>> fluidHandlers;
 
     @SaveField
     @SyncBoth
@@ -101,24 +103,24 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     private boolean listening;
     private final boolean useDefaultToolHandlers;
 
-    public AutoOutputTrait(List<IItemHandler> itemHandlers, List<IFluidHandler> fluidHandlers,
+    public AutoOutputTrait(List<ResourceHandler<ItemResource>> itemHandlers, List<ResourceHandler<FluidResource>> fluidHandlers,
                            boolean useDefaultToolHandlers) {
         super();
 
         this.itemHandlers = itemHandlers.stream().filter(h -> {
-            if (h.getSlots() == 0) return false;
+            if (h.size() == 0) return false;
             if (h instanceof ICapabilityTrait cap) return cap.canCapOutput();
             return true;
         }).toList();
         this.fluidHandlers = fluidHandlers.stream().filter(h -> {
-            if (h.getTanks() == 0) return false;
+            if (h.size() == 0) return false;
             if (h instanceof ICapabilityTrait cap) return cap.canCapOutput();
             return true;
         }).toList();
         this.useDefaultToolHandlers = useDefaultToolHandlers;
     }
 
-    public AutoOutputTrait(List<IItemHandler> itemHandlers, List<IFluidHandler> fluidHandlers) {
+    public AutoOutputTrait(List<ResourceHandler<ItemResource>> itemHandlers, List<ResourceHandler<FluidResource>> fluidHandlers) {
         this(itemHandlers, fluidHandlers, true);
     }
 
@@ -127,11 +129,13 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
         return TYPE;
     }
 
-    public static AutoOutputTrait ofItems(IItemHandler... itemHandlers) {
+    @SafeVarargs
+    public static AutoOutputTrait ofItems(ResourceHandler<ItemResource>... itemHandlers) {
         return new AutoOutputTrait(Arrays.asList(itemHandlers), List.of());
     }
 
-    public static AutoOutputTrait ofFluids(IFluidHandler... fluidHandlers) {
+    @SafeVarargs
+    public static AutoOutputTrait ofFluids(ResourceHandler<FluidResource>... fluidHandlers) {
         return new AutoOutputTrait(List.of(), Arrays.asList(fluidHandlers));
     }
 
@@ -175,7 +179,7 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
     }
 
     @Override
-    public void onMachineNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    public void onMachineNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
         updateItemOutputSubscription();
         updateFluidOutputSubscription();
     }
@@ -405,7 +409,7 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
                 hasChanged = true;
             }
         }
-        return hasChanged ? InteractionResult.sidedSuccess(isRemote()) : InteractionResult.PASS;
+        return hasChanged ? isRemote() ? InteractionResult.SUCCESS : InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
     private InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
@@ -416,19 +420,19 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
         if (player.isShiftKeyDown()) {
             if (getItemOutputDirection() == gridSide) {
                 setAllowItemInputFromOutputSide(!allowsItemInputFromOutputSide());
-                player.displayClientMessage(Component
+                player.sendOverlayMessage(Component
                         .translatable("gtpm.machine.basic.input_from_output_side." +
                                 (allowsItemInputFromOutputSide() ? "allow" : "disallow"))
-                        .append(Component.translatable("gtpm.creative.chest.item")), true);
+                        .append(Component.translatable("gtpm.creative.chest.item")));
                 hasChanged = true;
             }
 
             if (getFluidOutputDirection() == gridSide) {
                 setAllowFluidInputFromOutputSide(!allowsFluidInputFromOutputSide());
-                player.displayClientMessage(Component
+                player.sendOverlayMessage(Component
                         .translatable("gtpm.machine.basic.input_from_output_side." +
                                 (allowsFluidInputFromOutputSide() ? "allow" : "disallow"))
-                        .append(Component.translatable("gtpm.creative.tank.fluid")), true);
+                        .append(Component.translatable("gtpm.creative.tank.fluid")));
                 hasChanged = true;
             }
 
@@ -442,6 +446,6 @@ public class AutoOutputTrait extends MachineTrait implements DirectionalAutoOutp
                 hasChanged = true;
             }
         }
-        return hasChanged ? InteractionResult.sidedSuccess(player.level().isClientSide) : InteractionResult.PASS;
+        return hasChanged ? player.level().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME : InteractionResult.PASS;
     }
 }

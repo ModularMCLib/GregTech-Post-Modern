@@ -7,7 +7,7 @@ title: "温室"
 
 
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../../index.md#upstream-kubejs)。
 
 ## 配方类型
 

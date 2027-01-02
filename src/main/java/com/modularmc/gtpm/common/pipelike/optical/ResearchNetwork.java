@@ -10,7 +10,7 @@ import com.modularmc.gtpm.common.machine.multiblock.electric.research.DataBankMa
 import com.modularmc.gtpm.common.machine.multiblock.part.OpticalDataHatchMachine;
 
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -28,7 +28,7 @@ public final class ResearchNetwork {
 
     private final Reference2ObjectOpenHashMap<MetaMachine, Sources> routes = new Reference2ObjectOpenHashMap<>();
 
-    public static boolean available(MetaMachine target, GTRecipeType type, ResourceLocation id) {
+    public static boolean available(MetaMachine target, GTRecipeType type, Identifier id) {
         if (!(target.getLevel() instanceof ServerLevel level)) return false;
         var network = LevelOpticalPipeNet.getOrCreate(level).research();
         var sources = network.routes.get(target);
@@ -117,7 +117,7 @@ public final class ResearchNetwork {
             if (bank != null && banks.add(bank)) queue.add(new Path(bank, cable, downstream));
         }
 
-        private boolean contains(GTRecipeType type, ResourceLocation id) {
+        private boolean contains(GTRecipeType type, Identifier id) {
             for (int i = 0; i < hatches.size(); i++) {
                 var source = hatches.get(i);
                 if (!source.hatch.isRecipeAvailable(type, id)) continue;

@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.api.item.component;
 
 import com.modularmc.gtpm.api.data.chemical.material.properties.FluidPipeProperties;
-import com.modularmc.gtpm.api.misc.forge.SimpleThermalFluidHandlerItemStack;
 import com.modularmc.gtpm.api.misc.forge.ThermalFluidHandlerItemStack;
 import com.modularmc.gtpm.api.tooltip.TipLine;
 import com.modularmc.gtpm.api.tooltip.TipMeter;
@@ -19,15 +18,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
+@NullMarked
 public class ThermalFluidStats implements IItemComponent, IComponentCapability, IAddInformation {
 
-    public final int capacity;
+    public final long capacity;
     public final int maxFluidTemperature;
     public final boolean gasProof;
     public final boolean acidProof;
@@ -35,7 +36,7 @@ public class ThermalFluidStats implements IItemComponent, IComponentCapability, 
     public final boolean plasmaProof;
     public final boolean allowPartialFill;
 
-    protected ThermalFluidStats(int capacity, int maxFluidTemperature, boolean gasProof, boolean acidProof,
+    protected ThermalFluidStats(long capacity, int maxFluidTemperature, boolean gasProof, boolean acidProof,
                                 boolean cryoProof, boolean plasmaProof, boolean allowPartialFill) {
         this.capacity = capacity;
         this.maxFluidTemperature = maxFluidTemperature;
@@ -46,13 +47,13 @@ public class ThermalFluidStats implements IItemComponent, IComponentCapability, 
         this.allowPartialFill = allowPartialFill;
     }
 
-    public static ThermalFluidStats create(int capacity, int maxFluidTemperature, boolean gasProof, boolean acidProof,
+    public static ThermalFluidStats create(long capacity, int maxFluidTemperature, boolean gasProof, boolean acidProof,
                                            boolean cryoProof, boolean plasmaProof, boolean allowPartialFill) {
         return new ThermalFluidStats(capacity, maxFluidTemperature, gasProof, acidProof, cryoProof, plasmaProof,
                 allowPartialFill);
     }
 
-    public static ThermalFluidStats create(int capacity, @NotNull FluidPipeProperties properties,
+    public static ThermalFluidStats create(long capacity, FluidPipeProperties properties,
                                            boolean allowPartialFill) {
         return new ThermalFluidStats(capacity, properties.getMaxFluidTemperature(), properties.isGasProof(),
                 properties.isAcidProof(), properties.isCryoProof(), properties.isPlasmaProof(), allowPartialFill);
@@ -60,29 +61,27 @@ public class ThermalFluidStats implements IItemComponent, IComponentCapability, 
 
     @Override
     public void attachCapabilities(RegisterCapabilitiesEvent event, Item item) {
-        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, unused) -> {
-            if (allowPartialFill) {
-                return new ThermalFluidHandlerItemStack(stack, capacity, maxFluidTemperature, gasProof, acidProof,
-                        cryoProof, plasmaProof);
-            }
-            return new SimpleThermalFluidHandlerItemStack(stack, capacity, maxFluidTemperature, gasProof, acidProof,
-                    cryoProof, plasmaProof);
-        }, item);
+        event.registerItem(Capabilities.Fluid.ITEM, (stack, access) ->
+                new ThermalFluidHandlerItemStack(access, capacity, maxFluidTemperature, gasProof, acidProof,
+                        cryoProof, plasmaProof, allowPartialFill), item);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents,
                                 TooltipFlag isAdvanced) {
-        FluidUtil.getFluidContained(stack).ifPresentOrElse(tank -> {
+        var handler = ItemAccess.forStack(stack).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (handler != null && !handler.getResource(0).isEmpty()) {
+            var tank = FluidUtil.getStack(handler, 0);
+            long amount = handler.getAmountAsLong(0);
             tooltipComponents.add(new TipLine(
-                    GTTooltips.FLUID_STORED.component(tank.getHoverName(), tank.getAmount()),
-                    TipRole.STAT, TipMeter.of(tank.getAmount(), capacity, TipMeter.FLUID_START, TipMeter.FLUID_END)));
+                    GTTooltips.FLUID_STORED.component(tank.getHoverName(), amount),
+                    TipRole.STAT, TipMeter.of(amount, capacity, TipMeter.FLUID_START, TipMeter.FLUID_END)));
             TooltipsHandler.appendFluidTooltips(tank, tooltipComponents::add, isAdvanced, context);
-        }, () -> {
+        } else {
             tooltipComponents.add(new TipLine(GTTooltips.FLUID_STORAGE_CAPACITY.component(
                     NumberUtils.formatGrouped(capacity)), TipRole.STAT,
                     TipMeter.of(0, capacity, TipMeter.FLUID_START, TipMeter.FLUID_END)));
-        });
+        }
         if (GTUtil.isShiftDown()) {
             tooltipComponents.add(Component.translatable("gtpm.fluid_pipe.max_temperature",
                     FormattingUtil.formatTemperature(maxFluidTemperature)));

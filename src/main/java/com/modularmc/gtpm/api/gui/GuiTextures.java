@@ -13,14 +13,12 @@ import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.gui.texture.SlotGridTexture;
 import com.modularmc.gtpm.api.gui.texture.TextTexture;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.Supplier;
 
@@ -31,7 +29,7 @@ public class GuiTextures {
         return new ResourceTexture(texture);
     }
 
-    public static ResourceTexture resource(ResourceLocation texture) {
+    public static ResourceTexture resource(Identifier texture) {
         return new ResourceTexture(texture);
     }
 
@@ -41,7 +39,7 @@ public class GuiTextures {
     }
 
     /** Creates a style-replaceable texture from a recipe resource location. */
-    public static ResourceTexture recipe(ResourceLocation texture) {
+    public static ResourceTexture recipe(Identifier texture) {
         return ResourceTexture.recipe(texture);
     }
 
@@ -49,7 +47,7 @@ public class GuiTextures {
         return new GuiTextureGroup(textures);
     }
 
-    public static ResourceTexture spirit(ResourceLocation texture) {
+    public static ResourceTexture spirit(Identifier texture) {
         return ResourceTexture.fromSpirit(texture);
     }
 
@@ -171,10 +169,8 @@ public class GuiTextures {
     public static final IGuiTexture HOVER_OVERLAY = new IGuiTexture() {
 
         @Override
-        @OnlyIn(Dist.CLIENT)
-        public void draw(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width, float height,
-                         float partialTicks) {
-            DrawerHelper.drawSolidRect(graphics, x, y, width, height, MachineUIStyles.palette().hoverColor());
+        public void draw(GUIContext context, float x, float y, float width, float height) {
+            DrawerHelperClient.drawSolidRect(context, x, y, width, height, MachineUIStyles.palette().hoverColor());
         }
     };
 

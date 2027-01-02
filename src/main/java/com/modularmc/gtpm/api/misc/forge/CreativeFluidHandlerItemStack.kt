@@ -1,34 +1,33 @@
 package com.modularmc.gtpm.api.misc.forge
 
 import com.modularmc.gtpm.api.capability.IThermalFluidHandlerItemStack
-import com.modularmc.gtpm.common.data.GTDataComponents
 
-import net.minecraft.world.item.ItemStack
 import net.neoforged.neoforge.fluids.FluidStack
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack
+import net.neoforged.neoforge.transfer.InfiniteResourceHandler
+import net.neoforged.neoforge.transfer.TransferPreconditions
+import net.neoforged.neoforge.transfer.fluid.FluidResource
+import net.neoforged.neoforge.transfer.transaction.TransactionContext
 
-class CreativeFluidHandlerItemStack(container: ItemStack, capacity: Int) :
-	FluidHandlerItemStack(GTDataComponents.FLUID_CONTENT, container, capacity),
+import java.util.Objects
+
+class CreativeFluidHandlerItemStack(fluid: FluidResource, private val capacity: Long) :
+	InfiniteResourceHandler<FluidResource>(fluid),
 	IThermalFluidHandlerItemStack {
-	override fun drain(resource: FluidStack, action: FluidAction): FluidStack {
-		val contained = fluid
-		if (!contained.isEmpty && FluidStack.isSameFluidSameComponents(resource, contained)) {
-			return if (capacity == Int.MAX_VALUE) {
-				resource.copy()
-			} else {
-				resource.copyWithAmount(minOf(resource.amount, capacity))
-			}
-		}
-		return FluidStack.EMPTY
+	override fun insert(index: Int, resource: FluidResource, amount: Int, transaction: TransactionContext): Int {
+		Objects.checkIndex(index, size())
+		TransferPreconditions.checkNonEmptyNonNegative(resource, amount)
+		return 0
 	}
 
-	override fun fill(resource: FluidStack, doFill: FluidAction): Int = 0
+	override fun extract(index: Int, resource: FluidResource, amount: Int, transaction: TransactionContext): Int =
+		minOf(capacity, super.extract(index, resource, amount, transaction).toLong()).toInt()
 
-	override fun drain(maxDrain: Int, action: FluidAction): FluidStack {
-		val contained = fluid
-		if (contained.isEmpty || maxDrain <= 0) return FluidStack.EMPTY
-		return contained.copyWithAmount(minOf(maxDrain, capacity))
+	override fun getCapacityAsLong(index: Int, resource: FluidResource): Long =
+		if (resource.isEmpty || isValid(index, resource)) getAmountAsLong(index) else 0
+
+	override fun getAmountAsLong(index: Int): Long {
+		Objects.checkIndex(index, size())
+		return capacity
 	}
 
 	override fun canFillFluidType(fluid: FluidStack): Boolean = false

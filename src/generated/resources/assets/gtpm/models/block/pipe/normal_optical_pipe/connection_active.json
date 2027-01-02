@@ -45,38 +45,58 @@
                 "east": {
                     "neoforge_data": {
                         "ambient_occlusion": false,
-                        "block_light": 15,
-                        "sky_light": 15
+                        "light_emission": 15
                     },
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        11.0,
+                        11.0,
+                        16.0
+                    ]
                 },
                 "north": {
                     "neoforge_data": {
                         "ambient_occlusion": false,
-                        "block_light": 15,
-                        "sky_light": 15
+                        "light_emission": 15
                     },
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        11.0,
+                        11.0,
+                        16.0
+                    ]
                 },
                 "south": {
                     "neoforge_data": {
                         "ambient_occlusion": false,
-                        "block_light": 15,
-                        "sky_light": 15
+                        "light_emission": 15
                     },
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        11.0,
+                        11.0,
+                        16.0
+                    ]
                 },
                 "west": {
                     "neoforge_data": {
                         "ambient_occlusion": false,
-                        "block_light": 15,
-                        "sky_light": 15
+                        "light_emission": 15
                     },
                     "texture": "#side_overlay",
-                    "tintindex": 2
+                    "tintindex": 2,
+                    "uv": [
+                        5.0,
+                        11.0,
+                        11.0,
+                        16.0
+                    ]
                 }
             },
             "from": [
@@ -91,10 +111,9 @@
             ]
         }
     ],
-    "render_type": "minecraft:cutout_mipped",
     "textures": {
         "end": "gtpm:block/pipe/pipe_optical_in",
-        "particle": "#side",
+        "particle": "gtpm:block/pipe/pipe_optical_side",
         "side": "gtpm:block/pipe/pipe_optical_side",
         "side_overlay": "gtpm:block/pipe/pipe_optical_side_overlay_active"
     }

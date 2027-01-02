@@ -5,25 +5,42 @@ import com.modularmc.gtpm.api.capability.IElectricItem;
 import com.modularmc.gtpm.api.item.datacomponents.SimpleEnergyContent;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTRecipeSerializers;
-import com.modularmc.gtpm.core.mixins.ShapedRecipeAccessor;
 
-import com.modularmc.mmclutils.api.data.StreamCodecs;
-
-import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;
 
-@NotNullByDefault
-public class ShapedEnergyTransferRecipe extends ShapedRecipe {
+@NullMarked
+public class ShapedEnergyTransferRecipe extends PatternCraftingRecipe {
+
+    public static final MapCodec<ShapedEnergyTransferRecipe> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            CommonInfo.MAP_CODEC.forGetter(recipe -> recipe.commonInfo),
+            CraftingBookInfo.MAP_CODEC.forGetter(recipe -> recipe.bookInfo),
+            ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
+            Ingredient.CODEC.fieldOf("chargeIngredient").forGetter(recipe -> recipe.chargeIngredient),
+            Codec.BOOL.fieldOf("overrideCharge").forGetter(recipe -> recipe.overrideCharge),
+            Codec.BOOL.fieldOf("transferMaxCharge").forGetter(recipe -> recipe.transferMaxCharge),
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.result))
+            .apply(i, ShapedEnergyTransferRecipe::new));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ShapedEnergyTransferRecipe> STREAM_CODEC = StreamCodec.composite(
+            CommonInfo.STREAM_CODEC, recipe -> recipe.commonInfo,
+            CraftingBookInfo.STREAM_CODEC, recipe -> recipe.bookInfo,
+            ShapedRecipePattern.STREAM_CODEC, recipe -> recipe.pattern,
+            Ingredient.CONTENTS_STREAM_CODEC, recipe -> recipe.chargeIngredient,
+            ByteBufCodecs.BOOL, recipe -> recipe.overrideCharge,
+            ByteBufCodecs.BOOL, recipe -> recipe.transferMaxCharge,
+            ItemStackTemplate.STREAM_CODEC, recipe -> recipe.result,
+            ShapedEnergyTransferRecipe::new);
+    public static final RecipeSerializer<ShapedEnergyTransferRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
     @Getter
     private final Ingredient chargeIngredient;
@@ -32,96 +49,44 @@ public class ShapedEnergyTransferRecipe extends ShapedRecipe {
     @Getter
     private final boolean overrideCharge;
 
-    public ShapedEnergyTransferRecipe(String group, CraftingBookCategory category, ShapedRecipePattern pattern,
+    public ShapedEnergyTransferRecipe(CommonInfo commonInfo, CraftingBookInfo bookInfo, ShapedRecipePattern pattern,
                                       Ingredient chargeIngredient, boolean overrideCharge, boolean transferMaxCharge,
-                                      ItemStack result, boolean showNotification) {
-        super(group, category, pattern, result, showNotification);
+                                      ItemStackTemplate result) {
+        super(commonInfo, bookInfo, pattern, result);
         this.chargeIngredient = chargeIngredient;
         this.transferMaxCharge = transferMaxCharge;
         this.overrideCharge = overrideCharge;
     }
 
     @Override
-    public ItemStack assemble(CraftingInput craftingContainer, HolderLookup.Provider provider) {
-        long maxCharge = 0L;
-        long charge = 0L;
-        ItemStack resultStack = super.assemble(craftingContainer, provider);
-        for (ItemStack chargeStack : chargeIngredient.getItems()) {
-            for (int i = 0; i < craftingContainer.size(); i++) {
-                if (ItemStack.isSameItem(craftingContainer.getItem(i), chargeStack)) {
-                    ItemStack stack = craftingContainer.getItem(i);
-                    IElectricItem electricItem = GTCapabilityHelper.getElectricItem(stack);
-                    if (electricItem != null) {
-                        maxCharge += electricItem.getMaxCharge();
-                        charge += electricItem.getCharge();
-                        resultStack.set(GTDataComponents.ENERGY_CONTENT, new SimpleEnergyContent(maxCharge, charge));
-                        return resultStack;
-                    }
-                }
-            }
+    public ItemStack assemble(CraftingInput input) {
+        var output = result.create();
+        for (int slot = 0; slot < input.size(); slot++) {
+            var stack = input.getItem(slot);
+            if (chargeIngredient.test(stack) && transferCharge(stack, output)) break;
         }
-        return resultStack;
+        return output;
     }
 
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider provider) {
-        long maxCharge = 0L;
-        long charge = 0L;
-        ItemStack resultStack = super.getResultItem(provider);
-        for (ItemStack chargeStack : chargeIngredient.getItems()) {
-            IElectricItem electricItem = GTCapabilityHelper.getElectricItem(chargeStack);
-            if (electricItem != null) {
-                maxCharge += electricItem.getMaxCharge();
-                charge += electricItem.getCharge();
-                resultStack.set(GTDataComponents.ENERGY_CONTENT, new SimpleEnergyContent(maxCharge, charge));
-                return resultStack;
-            }
+    protected ItemStackTemplate displayResult() {
+        var output = result.create();
+        if (chargeIngredient.items().anyMatch(item -> transferCharge(new ItemStack(item), output))) {
+            return ItemStackTemplate.fromNonEmptyStack(output);
         }
-        return resultStack;
+        return result;
+    }
+
+    private static boolean transferCharge(ItemStack stack, ItemStack output) {
+        IElectricItem electricItem = GTCapabilityHelper.getElectricItem(stack);
+        if (electricItem == null) return false;
+        output.set(GTDataComponents.ENERGY_CONTENT,
+                new SimpleEnergyContent(electricItem.getMaxCharge(), electricItem.getCharge()));
+        return true;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<ShapedEnergyTransferRecipe> getSerializer() {
         return GTRecipeSerializers.CRAFTING_SHAPED_ENERGY_TRANSFER.get();
-    }
-
-    public static class Serializer implements RecipeSerializer<ShapedEnergyTransferRecipe> {
-
-        public static final MapCodec<ShapedEnergyTransferRecipe> CODEC = RecordCodecBuilder
-                .mapCodec(instance -> instance.group(
-                        Codec.STRING.optionalFieldOf("group", "").forGetter(ShapedRecipe::getGroup),
-                        CraftingBookCategory.CODEC.fieldOf("category").orElse(CraftingBookCategory.MISC)
-                                .forGetter(ShapedRecipe::category),
-                        ShapedRecipePattern.MAP_CODEC.forGetter(val -> val.pattern),
-                        Ingredient.CODEC.fieldOf("chargeIngredient")
-                                .forGetter(ShapedEnergyTransferRecipe::getChargeIngredient),
-                        Codec.BOOL.fieldOf("overrideCharge").forGetter(ShapedEnergyTransferRecipe::isOverrideCharge),
-                        Codec.BOOL.fieldOf("transferMaxCharge")
-                                .forGetter(ShapedEnergyTransferRecipe::isTransferMaxCharge),
-                        ItemStack.CODEC.fieldOf("result").forGetter(val -> ((ShapedRecipeAccessor) val).getResult()),
-                        Codec.BOOL.optionalFieldOf("show_notification", true)
-                                .forGetter(val -> ((ShapedRecipeAccessor) val).getShowNotification()))
-                        .apply(instance, ShapedEnergyTransferRecipe::new));
-        public static final StreamCodec<RegistryFriendlyByteBuf, ShapedEnergyTransferRecipe> STREAM_CODEC = StreamCodecs
-                .composite(
-                        ByteBufCodecs.STRING_UTF8, ShapedRecipe::getGroup,
-                        CraftingBookCategory.STREAM_CODEC, ShapedRecipe::category,
-                        ShapedRecipePattern.STREAM_CODEC, val -> val.pattern,
-                        Ingredient.CONTENTS_STREAM_CODEC, ShapedEnergyTransferRecipe::getChargeIngredient,
-                        ByteBufCodecs.BOOL, ShapedEnergyTransferRecipe::isOverrideCharge,
-                        ByteBufCodecs.BOOL, ShapedEnergyTransferRecipe::isTransferMaxCharge,
-                        ItemStack.STREAM_CODEC, val -> ((ShapedRecipeAccessor) val).getResult(),
-                        ByteBufCodecs.BOOL, ShapedRecipe::showNotification,
-                        ShapedEnergyTransferRecipe::new);
-
-        @Override
-        public MapCodec<ShapedEnergyTransferRecipe> codec() {
-            return CODEC;
-        }
-
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ShapedEnergyTransferRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

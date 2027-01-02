@@ -8,19 +8,16 @@ import com.modularmc.gtpm.api.tooltip.TipSpec;
 
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * LDLib2 toggle button facade that preserves GTM's legacy pressed/unpressed texture semantics.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-toggle-button", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTToggleButtonElement extends GTButtonElement {
 

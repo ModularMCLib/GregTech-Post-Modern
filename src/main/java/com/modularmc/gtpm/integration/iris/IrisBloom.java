@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.integration.iris;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.client.bloom.render.RenderState;
 import com.modularmc.gtpm.config.IrisBloomPolicy;
 import com.modularmc.gtpm.core.mixins.iris.IrisRenderingPipelineAccessor;
 
@@ -11,13 +10,11 @@ import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
+import com.mojang.blaze3d.textures.GpuTexture;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
-import java.util.function.IntPredicate;
-
-import static org.lwjgl.opengl.GL30C.*;
 
 /** 只从已安装 Iris 的客户端进入。缓存不持有光影包、程序源码、帧缓冲或世界。 */
 @NullMarked
@@ -70,34 +67,30 @@ public final class IrisBloom {
         if (requested != policy) {
             requested = policy;
             GTPM.LOGGER.info("Iris bloom pack={} dimension={} specular={} bloom={} evidence={} policy={} mode={}",
-                    Iris.getCurrentPackName(), world.location(), capabilities.specular(), capabilities.bloom(),
+                    Iris.getCurrentPackName(), world.identifier(), capabilities.specular(), capabilities.bloom(),
                     capabilities.evidence(), policy, result);
         }
         return result == IrisBloomPolicy.OVERLAY;
     }
 
     /** 此时 Iris 尚未调用 beginTranslucents，预透明深度副本仍可能是上一帧的，必须取正在绘制的深度。 */
-    public static boolean collect(RenderState state, int width, int height, IntPredicate draw) {
+    public static boolean collect(GpuTexture depth, Runnable draw) {
         var pipeline = previous.get();
         if (pipeline == null || Iris.getPipelineManager().getPipelineNullable() != pipeline ||
-                !pipeline.shouldOverrideShaders() || !pipeline.isBeforeTranslucent ||
-                !state.fullViewport(width, height)) {
-            warn("unexpected world pass, viewport or multisampling");
+                !pipeline.shouldOverrideShaders() || !pipeline.isBeforeTranslucent) {
+            warn("unexpected world pass");
             return false;
         }
         var targets = ((IrisRenderingPipelineAccessor) pipeline).gtpm$getRenderTargets();
-        int depth = targets.getDepthTexture();
-        if (targets.getCurrentWidth() != width || targets.getCurrentHeight() != height ||
-                depth <= 0 || !glIsTexture(depth)) {
-            warn("invalid depth attachment or mismatched resolution");
+        if (targets.getDepthTexture() != depth || targets.getCurrentWidth() != depth.getWidth(0) ||
+                targets.getCurrentHeight() != depth.getHeight(0)) {
+            warn("incompatible world depth attachment");
             return false;
         }
-        // 原生帧缓冲绑定绕过了 Iris 对 RenderTarget 的跟踪。暂时标记为离屏，避免它屏蔽发光着色器。
         pipeline.setIsMainBound(false);
         try {
-            if (draw.test(depth)) return true;
-            warn("incompatible depth attachment");
-            return false;
+            draw.run();
+            return true;
         } finally {
             pipeline.setIsMainBound(true);
         }

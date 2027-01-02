@@ -15,8 +15,6 @@ import net.minecraft.server.level.ServerLevel
 
 import dev.ftb.mods.ftbquests.api.FTBQuestsAPI
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI
-import earth.terrarium.heracles.common.handlers.progress.QuestProgressHandler
-import earth.terrarium.heracles.common.handlers.quests.QuestHandler
 
 import java.util.UUID
 
@@ -25,15 +23,12 @@ object TeamQuests {
 	@JvmStatic
 	fun ftb(machine: MetaMachine, questId: Long): Boolean? = FtbSupport.completed(machine, questId)
 
-	@JvmStatic
-	fun heracles(machine: MetaMachine, questId: String): Boolean? = HeraclesSupport.completed(machine, questId)
-
 	private object FtbSupport {
 		fun completed(machine: MetaMachine, questId: Long): Boolean? {
 			val server = (machine.level as? ServerLevel)?.server ?: return null
 			val api = FTBTeamsAPI.api()
 			if (!api.isManagerLoaded || api.manager.server !== server) return null
-			val file = FTBQuestsAPI.api().getQuestFile(false) ?: return null
+			val file = FTBQuestsAPI.api().getQuestFile(false)
 			val quest = file.get(questId) ?: return null
 			val directory = TeamDirectory.get(server)
 			val owner = machine.ownerRef
@@ -51,18 +46,6 @@ object TeamQuests {
 			return directory.progress(owner, "ftb/$questId") { player ->
 				val current = api.manager.getTeamForPlayerID(player).orElse(null)
 				if (current == null || !current.isValid) null else file.getNullableTeamData(current.teamId)?.isCompleted(quest) ?: false
-			}
-		}
-	}
-
-	private object HeraclesSupport {
-		fun completed(machine: MetaMachine, questId: String): Boolean? {
-			val server = (machine.level as? ServerLevel)?.server ?: return null
-			val quest = QuestHandler.get(questId) ?: return null
-			return TeamDirectory.get(server).progress(machine.ownerRef, "heracles/$questId") { player ->
-				val handler = QuestProgressHandler.getProgress(server, player) ?: return@progress null
-				val progress = handler.getProgress(questId)
-				if (progress == null) quest.tasks().isEmpty() else progress.isComplete || quest.tasks().isEmpty()
 			}
 		}
 	}

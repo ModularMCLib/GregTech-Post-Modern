@@ -1,61 +1,27 @@
 package com.modularmc.gtpm.api.multiblock.autobuild;
 
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
-/**
- * Identifies an automatic-build material by item and complete data components while ignoring its count.
- *
- * <p>
- * The stored prototype is never exposed directly so callers cannot mutate a key after it has entered a map.
- * </p>
- */
-public final class MaterialKey {
+/** An immutable item and its full set of components, independent of stack size. */
+public record MaterialKey(ItemResource resource) {
 
-    private final ItemStack prototype;
-    private final int hashCode;
-
-    private MaterialKey(ItemStack prototype) {
-        this.prototype = prototype.copyWithCount(1);
-        this.hashCode = ItemStack.hashItemAndComponents(this.prototype);
-    }
-
-    /**
-     * Creates a key from a non-empty stack.
-     */
-    public static MaterialKey of(ItemStack stack) {
-        if (stack.isEmpty()) {
+    public MaterialKey {
+        if (resource.isEmpty()) {
             throw new IllegalArgumentException("An automatic-build material key cannot be empty");
         }
-        return new MaterialKey(stack);
     }
 
-    /**
-     * Returns a defensive, single-item prototype suitable for placement or display.
-     */
+    public static MaterialKey of(ItemStack stack) {
+        return new MaterialKey(ItemResource.of(stack));
+    }
+
+    /** Returns a new single-item stack for placement or display. */
     public ItemStack prototype() {
-        return prototype.copy();
+        return resource.toStack();
     }
 
-    /**
-     * Tests a stack using the exact item-and-components semantics used by material transactions.
-     */
     public boolean matches(ItemStack stack) {
-        return !stack.isEmpty() && ItemStack.isSameItemSameComponents(prototype, stack);
-    }
-
-    @Override
-    public boolean equals(Object object) {
-        return this == object || object instanceof MaterialKey other &&
-                ItemStack.isSameItemSameComponents(prototype, other.prototype);
-    }
-
-    @Override
-    public int hashCode() {
-        return hashCode;
-    }
-
-    @Override
-    public String toString() {
-        return prototype.toString();
+        return resource.matches(stack);
     }
 }

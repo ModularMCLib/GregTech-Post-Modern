@@ -1,88 +1,35 @@
 package com.modularmc.gtpm.client.model.machine.variant;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.model.SimpleModelState;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.Variant.SimpleModelState;
+import net.minecraft.client.renderer.block.dispatch.WeightedVariants;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.util.random.WeightedList;
 
-import com.google.gson.*;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
+import com.mojang.math.Transformation;
 
-import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-public record MultiVariantModel(List<VariantState> variants) implements UnbakedModel {
+public record MultiVariantModel(WeightedList<VariantState> variants) implements ResolvableModel {
 
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        } else if (other instanceof MultiVariantModel model) {
-            return this.variants.equals(model.variants);
-        } else {
-            return false;
-        }
+    public static MultiVariantModel read(JsonElement json, JsonDeserializationContext context) {
+        if (!json.isJsonArray()) return new MultiVariantModel(WeightedList.of(List.of(VariantState.read(json, context))));
+        var entries = json.getAsJsonArray().asList();
+        if (entries.isEmpty()) throw new JsonParseException("Empty variant array");
+        return new MultiVariantModel(WeightedList.of(entries.stream().map(v -> VariantState.read(v, context)).toList()));
     }
 
-    public @NotNull Collection<ResourceLocation> getDependencies() {
-        return this.variants.stream()
-                .map(VariantState::getModel)
-                .flatMap(either -> either.map(Stream::of, model -> model.getDependencies().stream()))
-                .collect(Collectors.toSet());
+    @Override
+    public void resolveDependencies(Resolver resolver) {
+        variants.unwrap().forEach(variant -> variant.value().resolveDependencies(resolver));
     }
 
-    public void resolveParents(@NotNull Function<ResourceLocation, UnbakedModel> resolver) {
-        this.variants.forEach((variant) -> {
-            UnbakedModel model = variant.getModel().map(resolver, Function.identity());
-            variant.setResolvedModel(model);
-            model.resolveParents(resolver);
-        });
-    }
-
-    public @Nullable BakedModel bake(@NotNull ModelBaker baker,
-                                     @NotNull Function<Material, TextureAtlasSprite> spriteGetter,
-                                     @NotNull ModelState state) {
-        if (this.variants.isEmpty()) {
-            return null;
-        } else {
-            WeightedBakedModel.Builder weightedBuilder = new WeightedBakedModel.Builder();
-
-            for (VariantState variant : this.variants) {
-                // rotate the transform by both the variant and the original blockstate rotation
-                var actualRotation = state.getRotation().compose(variant.getRotation());
-                var actualState = new SimpleModelState(actualRotation, variant.isUvLocked());
-
-                BakedModel baked = variant.getResolvedModel().bake(baker, spriteGetter, actualState);
-                weightedBuilder.add(baked, variant.getWeight());
-            }
-            return weightedBuilder.build();
-        }
-    }
-
-    public static class Deserializer implements JsonDeserializer<MultiVariantModel> {
-
-        public MultiVariantModel deserialize(JsonElement json, Type type,
-                                             JsonDeserializationContext context) throws JsonParseException {
-            List<VariantState> variants = new ArrayList<>();
-            if (json.isJsonArray()) {
-                JsonArray array = json.getAsJsonArray();
-                if (array.isEmpty()) {
-                    throw new JsonParseException("Empty variant array");
-                }
-
-                for (JsonElement v : array) {
-                    variants.add(context.deserialize(v, VariantState.class));
-                }
-            } else {
-                variants.add(context.deserialize(json, VariantState.class));
-            }
-
-            return new MultiVariantModel(variants);
-        }
+    public BlockStateModel bake(ModelBaker baker, SimpleModelState state, Transformation root) {
+        var models = variants.map(variant -> variant.bake(baker, state, root));
+        return models.unwrap().size() == 1 ? models.unwrap().getFirst().value() : new WeightedVariants(models);
     }
 }

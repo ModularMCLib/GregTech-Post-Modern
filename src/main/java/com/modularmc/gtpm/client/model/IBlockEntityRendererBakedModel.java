@@ -1,42 +1,35 @@
 package com.modularmc.gtpm.client.model;
 
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import org.jetbrains.annotations.Nullable;
+import java.util.List;
 
-public interface IBlockEntityRendererBakedModel<T extends BlockEntity>
-                                               extends IDynamicBakedModel, BlockEntityRenderer<T> {
+/** A block-state model whose animated layers are extracted by a block entity renderer on the client thread. */
+public interface IBlockEntityRendererBakedModel<T extends BlockEntity> extends DynamicBlockStateModel {
 
-    @Nullable
+    /** The entity type accepted by this model for this resource reload. */
     BlockEntityType<? extends T> getBlockEntityType();
 
-    void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
-                int packedLight, int packedOverlay);
+    /** Capture immutable draw commands for this frame. Hidden layers contribute no commands. */
+    List<ModelSubmission> extract(T blockEntity, float partialTick, Vec3 cameraPos);
 
-    default void renderByItem(ItemStack stack, ItemDisplayContext displayContext,
-                              PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {}
+    /** Whether the animated layer can extend beyond its block. */
+    boolean shouldRenderOffScreen(T blockEntity);
 
-    default boolean shouldRender(T blockEntity, Vec3 cameraPos) {
-        return Vec3.atCenterOf(blockEntity.getBlockPos()).closerThan(cameraPos, this.getViewDistance());
-    }
+    /** Maximum distance from the camera in blocks. */
+    int getViewDistance();
 
+    /** Test the live entity during visibility determination, before extracting a frame. */
+    boolean shouldRender(T blockEntity, Vec3 cameraPos);
+
+    /** Conservative world-space bounds for the current frame. */
     default AABB getRenderBoundingBox(T blockEntity) {
         BlockPos pos = blockEntity.getBlockPos();
         return AABB.encapsulatingFullBlocks(pos.offset(-1, -1, -1), pos.offset(1, 1, 1));
-    }
-
-    @Override
-    default boolean isCustomRenderer() {
-        return true;
     }
 }

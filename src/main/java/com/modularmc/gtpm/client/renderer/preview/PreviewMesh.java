@@ -1,325 +1,357 @@
 package com.modularmc.gtpm.client.renderer.preview;
 
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel;
+import com.modularmc.gtpm.client.model.GTModelProperties;
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook;
+import com.lowdragmc.lowdraglib2.client.scene.SceneRenderContext;
 import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockModelLighter;
+import net.minecraft.client.renderer.block.BlockQuadOutput;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.AddressMode;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData.SortState;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectList;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
-/** Render-thread geometry. Its level and positions remain unchanged until this mesh is closed. */
-@OnlyIn(Dist.CLIENT)
+/** Static geometry belongs to one preview and one atlas generation. Dynamic block entities are extracted each frame. */
 @NullMarked
 public final class PreviewMesh implements AutoCloseable {
 
+    private static final ChunkSectionLayer[] LAYERS = ChunkSectionLayer.values();
+    private static final Matrix4f IDENTITY = new Matrix4f();
+    private static final Vector4f WHITE = new Vector4f(1);
+    private static final Vector3f ZERO = new Vector3f();
+
     private final MultiblockPreviewLevel level;
+    private final BlockAndTintGetter view;
     private final LongList positions;
     private final @Nullable ISceneBlockRenderHook hook;
     private final float scale;
-    private final PoseStack pose = new PoseStack();
-    private final RandomSource random = RandomSource.create();
+    private final BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
+    private final EnumMap<ChunkSectionLayer, Layer> layers = new EnumMap<>(ChunkSectionLayer.class);
+    private final List<BlockEntity> blockEntities = new ObjectArrayList<>();
+    private final Minecraft client = Minecraft.getInstance();
+    private final ModelBlockRenderer blockRenderer;
     private final Matrix4f sortedView = new Matrix4f().zero();
-    private final Matrix4f inverseView = new Matrix4f();
     private final Vector3f sortingOrigin = new Vector3f();
     private final VertexSorting sorting = VertexSorting.byDistance(sortingOrigin);
-    private final BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
-    private final @Nullable Layer[] layers = new Layer[RenderType.chunkBufferLayers().size()];
-    private final ObjectList<RenderedBlockEntity> blockEntities = new ObjectArrayList<>();
+    private BlockStateModelSet models;
+    private FluidRenderer fluids;
     private int cursor;
     private int uploadCursor;
-    private boolean compiled;
-    private ModelBakery models = Minecraft.getInstance().getModelManager().getModelBakery();
+    private int color = -1;
+    private final Vector3f translation = new Vector3f();
+    private final BlockQuadOutput quads = (x, y, z, quad, instance) ->
+            vertices(quad.materialInfo().layer()).putBlockBakedQuad(x, y, z, quad, instance);
+    private final BlockQuadOutput opaque = (x, y, z, quad, instance) ->
+            vertices(ChunkSectionLayer.SOLID).putBlockBakedQuad(x, y, z, quad, instance);
+    private @Nullable FeatureRenderDispatcher features;
 
-    public PreviewMesh(MultiblockPreviewLevel level, LongList positions,
-                       @Nullable ISceneBlockRenderHook hook, float scale) {
+    public PreviewMesh(MultiblockPreviewLevel level, LongList positions, @Nullable ISceneBlockRenderHook hook, float scale) {
         this.level = level;
+        this.view = GTModelProperties.view(level);
         this.positions = positions;
         this.hook = hook;
         this.scale = scale;
+        blockRenderer = new ModelBlockRenderer(client.options.ambientOcclusion().get(), false, client.getBlockColors());
+        models = client.getModelManager().getBlockStateModelSet();
+        fluids = new FluidRenderer(client.getModelManager().getFluidStateModelSet());
     }
 
-    /** Advances only changed geometry, yielding after a frame's 2 ms compile budget. */
+    /** Keep the 2 ms frame budget across both block tessellation and per-layer GPU uploads. */
     public boolean compile(Matrix4f modelView) {
-        var currentModels = Minecraft.getInstance().getModelManager().getModelBakery();
-        if (models != currentModels) {
+        var manager = client.getModelManager();
+        if (models != manager.getBlockStateModelSet()) {
             close();
-            models = currentModels;
+            models = manager.getBlockStateModelSet();
+            fluids = new FluidRenderer(manager.getFluidStateModelSet());
         }
-        if (compiled) return true;
+        if (uploadCursor == LAYERS.length) return true;
         long deadline = System.nanoTime() + 2_000_000;
-        ModelBlockRenderer.enableCaching();
+        BlockModelLighter.enableCaching();
         try {
             while (cursor < positions.size()) {
                 compileBlock(position.set(positions.getLong(cursor++)));
                 if (System.nanoTime() >= deadline) return false;
             }
-            while (uploadCursor < layers.length) {
-                int index = uploadCursor++;
-                var layer = layers[index];
+            while (uploadCursor < LAYERS.length) {
+                var type = LAYERS[uploadCursor++];
+                var layer = layers.get(type);
                 if (layer != null) {
-                    boolean translucent = index == RenderType.translucent().getChunkLayerId();
-                    if (translucent) prepareSorting(modelView);
-                    layer.upload(translucent ? sorting : null);
+                    if (type.translucent()) prepareSorting(modelView);
+                    layer.upload(type.translucent() ? sorting : null);
                 }
-                if (System.nanoTime() >= deadline && uploadCursor < layers.length) return false;
+                if (System.nanoTime() >= deadline) break;
             }
-            compiled = true;
-            return true;
+            return uploadCursor == LAYERS.length;
         } finally {
-            ModelBlockRenderer.clearCache();
+            BlockModelLighter.clearCache();
         }
     }
 
     private void compileBlock(BlockPos pos) {
-        var client = Minecraft.getInstance();
-        var dispatcher = client.getBlockRenderer();
         var state = level.getBlockState(pos);
-        var blockEntity = level.getBlockEntity(pos);
-        if (blockEntity != null) {
-            var renderer = client.getBlockEntityRenderDispatcher().getRenderer(blockEntity);
-            if (renderer != null && blockEntity.getType().isValid(state)) {
-                blockEntities.add(new RenderedBlockEntity(blockEntity, renderer));
-            }
+        if (state.hasBlockEntity()) {
+            var entity = level.getBlockEntity(pos);
+            if (entity != null && entity.getType().isValid(state) &&
+                    client.getBlockEntityRenderDispatcher().getRenderer(entity) != null) blockEntities.add(entity);
         }
+        var offset = hook == null ? null : hook.getOffset(level, pos, state);
+        color = hook == null ? -1 : hook.getColorMultiplier(level, pos, state);
+        translation.set(pos.getX(), pos.getY(), pos.getZ());
+        if (offset != null) translation.add(offset);
         if (state.getRenderShape() == RenderShape.MODEL) {
-            var model = dispatcher.getBlockModel(state);
-            var data = blockEntity == null ? ModelData.EMPTY : blockEntity.getModelData();
-            data = model.getModelData(level, pos, state, data);
-            long seed = state.getSeed(pos);
-            random.setSeed(seed);
-            pose.pushPose();
-            pose.translate(pos.getX(), pos.getY(), pos.getZ());
-            if (scale != 1) {
-                pose.translate(0.5, 0.5, 0.5);
-                pose.scale(scale, scale, scale);
-                pose.translate(-0.5, -0.5, -0.5);
-            }
-            for (var type : model.getRenderTypes(state, random, data)) {
-                var vertices = layer(type).vertices;
-                if (hook != null) hook.applyVertexConsumerWrapper(level, pos, state, vertices, type, 0);
-                dispatcher.getModelRenderer().tesselateBlock(level, model, state, pos, pose, vertices,
-                        false, random, seed, OverlayTexture.NO_OVERLAY, data, type);
-                vertices.clearColor();
-            }
-            pose.popPose();
+            var output = ModelBlockRenderer.forceOpaque(client.options.cutoutLeaves().get(), state) ? opaque : quads;
+            blockRenderer.tesselateBlock(output, 0, 0, 0, view, pos, state, models.get(state), state.getSeed(pos));
         }
         var fluid = state.getFluidState();
         if (!fluid.isEmpty()) {
-            var type = ItemBlockRenderTypes.getRenderLayer(fluid);
-            var vertices = layer(type).vertices;
-            if (hook != null) hook.applyVertexConsumerWrapper(level, pos, state, vertices, type, 0);
-            vertices.setOffsetX(pos.getX() & ~15);
-            vertices.setOffsetY(pos.getY() & ~15);
-            vertices.setOffsetZ(pos.getZ() & ~15);
-            dispatcher.renderLiquid(pos, level, vertices, state, fluid);
-            vertices.clearOffset();
-            vertices.clearColor();
-        }
-    }
-
-    private Layer layer(RenderType type) {
-        int index = type.getChunkLayerId();
-        var layer = layers[index];
-        if (layer == null) layers[index] = layer = new Layer();
-        return layer;
-    }
-
-    public void render(Matrix4f modelView, Matrix4f projection, PoseStack poseStack, float partialTick) {
-        render(modelView, projection, poseStack, partialTick, modelView, Vec3.ZERO);
-    }
-
-    /**
-     * Draws the compiled mesh on the render thread. The pose and model view include the mesh translation for
-     * block entities and sorting. Chunk shaders need the same translation as a separate camera-relative offset
-     * because they compute fog distance before applying the model view.
-     */
-    public void render(Matrix4f modelView, Matrix4f projection, PoseStack poseStack, float partialTick,
-                       Matrix4f cameraView, Vec3 offset) {
-        for (var type : RenderType.chunkBufferLayers()) {
-            if (type == RenderType.translucent()) renderBlockEntities(poseStack, partialTick);
-            var layer = layers[type.getChunkLayerId()];
-            if (layer == null || layer.buffer == null) continue;
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-            type.setupRenderState();
-            try {
-                layer.buffer.bind();
-                if (layer.translucency != null && !sortedView.equals(modelView)) {
-                    prepareSorting(modelView);
-                    var translucency = layer.translucency;
-                    layer.buffer
-                            .uploadIndexBuffer(translucency.state.buildSortedIndexBuffer(translucency.memory, sorting));
-                    translucency.memory.clear();
-                }
-                var shader = Objects.requireNonNull(RenderSystem.getShader(), "Preview layer did not bind a shader");
-                var chunkOffset = shader.CHUNK_OFFSET;
-                if (chunkOffset == null || offset == Vec3.ZERO) {
-                    layer.buffer.drawWithShader(modelView, projection, shader);
-                } else {
-                    chunkOffset.set((float) offset.x, (float) offset.y, (float) offset.z);
-                    try {
-                        layer.buffer.drawWithShader(cameraView, projection, shader);
-                    } finally {
-                        chunkOffset.set(0f, 0f, 0f);
-                    }
-                }
-            } finally {
-                VertexBuffer.unbind();
-                type.clearRenderState();
+            // Fluid renderers emit coordinates relative to a section, unlike the local block quads above.
+            translation.sub((pos.getX() & 15) * scale, (pos.getY() & 15) * scale, (pos.getZ() & 15) * scale);
+            var custom = client.getModelManager().getFluidStateModelSet().get(fluid).customRenderer();
+            if (custom == null || !custom.renderFluid(fluids, fluid, view, pos, this::vertices, state)) {
+                fluids.tesselate(view, pos, this::vertices, state, fluid);
             }
         }
+    }
+
+    private VertexConsumer vertices(ChunkSectionLayer type) {
+        var vertices = layers.computeIfAbsent(type, Layer::new).vertices;
+        vertices.setColorMultiplier(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color), ARGB.alphaFloat(color));
+        vertices.clearOffset();
+        float inset = (1 - scale) * .5f;
+        vertices.addOffset(translation.x + inset, translation.y + inset, translation.z + inset);
+        return vertices;
+    }
+
+    /** Submit scene entities into LDLib's own feature pass, between opaque and translucent terrain. */
+    public void submitScene(SceneRenderContext context) {
+        var viewMatrix = RenderSystem.getModelViewMatrix();
+        if (!compile(viewMatrix)) return;
+        drawOpaque(viewMatrix);
+        submitEntities(context.poseStack(), context.submitStorage(), context.cameraState(), context.cameraState().pos,
+                context.partialTicks());
+    }
+
+    /** The world preview runs after the world's opaque dispatch, so its local nodes have their own lifetime. */
+    public void drawWorld(Matrix4f modelView, PoseStack pose, CameraRenderState camera, Vec3 offset, float partialTick) {
+        drawOpaque(modelView);
+        if (!blockEntities.isEmpty()) {
+            var buffers = client.renderBuffers();
+            if (features == null) {
+                features = new FeatureRenderDispatcher(new SubmitNodeStorage(), client.getModelManager(),
+                        buffers.bufferSource(), client.getAtlasManager(), buffers.outlineBufferSource(),
+                        buffers.crumblingBufferSource(), client.font, client.gameRenderer.getGameRenderState());
+            }
+            try {
+                submitEntities(pose, features.getSubmitNodeStorage(), camera, camera.pos.subtract(offset), partialTick);
+                features.renderSolidFeatures();
+                buffers.bufferSource().endBatch();
+                features.renderTranslucentFeatures();
+                buffers.bufferSource().endBatch();
+                buffers.crumblingBufferSource().endBatch();
+                features.renderTranslucentParticles();
+            } finally {
+                features.clearSubmitNodes();
+                features.endFrame();
+            }
+        }
+        drawTranslucent(modelView);
+    }
+
+    private void submitEntities(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera,
+                                Vec3 eye, float partialTick) {
+        var dispatcher = client.getBlockEntityRenderDispatcher();
+        for (var entity : blockEntities) {
+            var renderer = dispatcher.getRenderer(entity);
+            if (renderer == null || !renderer.shouldRender(entity, eye)) continue;
+            var state = renderer.createRenderState();
+            renderer.extractRenderState(entity, state, partialTick, eye, null);
+            state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+            var pos = entity.getBlockPos();
+            pose.pushPose();
+            try {
+                pose.translate(pos.getX(), pos.getY(), pos.getZ());
+                if (hook != null) hook.applyBESR(level, pos, entity, pose, partialTick);
+                dispatcher.submit(state, pose, collector, camera);
+            } finally {
+                pose.popPose();
+            }
+        }
+    }
+
+    private void drawOpaque(Matrix4f modelView) {
+        for (var layer : layers.values()) if (!layer.type.translucent()) layer.draw(modelView);
+    }
+
+    /** Reorder only the index buffer as the camera or the projected structure moves. */
+    public void drawTranslucent(Matrix4f modelView) {
+        var layer = layers.get(ChunkSectionLayer.TRANSLUCENT);
+        if (uploadCursor != LAYERS.length || layer == null) return;
+        if (!sortedView.equals(modelView)) {
+            prepareSorting(modelView);
+            layer.sort(sorting);
+        }
+        layer.draw(modelView);
     }
 
     private void prepareSorting(Matrix4f modelView) {
-        inverseView.set(modelView).invertAffine().getTranslation(sortingOrigin);
+        sortedView.set(modelView).invertAffine().getTranslation(sortingOrigin);
         sortedView.set(modelView);
-    }
-
-    private void renderBlockEntities(PoseStack poseStack, float partialTick) {
-        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        for (var entry : blockEntities) {
-            var pos = entry.entity.getBlockPos();
-            poseStack.pushPose();
-            try {
-                poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-                entry.renderer.render(entry.entity, partialTick, poseStack, buffers,
-                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            } finally {
-                poseStack.popPose();
-            }
-        }
-        buffers.endBatch();
     }
 
     @Override
     public void close() {
-        for (int i = 0; i < layers.length; i++) {
-            var layer = layers[i];
-            if (layer == null) continue;
-            if (layer.buffer != null) layer.buffer.close();
-            if (!layer.uploaded) layer.memory.close();
-            if (layer.translucency != null) layer.translucency.memory.close();
-            layers[i] = null;
+        layers.values().forEach(Layer::close);
+        layers.clear();
+        if (features != null) {
+            features.close();
+            features = null;
         }
         blockEntities.clear();
-        compiled = false;
+        level.clearRenderData();
         cursor = 0;
         uploadCursor = 0;
     }
 
-    private record RenderedBlockEntity(BlockEntity entity, BlockEntityRenderer<BlockEntity> renderer) {}
+    private final class Layer implements AutoCloseable {
 
-    private record Translucency(SortState state, ByteBufferBuilder memory) {}
-
-    private static final class Layer {
-
+        private final ChunkSectionLayer type;
+        private final RenderType material;
         private final ByteBufferBuilder memory = new ByteBufferBuilder(65_536);
-        private final BufferBuilder builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS,
-                DefaultVertexFormat.BLOCK);
+        private @Nullable ByteBufferBuilder sortMemory;
+        private final BufferBuilder builder = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         private final Vertices vertices = new Vertices(builder);
-        private @Nullable VertexBuffer buffer;
-        private @Nullable Translucency translucency;
-        private boolean uploaded;
+        private @Nullable GpuBuffer buffer;
+        private @Nullable GpuBuffer indices;
+        private MeshData.@Nullable SortState sortingState;
+        private int count;
 
-        private void upload(@Nullable VertexSorting sorting) {
-            try {
-                var mesh = builder.build();
-                if (mesh != null) {
-                    if (sorting != null) {
-                        translucency = new Translucency(mesh.sortQuads(memory, sorting), new ByteBufferBuilder(65_536));
-                    }
-                    buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-                    buffer.bind();
-                    try {
-                        buffer.upload(mesh);
-                    } finally {
-                        VertexBuffer.unbind();
-                    }
+        private Layer(ChunkSectionLayer type) {
+            this.type = type;
+            material = switch (type) {
+                case SOLID -> RenderTypes.solidMovingBlock();
+                case CUTOUT -> RenderTypes.cutoutMovingBlock();
+                case TRANSLUCENT -> RenderTypes.translucentMovingBlock();
+            };
+        }
+
+        private void upload(@Nullable VertexSorting order) {
+            try (memory; var mesh = builder.build()) {
+                if (mesh == null) return;
+                var device = RenderSystem.getDevice();
+                count = mesh.drawState().indexCount();
+                buffer = device.createBuffer(() -> "GTPM preview " + type, GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
+                if (order != null) {
+                    sortMemory = new ByteBufferBuilder(65_536);
+                    sortingState = mesh.sortQuads(sortMemory, order);
+                    indices = device.createBuffer(() -> "GTPM preview order", GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_COPY_DST,
+                            mesh.indexBuffer());
                 }
-            } finally {
-                memory.close();
-                uploaded = true;
             }
+        }
+
+        private void sort(VertexSorting order) {
+            if (sortingState == null) return;
+            try (var sorted = sortingState.buildSortedIndexBuffer(sortMemory, order)) {
+                RenderSystem.getDevice().createCommandEncoder().writeToBuffer(indices.slice(), sorted.byteBuffer());
+            }
+        }
+
+        private void draw(Matrix4f modelView) {
+            if (buffer == null) return;
+            var target = material.outputTarget().getRenderTarget();
+            var colorView = RenderSystem.outputColorTextureOverride != null ?
+                    RenderSystem.outputColorTextureOverride : target.getColorTextureView();
+            var depthView = RenderSystem.outputDepthTextureOverride != null ?
+                    RenderSystem.outputDepthTextureOverride : target.getDepthTextureView();
+            var transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, WHITE, ZERO, IDENTITY);
+            var sequential = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            var index = indices == null ? sequential.getBuffer(count) : indices;
+            var atlas = client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+            var samplers = RenderSystem.getSamplerCache();
+            try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "GTPM preview " + type, colorView, OptionalInt.empty(), depthView, OptionalDouble.empty())) {
+                pass.setPipeline(material.pipeline());
+                var scissor = RenderSystem.getScissorStateForRenderTypeDraws();
+                if (scissor.enabled()) pass.enableScissor(scissor.x(), scissor.y(), scissor.width(), scissor.height());
+                RenderSystem.bindDefaultUniforms(pass);
+                pass.setUniform("DynamicTransforms", transforms);
+                pass.bindTexture("Sampler0", atlas.getTextureView(), samplers.getSampler(AddressMode.CLAMP_TO_EDGE,
+                        AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, true));
+                pass.bindTexture("Sampler2", client.gameRenderer.lightmap(), samplers.getClampToEdge(FilterMode.LINEAR));
+                pass.setVertexBuffer(0, buffer);
+                pass.setIndexBuffer(index, sortingState == null ? sequential.type() : sortingState.indexType());
+                pass.drawIndexed(0, 0, count, 1);
+            }
+        }
+
+        @Override
+        public void close() {
+            memory.close();
+            if (sortMemory != null) sortMemory.close();
+            if (buffer != null) buffer.close();
+            if (indices != null) indices.close();
         }
     }
 
-    /** Keep fluent writes on the wrapper, including tint and both light/overlay coordinates. */
-    private static final class Vertices extends WorldSceneRenderer.VertexConsumerWrapper {
-
-        private final VertexConsumer target;
+    /** Keep fluent fluid vertex writes on the wrapper until the tint has been applied. */
+    private final class Vertices extends WorldSceneRenderer.VertexConsumerWrapper {
 
         private Vertices(VertexConsumer target) {
             super(target);
-            this.target = target;
         }
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
-            super.addVertex(x, y, z);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            super.setColor(red, green, blue, alpha);
+            super.addVertex(x * scale, y * scale, z * scale);
             return this;
         }
 
         @Override
         public VertexConsumer setUv(float u, float v) {
-            target.setUv(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            target.setUv1(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            target.setUv2(u, v);
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float x, float y, float z) {
-            target.setNormal(x, y, z);
+            super.setUv(u, v);
             return this;
         }
     }

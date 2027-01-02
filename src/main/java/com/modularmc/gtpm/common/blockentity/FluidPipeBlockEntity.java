@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.machine.feature.IDataInfoProvider;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.cover.FluidFilterCover;
 import com.modularmc.gtpm.common.cover.PumpCover;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
@@ -28,6 +27,7 @@ import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +37,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -48,7 +47,12 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -120,13 +124,13 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         return fluid -> true;
     }
 
-    public int getCapacityPerTank() {
-        return getNodeData().getThroughput() * 20;
+    public long getCapacityPerTank() {
+        return getNodeData().getThroughput() * 20L;
     }
 
     public void update() {
         timer++;
-        if (!level.isClientSide && getOffsetTimer() % FREQUENCY == 0) {
+        if (!level.isClientSide() && getOffsetTimer() % FREQUENCY == 0) {
             lastReceivedFrom &= 63;
             if (lastReceivedFrom == 63) {
                 lastReceivedFrom = 0;
@@ -137,16 +141,11 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
             for (int i = 0, j = GTValues.RNG.nextInt(tanks); i < tanks; i++) {
                 int index = (i + j) % tanks;
                 CustomFluidTank tank = getFluidTanks()[index];
-                FluidStack fluid = tank.getFluid();
-                if (fluid.isEmpty() || fluid.getFluid() == Fluids.EMPTY)
-                    continue;
-                if (fluid.getAmount() <= 0) {
-                    tank.setFluid(FluidStack.EMPTY);
-                    continue;
-                }
+                var fluid = tank.getResource(0);
+                if (fluid.isEmpty()) continue;
 
                 if (shouldDistribute) {
-                    distributeFluid(index, tank, fluid);
+                    distributeFluid(tank, fluid);
                     lastReceivedFrom = 0;
                 }
             }
@@ -154,13 +153,10 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         }
     }
 
-    private void distributeFluid(int channel, CustomFluidTank tank, FluidStack fluid) {
-        // Tank, From, Amount to receive
-        List<FluidTransaction> tanks = new ArrayList<>();
-        int amount = fluid.getAmount();
-
-        FluidStack maxFluid = fluid.copy();
-        double availableCapacity = 0;
+    private void distributeFluid(CustomFluidTank tank, FluidResource fluid) {
+        var destinations = new ObjectArrayList<Destination>(6);
+        long amount = tank.getAmountAsLong(0);
+        long availableCapacity = 0;
 
         for (byte i = 0, j = (byte) GTValues.RNG.nextInt(6); i < 6; i++) {
             // Get a list of tanks accepting fluids, and what side they're on
@@ -171,11 +167,11 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                 continue;
             }
 
-            IFluidHandler fluidHandler = getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+            ResourceHandler<FluidResource> fluidHandler = getLevel().getCapability(Capabilities.Fluid.BLOCK,
                     getBlockPos().relative(facing), facing.getOpposite());
             if (fluidHandler == null) continue;
 
-            IFluidHandlerModifiable pipeTank = tank;
+            ResourceHandler<FluidResource> pipeTank = tank;
             CoverBehavior cover = getCoverContainer().getCoverAtSide(facing);
 
             // pipeTank should only be determined by the cover attached to the actual pipe
@@ -192,64 +188,50 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                 }
             }
 
-            FluidStack drainable = pipeTank.drain(maxFluid, IFluidHandler.FluidAction.SIMULATE);
-            if (drainable.isEmpty() || drainable.getAmount() <= 0) {
-                continue;
-            }
-
-            int filled = Math.min(fluidHandler.fill(maxFluid, IFluidHandler.FluidAction.SIMULATE),
-                    drainable.getAmount());
-
-            if (filled > 0) {
-                tanks.add(new FluidTransaction(fluidHandler, pipeTank, filled));
-                availableCapacity += filled;
-            }
-            maxFluid.setAmount(amount); // Because some mods do actually modify input fluid stack
-        }
-
-        if (availableCapacity <= 0)
-            return;
-
-        // How much of this fluid is available for distribution?
-        final double maxAmount = Math.min(getCapacityPerTank() / 2, fluid.getAmount());
-
-        // Now distribute
-        for (FluidTransaction transaction : tanks) {
-            if (availableCapacity > maxAmount) {
-                // Distribute fluids based on percentage available space at destination
-                transaction.amount = Mth.floor(transaction.amount * maxAmount / availableCapacity);
-            }
-            if (transaction.amount == 0) {
-                if (tank.getFluidAmount() <= 0) break; // If there is no more stored fluid, stop transferring to prevent
-                // dupes
-                transaction.amount = 1; // If the percent is not enough to give at least 1L, try to give 1L
-            } else if (transaction.amount < 0) {
-                continue;
-            }
-
-            FluidStack toInsert = fluid.copy();
-            if (toInsert.isEmpty() || toInsert.getFluid() == Fluids.EMPTY) continue;
-            toInsert.setAmount(transaction.amount);
-
-            int inserted = transaction.target.fill(toInsert, IFluidHandler.FluidAction.EXECUTE);
-            if (inserted > 0) {
-                transaction.pipeTank.drain(inserted, IFluidHandler.FluidAction.EXECUTE);
+            try (var transaction = Transaction.openRoot()) {
+                long accepted = transfer(pipeTank, fluidHandler, fluid, amount, transaction);
+                if (accepted > 0) {
+                    destinations.add(new Destination(fluidHandler, pipeTank, accepted));
+                    availableCapacity += accepted;
+                }
             }
         }
+
+        long limit = Math.min(getCapacityPerTank() / 2, amount);
+        long remaining = limit;
+        for (var destination : destinations) {
+            if (remaining == 0) break;
+            long share = availableCapacity <= limit ? destination.capacity :
+                    Math.max(1, (long) ((double) destination.capacity * limit / availableCapacity));
+            remaining -= transfer(destination.source, destination.target, fluid, Math.min(remaining, share), null);
+        }
+    }
+
+    private static long transfer(ResourceHandler<FluidResource> source, ResourceHandler<FluidResource> target,
+                                 FluidResource fluid, long limit, @Nullable TransactionContext parent) {
+        long moved = 0;
+        while (moved < limit) {
+            int batch = (int) Math.min(limit - moved, Integer.MAX_VALUE);
+            int actual = ResourceHandlerUtil.move(source, target, fluid::equals, batch, parent);
+            moved += actual;
+            if (actual < batch) break;
+        }
+        return moved;
     }
 
     private boolean checkForPumpCover(@Nullable CoverBehavior cover) {
         if (cover instanceof PumpCover coverPump) {
-            int pipeThroughput = getNodeData().getThroughput() * 20;
+            long pipeThroughput = getCapacityPerTank();
             if (coverPump.getTransferRate() > pipeThroughput) {
-                coverPump.setTransferRate(pipeThroughput);
+                coverPump.setTransferRate((int) pipeThroughput);
             }
             return coverPump.getManualIOMode() == ManualIOMode.DISABLED;
         }
         return false;
     }
 
-    public void checkAndDestroy(@NotNull FluidStack stack) {
+    public void checkAndDestroy(CustomFluidTank tank) {
+        FluidStack stack = FluidUtil.getStack(tank, 0);
         Fluid fluid = stack.getFluid();
         FluidPipeProperties prop = getNodeData();
 
@@ -281,12 +263,13 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         }
 
         if (burning || leaking || corroding || shattering || melting) {
-            destroyPipe(stack, burning, leaking, corroding, shattering, melting);
+            long remaining = destroyPipe(stack, tank.getAmountAsLong(0), burning, leaking, corroding, shattering, melting);
+            tank.set(0, tank.getResource(0), remaining);
         }
     }
 
-    public void destroyPipe(FluidStack stack, boolean isBurning, boolean isLeaking, boolean isCorroding,
-                            boolean isShattering, boolean isMelting) {
+    private long destroyPipe(FluidStack stack, long amount, boolean isBurning, boolean isLeaking, boolean isCorroding,
+                             boolean isShattering, boolean isMelting) {
         // prevent the sound from spamming when filled from anything not a pipe
         if (getOffsetTimer() % 10 == 0) {
             level.playSound(null, this.getBlockPos(), SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -297,7 +280,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                     7 + GTValues.RNG.nextInt(2));
 
             // voids 10%
-            stack.setAmount(Math.max(0, stack.getAmount() * 9 / 10));
+            amount -= Math.ceilDiv(amount, 10);
 
             // apply heat damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
@@ -321,7 +304,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                     3 + GTValues.RNG.nextInt(2));
 
             // voids 25%
-            stack.setAmount(Math.max(0, stack.getAmount() * 3 / 4));
+            amount -= Math.ceilDiv(amount, 4);
 
             // apply chemical damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
@@ -334,7 +317,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
 
             // 1/10 chance to void everything and destroy the pipe
             if (GTValues.RNG.nextInt(10) == 0) {
-                stack.setAmount(0);
+                amount = 0;
                 level.removeBlock(this.getBlockPos(), false);
             }
         }
@@ -344,7 +327,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                     (isMelting ? 7 : 3) + GTValues.RNG.nextInt(2));
 
             // voids 75%
-            stack.setAmount(Math.max(0, stack.getAmount() / 4));
+            amount /= 4;
 
             // 1/4 chance to burn everything around it
             if (GTValues.RNG.nextInt(4) == 0) {
@@ -364,7 +347,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
 
             // 1/10 chance to void everything and burn the pipe
             if (GTValues.RNG.nextInt(10) == 0) {
-                stack.setAmount(0);
+                amount = 0;
                 level.setBlockAndUpdate(getBlockPos(), Blocks.FIRE.defaultBlockState());
             }
         }
@@ -374,7 +357,7 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
                     3 + GTValues.RNG.nextInt(2));
 
             // voids 75%
-            stack.setAmount(Math.max(0, stack.getAmount() / 4));
+            amount /= 4;
 
             // apply frost damage in area surrounding the pipe
             if (getOffsetTimer() % 20 == 0) {
@@ -389,13 +372,14 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
 
             // 1/10 chance to void everything and freeze the pipe
             if (GTValues.RNG.nextInt(10) == 0) {
-                stack.setAmount(0);
+                amount = 0;
                 level.removeBlock(getBlockPos(), false);
             }
         }
+        return amount;
     }
 
-    public void receivedFrom(Direction facing) {
+    public void receivedFrom(@Nullable Direction facing) {
         if (facing != null) {
             lastReceivedFrom |= (1 << facing.ordinal());
         }
@@ -434,14 +418,6 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
         return fluidTanks;
     }
 
-    public FluidStack[] getContainedFluids() {
-        FluidStack[] fluids = new FluidStack[getFluidTanks().length];
-        for (int i = 0; i < fluids.length; i++) {
-            fluids[i] = fluidTanks[i].getFluid();
-        }
-        return fluids;
-    }
-
     public static void spawnParticles(Level worldIn, BlockPos pos, Direction direction, ParticleOptions particleType,
                                       int particleCount) {
         if (worldIn instanceof ServerLevel serverLevel) {
@@ -475,45 +451,23 @@ public class FluidPipeBlockEntity extends PipeBlockEntity<FluidPipeType, FluidPi
 
         if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
                 mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
-            FluidStack[] fluids = getContainedFluids();
-            if (fluids != null) {
-                boolean allTanksEmpty = true;
-                for (int i = 0; i < fluids.length; i++) {
-                    if (fluids[i] != null) {
-                        if (fluids[i].isEmpty()) {
-                            continue;
-                        }
-
-                        allTanksEmpty = false;
-                        list.add(Component.translatable("behavior.portable_scanner.tank", i,
-                                Component.translatable(NumberUtils.formatGrouped(fluids[i].getAmount()))
-                                        .withStyle(ChatFormatting.GREEN),
-                                Component.translatable(NumberUtils.formatGrouped(getCapacityPerTank()))
-                                        .withStyle(ChatFormatting.YELLOW),
-                                fluids[i].getHoverName().copy()
-                                        .withStyle(ChatFormatting.GOLD)));
-                    }
-                }
-
-                if (allTanksEmpty) {
-                    list.add(Component.translatable("behavior.portable_scanner.tanks_empty"));
-                }
+            var tanks = getFluidTanks();
+            for (int i = 0; i < tanks.length; i++) {
+                var tank = tanks[i];
+                if (tank.isEmpty()) continue;
+                list.add(Component.translatable("behavior.portable_scanner.tank", i,
+                        Component.literal(NumberUtils.formatGrouped(tank.getAmountAsLong(0))).withStyle(ChatFormatting.GREEN),
+                        Component.literal(NumberUtils.formatGrouped(getCapacityPerTank())).withStyle(ChatFormatting.YELLOW),
+                        tank.getResource(0).getHoverName().copy().withStyle(ChatFormatting.GOLD)));
+            }
+            if (list.isEmpty()) {
+                list.add(Component.translatable("behavior.portable_scanner.tanks_empty"));
             }
         }
 
         return list;
     }
 
-    private static class FluidTransaction {
-
-        public final IFluidHandler target;
-        public final IFluidHandler pipeTank;
-        public int amount;
-
-        private FluidTransaction(IFluidHandler target, IFluidHandler pipeTank, int amount) {
-            this.target = target;
-            this.pipeTank = pipeTank;
-            this.amount = amount;
-        }
-    }
+    private record Destination(ResourceHandler<FluidResource> target, ResourceHandler<FluidResource> source,
+                               long capacity) {}
 }

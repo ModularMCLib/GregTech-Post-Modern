@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.data.materials;
 
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.attribute.FluidAttributes;
@@ -698,6 +699,7 @@ public class OrganicChemistryMaterials {
                         .translation(MinecraftLocale.ZH_CN, "聚乙烯醇缩丁醛"))
                 .ingot().fluid()
                 .color(0x3e7051).secondaryColor(0x535648)
+                .surface(SurfaceProperty.POLYMER)
                 .flags(GENERATE_PLATE, DISABLE_DECOMPOSITION, NO_SMASHING)
                 .components(Butyraldehyde, 1, PolyvinylAcetate, 1)
                 .register();

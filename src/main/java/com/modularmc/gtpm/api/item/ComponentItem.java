@@ -18,19 +18,18 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -39,7 +38,7 @@ import net.minecraft.world.level.LevelReader;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,16 +92,6 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
-                                TooltipFlag isAdvanced) {
-        for (IItemComponent component : components) {
-            if (component instanceof IAddInformation addInformation) {
-                addInformation.appendHoverText(stack, context, tooltipComponents, isAdvanced);
-            }
-        }
-    }
-
-    @Override
     public boolean isBarVisible(ItemStack stack) {
         for (IItemComponent component : components) {
             if (component instanceof IDurabilityBar durabilityBar) {
@@ -146,26 +135,6 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEnchantableItem enchantableItem && enchantableItem.isEnchantable(stack)) {
-                return true;
-            }
-        }
-        return super.isEnchantable(stack);
-    }
-
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEnchantableItem enchantableItem) {
-                return enchantableItem.getEnchantmentValue(stack);
-            }
-        }
-        return super.getEnchantmentValue(stack);
-    }
-
-    @Override
     public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         for (IItemComponent component : components) {
             if (component instanceof IEnchantableItem enchantableItem &&
@@ -177,7 +146,7 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         for (IItemComponent component : components) {
             if (component instanceof IAbilityItem abilityItem && abilityItem.canPerformAction(stack, action)) {
                 return true;
@@ -200,11 +169,11 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand usedHand) {
         for (IItemComponent component : components) {
             if (component instanceof IInteractionItem interactionItem) {
                 var result = interactionItem.use(player.getItemInHand(usedHand), level, player, usedHand);
-                if (result.getResult() != InteractionResult.PASS) {
+                if (result != InteractionResult.PASS) {
                     return result;
                 }
             }
@@ -227,22 +196,13 @@ public class ComponentItem extends Item
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
+        stack = super.finishUsingItem(stack, level, livingEntity);
         for (IItemComponent component : components) {
             if (component instanceof IInteractionItem interactionItem) {
                 stack = interactionItem.finishUsingItem(stack, level, livingEntity);
             }
         }
         return stack;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IInteractionItem interactionItem) {
-                return interactionItem.getUseAnimation(stack);
-            }
-        }
-        return super.getUseAnimation(stack);
     }
 
     @Override
@@ -272,17 +232,6 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        boolean result = false;
-        for (IItemComponent component : components) {
-            if (component instanceof IInteractionItem interactionItem) {
-                result |= interactionItem.hurtEnemy(stack, target, attacker);
-            }
-        }
-        return result;
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
         for (IItemComponent component : components) {
             if (component instanceof ICustomDescriptionId customDescriptionId) {
@@ -293,19 +242,6 @@ public class ComponentItem extends Item
             }
         }
         return super.getName(stack);
-    }
-
-    @Override
-    public String getDescriptionId(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof ICustomDescriptionId customDescriptionId) {
-                String langId = customDescriptionId.getItemDescriptionId(stack);
-                if (langId != null) {
-                    return langId;
-                }
-            }
-        }
-        return super.getDescriptionId(stack);
     }
 
     @Override
@@ -349,32 +285,20 @@ public class ComponentItem extends Item
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
         for (IItemComponent component : components) {
             if (component instanceof IItemLifeCycle lifeCycle) {
-                lifeCycle.inventoryTick(stack, level, entity, slotId, isSelected);
+                lifeCycle.inventoryTick(stack, level, entity, slot);
             }
         }
     }
 
     @Override
-    public ItemStack getCraftingRemainingItem(ItemStack itemStack) {
+    public @Nullable ItemStackTemplate getCraftingRemainder(ItemInstance input) {
         for (IItemComponent component : components) {
-            if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(itemStack);
-            }
+            if (component instanceof IRecipeRemainder remainder) return remainder.getCraftingRemainder(input);
         }
-        return super.getCraftingRemainingItem(itemStack);
-    }
-
-    @Override
-    public boolean hasCraftingRemainingItem(ItemStack stack) {
-        for (IItemComponent component : components) {
-            if (component instanceof IRecipeRemainder recipeRemainder) {
-                return recipeRemainder.getRecipeRemained(stack) != ItemStack.EMPTY;
-            }
-        }
-        return super.hasCraftingRemainingItem(stack);
+        return super.getCraftingRemainder(input);
     }
 
     @Override
@@ -388,42 +312,12 @@ public class ComponentItem extends Item
         return result;
     }
 
-    @Override
-    public @Nullable FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity) {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getFoodProperties(stack, entity);
-            }
-        }
-        return super.getFoodProperties(stack, entity);
-    }
-
-    @Override
-    public SoundEvent getEatingSound() {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getEatingSound();
-            }
-        }
-        return super.getEatingSound();
-    }
-
-    @Override
-    public SoundEvent getDrinkingSound() {
-        for (IItemComponent component : components) {
-            if (component instanceof IEdibleItem foodBehavior) {
-                return foodBehavior.getDrinkingSound();
-            }
-        }
-        return super.getDrinkingSound();
-    }
-
     /**
      * Attempts to get a fully charged variant of this electric item
      *
      * @param chargeAmount amount of charge
      * @return charged electric item stack
-     * @throws java.lang.IllegalStateException if this item is not electric item
+     * @throws IllegalStateException if this item is not electric item
      */
     public ItemStack getChargedStack(long chargeAmount) {
         ItemStack itemStack = getDefaultInstance();

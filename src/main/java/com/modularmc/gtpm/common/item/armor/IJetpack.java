@@ -94,8 +94,8 @@ public interface IJetpack {
     default void performFlying(@NotNull Player player, boolean flightEnabled, boolean hover, ItemStack stack) {
         double deltaY = player.getDeltaMovement().y();
 
-        if ((!flightEnabled || !hover) && player.getY() < player.level().getMinBuildHeight() - 5) {
-            performEHover(stack, player);
+        if ((!flightEnabled || !hover) && player.getY() < player.level().getMinY() - 5) {
+            if (!player.level().isClientSide()) performEHover(stack, player);
         } else if (!flightEnabled) {
             return;
         }
@@ -166,14 +166,17 @@ public interface IJetpack {
             }
 
             if (editMotion) {
-                int energyUsed = (int) Math
-                        .round(getEnergyPerUse() * (player.isSprinting() ? getSprintEnergyModifier() : 1));
-                drainEnergy(stack, energyUsed);
-                ArmorUtils.spawnParticle(player.level(), player, getParticle(), -0.6D);
+                if (player.level().isClientSide()) {
+                    ArmorUtils.spawnParticle(player.level(), player, getParticle(), -0.6D);
+                } else {
+                    int energyUsed = (int) Math.round(getEnergyPerUse() *
+                            (player.isSprinting() ? getSprintEnergyModifier() : 1));
+                    drainEnergy(stack, energyUsed);
+                }
             }
 
             // ensure that the player is actually using the jetpack to cancel fall damage
-            if (!player.level().isClientSide && (hover || flyKeyDown)) {
+            if (!player.level().isClientSide() && (hover || flyKeyDown)) {
                 player.fallDistance = 0;
                 if (player instanceof ServerPlayer serverPlayer) {
                     serverPlayer.connection.aboveGroundTickCount = 0;
@@ -192,10 +195,10 @@ public interface IJetpack {
         stack.update(GTDataComponents.ARMOR_DATA, GTArmor.EMPTY, armor -> armor
                 .setEnabled(true)
                 .setHover(true));
-        player.displayClientMessage(Component.translatable("metaarmor.jetpack.emergency_hover_mode"), true);
+        player.sendOverlayMessage(Component.translatable("metaarmor.jetpack.emergency_hover_mode"));
         player.fallDistance = 0;
 
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             if (player instanceof ServerPlayer) {
                 ((ServerPlayer) player).connection.aboveGroundTickCount = 0;
             }

@@ -9,16 +9,16 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
@@ -32,15 +32,13 @@ import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.me.helpers.IGridConnectedBlockEntity;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.joml.Vector3i;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 @TransPrefix(valuePrefix = "gtpm.placeholder_info")
 @VariantEnUS(id = "ae2crafting.0",
              value = "Returns information about auto-crafting in the ME network of the block this cover is on.")
@@ -152,10 +150,10 @@ public class GTAEPlaceholders {
     }
 
     private static long countItems(String id, IGrid grid) {
-        var key = ResourceLocation.parse(id);
+        var key = Identifier.parse(id);
         if (key == null) return 0;
         if (!BuiltInRegistries.ITEM.containsKey(key)) return 0;
-        Item item = BuiltInRegistries.ITEM.get(key);
+        Item item = BuiltInRegistries.ITEM.getValue(key);
         GenericStack stack = GenericStack.fromItemStack(new ItemStack(item, 1));
         if (stack == null) return 0;
         return grid.getStorageService().getInventory().getAvailableStacks().get(stack.what());
@@ -181,9 +179,9 @@ public class GTAEPlaceholders {
             }
             return count;
         }
-        var fluidId = ResourceLocation.parse(id);
+        var fluidId = Identifier.parse(id);
         if (!BuiltInRegistries.FLUID.containsKey(fluidId)) return 0;
-        Fluid fluid = BuiltInRegistries.FLUID.get(fluidId);
+        Fluid fluid = BuiltInRegistries.FLUID.getValue(fluidId);
         GenericStack stack = GenericStack.fromFluidStack(new FluidStack(fluid, 1));
         if (stack == null) return 0;
         return grid.getStorageService().getInventory().getAvailableStacks().get(stack.what());
@@ -213,7 +211,7 @@ public class GTAEPlaceholders {
                         PlaceholderUtils.checkRange("slot index", 1, 8, slot);
                         if (ctx.itemStackHandler() == null) throw new NotSupportedException();
                         return MultiLineComponent.literal(countItems(
-                                ItemFilter.loadFilter(ctx.itemStackHandler().getStackInSlot(slot - 1)), grid));
+                                ItemFilter.loadFilter(ItemUtil.getStack(ctx.itemStackHandler(), slot - 1)), grid));
                     } catch (NullPointerException e) {
                         throw new MissingItemException("filter", slot);
                     }

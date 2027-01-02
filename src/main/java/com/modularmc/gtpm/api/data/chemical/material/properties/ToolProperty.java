@@ -1,11 +1,15 @@
 package com.modularmc.gtpm.api.data.chemical.material.properties;
 
+import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
+import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
-import com.modularmc.gtpm.api.item.tool.MaterialToolTier;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.data.recipe.CustomTags;
+import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
@@ -108,8 +112,6 @@ public class ToolProperty implements IMaterialProperty {
     @Setter
     private int durabilityMultiplier = 1;
 
-    private MaterialToolTier toolTier;
-
     /**
      * Gen for given type
      */
@@ -158,11 +160,12 @@ public class ToolProperty implements IMaterialProperty {
         }
     }
 
-    public MaterialToolTier getTier(Material material) {
-        if (toolTier == null) {
-            toolTier = new MaterialToolTier(material);
-        }
-        return toolTier;
+    public ToolMaterial getTier(Material material) {
+        TagPrefix repair = VanillaRecipeHelper.isMaterialWood(material) ? TagPrefix.planks :
+                material.hasProperty(PropertyKey.INGOT) ? TagPrefix.ingot :
+                        material.hasProperty(PropertyKey.GEM) ? TagPrefix.gem : TagPrefix.plate;
+        return new ToolMaterial(CustomTags.INCORRECT_TOOL_TIERS[harvestLevel], durability * durabilityMultiplier,
+                harvestSpeed, attackDamage, enchantability, ChemicalHelper.getTag(repair, material));
     }
 
     public boolean hasType(GTToolType toolType) {

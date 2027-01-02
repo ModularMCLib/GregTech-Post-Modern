@@ -7,15 +7,14 @@ import com.modularmc.gtpm.api.client.bloom.EmissionStyle;
 import com.modularmc.gtpm.client.bloom.render.BloomPipeline;
 import com.modularmc.gtpm.client.bloom.render.EmissionBatches;
 import com.modularmc.gtpm.client.bloom.render.RenderState;
-import com.modularmc.gtpm.client.renderer.GTRenderTypes;
 import com.modularmc.gtpm.client.renderer.lod.ProjectedSize;
 import com.modularmc.gtpm.config.BloomSource;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.config.GTPMConfigHolder.ClientConfigs.BloomOptions;
-import com.modularmc.gtpm.core.mixins.client.bloom.LevelRendererAccessor;
 import com.modularmc.gtpm.integration.iris.IrisBloom;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -23,8 +22,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,15 +32,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.util.function.IntPredicate;
-
-import static org.lwjgl.opengl.GL30C.GL_DRAW_FRAMEBUFFER_BINDING;
-import static org.lwjgl.opengl.GL30C.glGetInteger;
 
 /** 主视图从进入世界绘制到 AFTER_LEVEL 分发结束只提交一次。所有操作均在渲染线程执行。 */
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
@@ -57,6 +53,7 @@ public final class BloomFrame implements DynamicBloom {
 
     private static final EmissionBatches DYNAMIC = new EmissionBatches();
     private static int viewDepth;
+    private static @Nullable ProjectedSize extracting;
     private static @Nullable BloomPipeline pipeline;
     private static @Nullable BloomFrame current;
     private static boolean failed;
@@ -65,8 +62,9 @@ public final class BloomFrame implements DynamicBloom {
     private final ClientLevel level;
     private final ProjectedSize projection;
     private final RenderTarget target;
-    private final int color;
-    private final int depth;
+    private final GpuTexture color;
+    private final GpuTexture depth;
+    private @Nullable Runnable terrain;
     private final int width;
     private final int height;
     private final BloomOptions options = GTPMConfigHolder.INSTANCE.client.bloom;
@@ -77,11 +75,36 @@ public final class BloomFrame implements DynamicBloom {
     private BloomFrame(Minecraft client, ClientLevel level) {
         this.level = level;
         target = client.getMainRenderTarget();
-        color = target.getColorTextureId();
-        depth = target.getDepthTextureId();
-        width = target.viewWidth;
-        height = target.viewHeight;
-        projection = new ProjectedSize(client.gameRenderer.getMainCamera(), RenderSystem.getProjectionMatrix(), height);
+        color = target.getColorTexture();
+        depth = target.getDepthTexture();
+        width = target.width;
+        height = target.height;
+        var camera = client.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+        projection = new ProjectedSize(client.gameRenderer.getMainCamera(), camera.projectionMatrix, height);
+    }
+
+    /** 主视图提取时共享屏幕尺寸，方块实体可在提交前完成 LOD 选择。 */
+    public static void extract(Camera camera, Runnable extractLevel) {
+        var client = Minecraft.getInstance();
+        var previous = extracting;
+        var state = client.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+        extracting = new ProjectedSize(camera, state.projectionMatrix, client.getMainRenderTarget().height);
+        try {
+            extractLevel.run();
+        } finally {
+            extracting = previous;
+        }
+    }
+
+    /** 只借用本帧可见区段及采样器，收集结束后随帧清除。 */
+    public static void captureTerrain(Runnable draw) {
+        var frame = current;
+        if (frame != null && frame.accepting()) frame.terrain = draw;
+    }
+
+    /** 发光地形重放期间使用的颜色目标，深度由世界持有。 */
+    public static RenderTarget emissionTarget() {
+        return pipeline.mask();
     }
 
     /** 嵌套世界渲染期间暂停外层入口，避免把次级视图的几何写入主视图。 */
@@ -96,13 +119,14 @@ public final class BloomFrame implements DynamicBloom {
     public static void begin() {
         if (viewDepth != 1) return;
         var client = Minecraft.getInstance();
-        if (current != null || client.level == null || client.gameRenderer.isPanoramicMode()) return;
+        if (current != null || client.level == null ||
+                client.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.isPanoramicMode) return;
         current = new BloomFrame(client, client.level);
     }
 
     public static @Nullable ProjectedSize projection() {
         var frame = current;
-        return frame != null && isWorldView() ? frame.projection : null;
+        return frame != null && isWorldView() ? frame.projection : extracting;
     }
 
     private static boolean isWorldView() {
@@ -129,10 +153,8 @@ public final class BloomFrame implements DynamicBloom {
     }
 
     private boolean matchesTarget() {
-        return target == Minecraft.getInstance().getMainRenderTarget() && color == target.getColorTextureId() &&
-                depth == target.getDepthTextureId() && depth > 0 && width > 0 && height > 0 &&
-                width == target.viewWidth && height == target.viewHeight && width == target.width &&
-                height == target.height;
+        return target == Minecraft.getInstance().getMainRenderTarget() && color == target.getColorTexture() &&
+                depth == target.getDepthTexture() && width == target.width && height == target.height;
     }
 
     public static boolean drawingOverlay() {
@@ -152,10 +174,7 @@ public final class BloomFrame implements DynamicBloom {
 
     @Override
     public @Nullable VertexConsumer emit(EmissionStyle style) {
-        if (this != current || !accepting() ||
-                (overlay ? !IrisBloom.inWorld() : glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING) != target.frameBufferId)) {
-            return null;
-        }
+        if (this != current || !accepting() || overlay && !IrisBloom.inWorld()) return null;
         try {
             return DYNAMIC.begin(style);
         } catch (RuntimeException failure) {
@@ -165,15 +184,13 @@ public final class BloomFrame implements DynamicBloom {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void afterBlockEntities(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+    public static void afterBlockEntities(RenderLevelStageEvent.AfterOpaqueFeatures event) {
         var client = Minecraft.getInstance();
-        if (event.getCamera() != client.gameRenderer.getMainCamera() ||
+        if (event.getLevelRenderState() != client.gameRenderer.getGameRenderState().levelRenderState ||
                 event.getLevelRenderer() != client.levelRenderer ||
-                (GTPM.MODS.IRIS.isLoaded() && IrisBloom.shadow()))
-            return;
+                GTPM.MODS.IRIS.isLoaded() && IrisBloom.shadow()) return;
         var frame = current;
-        if (viewDepth > 1 || client.gameRenderer.isPanoramicMode() ||
+        if (viewDepth > 1 || event.getLevelRenderState().cameraRenderState.isPanoramicMode ||
                 (frame != null && (frame.phase != Phase.OPEN || !isWorldView())))
             return;
 
@@ -184,33 +201,23 @@ public final class BloomFrame implements DynamicBloom {
             if (frame == null || current != frame) return;
             frame.phase = Phase.CLOSED;
             if (!frame.enabled() || !isWorldView()) return;
-            try (var state = new RenderState()) {
-                if (!frame.matchesTarget()) {
-                    if (frame.overlay) IrisBloom.warn("world target changed during collection");
-                    return;
-                }
-                if (!frame.overlay && !state.fullViewport(frame.target.frameBufferId, frame.width, frame.height))
-                    return;
-                if (pipeline == null) pipeline = new BloomPipeline(client.getResourceManager());
-                var active = pipeline;
-                IntPredicate collect = depth -> active.collect(frame.target, depth, frame.options, frame.source(),
-                        () -> drawEmission(event), DYNAMIC);
-                boolean collected = frame.overlay ? IrisBloom.collect(state, frame.width, frame.height, collect) :
-                        collect.test(frame.depth);
-                if (collected) frame.phase = Phase.READY;
-                else if (!frame.overlay) throw new IllegalStateException("Incomplete world bloom target");
+            if (!frame.matchesTarget()) {
+                if (frame.overlay) IrisBloom.warn("world target changed during collection");
+                return;
             }
+            if (pipeline == null) pipeline = new BloomPipeline(client.getResourceManager());
+            Runnable collect = () -> pipeline.collect(frame.target, frame.options, frame.source(), frame.terrain, DYNAMIC);
+            if (frame.overlay) {
+                if (!IrisBloom.collect(frame.depth, collect)) return;
+            } else {
+                collect.run();
+            }
+            frame.phase = Phase.READY;
         } catch (IOException | RuntimeException failure) {
             fail("collecting world emission", failure);
         } finally {
             DYNAMIC.discard();
         }
-    }
-
-    private static void drawEmission(RenderLevelStageEvent event) {
-        var camera = event.getCamera().getPosition();
-        ((LevelRendererAccessor) event.getLevelRenderer()).invokeRenderSectionLayer(GTRenderTypes.bloom(),
-                camera.x, camera.y, camera.z, event.getModelViewMatrix(), event.getProjectionMatrix());
     }
 
     public static void finish() {
@@ -220,7 +227,7 @@ public final class BloomFrame implements DynamicBloom {
         discardFrame();
         if (!ready || pipeline == null) return;
         try (var state = new RenderState()) {
-            if (!frame.matchesTarget() || !state.fullViewport(frame.target.frameBufferId, frame.width, frame.height) ||
+            if (!frame.matchesTarget() || !state.fullViewport(frame.width, frame.height) ||
                     (frame.overlay && !IrisBloom.finished())) {
                 if (frame.overlay) IrisBloom.warn("final image not available on the main target");
                 return;
@@ -262,8 +269,8 @@ public final class BloomFrame implements DynamicBloom {
     }
 
     @SubscribeEvent
-    public static void reload(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) resources -> release());
+    public static void reload(AddClientReloadListenersEvent event) {
+        event.addListener(GTPM.id("bloom"), (ResourceManagerReloadListener) resources -> release());
     }
 
     @SubscribeEvent

@@ -2,6 +2,7 @@ package com.modularmc.gtpm.common.cover;
 
 import com.modularmc.gtpm.api.blockentity.ConfigCopyHelper;
 import com.modularmc.gtpm.api.capability.ICoverable;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.cover.CoverBehavior;
 import com.modularmc.gtpm.api.cover.CoverDefinition;
 import com.modularmc.gtpm.api.cover.filter.ItemFilter;
@@ -18,7 +19,7 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
-import com.modularmc.gtpm.api.transfer.item.ItemHandlerDelegate;
+import com.modularmc.gtpm.api.transfer.SidedResourceHandler;
 import com.modularmc.gtpm.common.cover.data.FilterMode;
 import com.modularmc.gtpm.common.cover.data.ManualIOMode;
 
@@ -36,10 +37,10 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 @TransPrefix(valuePrefix = "cover")
@@ -63,7 +64,7 @@ public class ItemFilterCover extends CoverBehavior
     @SyncToClient
     @Getter
     protected FilterMode filterMode = FilterMode.FILTER_INSERT;
-    private FilteredItemHandlerWrapper itemFilterWrapper;
+    private SidedResourceHandler<ItemResource> itemFilterWrapper;
     @SaveField
     @Getter
     protected ManualIOMode allowFlow = ManualIOMode.DISABLED;
@@ -98,12 +99,13 @@ public class ItemFilterCover extends CoverBehavior
     }
 
     @Override
-    public @Nullable IItemHandlerModifiable getItemHandlerCap(IItemHandlerModifiable defaultValue) {
+    public @Nullable ResourceHandler<ItemResource> getItemHandlerCap(@Nullable ResourceHandler<ItemResource> defaultValue) {
         if (defaultValue == null) {
             return null;
         }
-        if (itemFilterWrapper == null || itemFilterWrapper.delegate != defaultValue) {
-            this.itemFilterWrapper = new FilteredItemHandlerWrapper(defaultValue);
+        if (itemFilterWrapper == null || itemFilterWrapper.getDelegate() != defaultValue) {
+            itemFilterWrapper = new SidedResourceHandler<>(defaultValue, IO.BOTH,
+                    resource -> allows(IO.IN, resource), resource -> allows(IO.OUT, resource));
         }
         return itemFilterWrapper;
     }
@@ -135,7 +137,7 @@ public class ItemFilterCover extends CoverBehavior
     }
 
     private GTLabelElement createLabel() {
-        GTLabelElement label = new GTLabelElement(60, 5, 111, 10, attachItem.getDescriptionId(), true);
+        GTLabelElement label = new GTLabelElement(60, 5, 111, 10, attachItem.getItemName());
         label.textStyle(style -> style
                 .textColor(0x404040)
                 .textShadow(false)
@@ -166,44 +168,11 @@ public class ItemFilterCover extends CoverBehavior
         }
     }
 
-    private class FilteredItemHandlerWrapper extends ItemHandlerDelegate {
-
-        public FilteredItemHandlerWrapper(IItemHandlerModifiable delegate) {
-            super(delegate);
+    private boolean allows(IO direction, ItemResource resource) {
+        if (!filterMode.filters(direction) && allowFlow != ManualIOMode.FILTERED) {
+            return allowFlow == ManualIOMode.UNFILTERED;
         }
-
-        @Override
-        public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            if (filterMode == FilterMode.FILTER_EXTRACT) {
-                if (allowFlow == ManualIOMode.DISABLED) {
-                    return stack;
-                }
-                if (allowFlow == ManualIOMode.UNFILTERED) {
-                    return super.insertItem(slot, stack, simulate);
-                }
-            }
-            if (!getItemFilter().test(stack)) {
-                return stack;
-            }
-            return super.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (filterMode == FilterMode.FILTER_INSERT) {
-                if (allowFlow == ManualIOMode.DISABLED) {
-                    return ItemStack.EMPTY;
-                }
-                if (allowFlow == ManualIOMode.UNFILTERED) {
-                    return super.extractItem(slot, amount, simulate);
-                }
-            }
-            ItemStack result = super.extractItem(slot, amount, true);
-            if (result.isEmpty() || !getItemFilter().test(result)) {
-                return ItemStack.EMPTY;
-            }
-            return simulate ? result : super.extractItem(slot, amount, false);
-        }
+        return resource.test(getItemFilter());
     }
 
     @Override

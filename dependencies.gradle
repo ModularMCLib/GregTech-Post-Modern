@@ -1,9 +1,11 @@
 def recipeViewer = providers.gradleProperty("recipeViewer").getOrElse("emi").toLowerCase(Locale.ROOT)
 
 configurations {
-    sodiumDistribution {
-        canBeConsumed = false
-        transitive = false
+    ["sodiumDistribution", "jechDistribution"].each { name ->
+        create(name) {
+            canBeConsumed = false
+            transitive = false
+        }
     }
 }
 
@@ -57,9 +59,6 @@ dependencies {
     compileOnly(forge.ftblibrary)
     compileOnly(forge.ftbteams)
     compileOnly(forge.ftbquests)
-    compileOnly(forge.resourcefullib)
-    compileOnly(forge.odyssey.allies)
-    compileOnly(forge.odyssey.quests)
 
     // Maps
     compileOnly(forge.ftbchunks)
@@ -92,7 +91,7 @@ dependencies {
     // Client-only runtime mods //
     clientLocalRuntime(forge.iris)
     clientLocalRuntime(forge.modernui)
-    clientLocalRuntime(forge.jech)
+    jechDistribution(forge.jech)
     renderNurseCfg(libs.renderNurse)
 
     //////////////////////////////////////////////////////
@@ -108,11 +107,6 @@ dependencies {
     extraLocalRuntime(forge.ftbteams)
     extraLocalRuntime(forge.ftbquests)
 
-    // Odyssey bundles Hermes and Olympus. Only Resourceful Lib needs a separate runtime dependency.
-//    extraLocalRuntime(forge.odyssey.allies) { transitive = false }
-//    extraLocalRuntime(forge.odyssey.quests) { transitive = false }
-    extraLocalRuntime(forge.resourcefullib)
-
 //    extraLocalRuntime(forge.xaerosminimap)
 //    extraLocalRuntime(forge.xaerosworldmap)
 //    extraLocalRuntime(forge.journeymap.forge)
@@ -122,17 +116,18 @@ dependencies {
         transitive = false
     }
     extraLocalRuntime(forge.observable)
+    extraLocalRuntime(forge.architectury)
     extraLocalRuntime(forge.kotlinforforge)
     //////////////////////////
 
 }
 
-// NeoForge discovers Sodium's launch service from the mods folder before loading its nested renderer.
+// Load each mod and its nested services in the same NeoForge module layer.
 [neoForge.runs.client, neoForge.runs.cleanClient].each { run ->
-    def prepareSodium = tasks.register("${run.name}Sodium", Copy) {
-        from(configurations.sodiumDistribution)
+    def prepareClientMods = tasks.register("${run.name}ModDistributions", Copy) {
+        from(configurations.sodiumDistribution) { rename { "gtpm-dev-sodium.jar" } }
+        from(configurations.jechDistribution) { rename { "gtpm-dev-jech.jar" } }
         into(run.gameDirectory.dir("mods"))
-        rename { "gtpm-dev-sodium.jar" }
     }
-    run.taskBefore(prepareSodium)
+    run.taskBefore(prepareClientMods)
 }

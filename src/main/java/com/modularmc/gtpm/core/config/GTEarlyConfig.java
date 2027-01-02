@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.core.config;
 
 import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.neoforge.data.loading.DatagenModLoader;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -32,12 +31,10 @@ public class GTEarlyConfig {
                 "Capture and composite world bloom. Requires restarting the client to take effect.");
 
         // hidden rules for dev-only mixins
-        addHiddenRule("dev", !FMLLoader.isProduction());
-        addHiddenRule("dev.datagen", DatagenModLoader.isRunningDataGen());
+        addHiddenRule("dev", !FMLLoader.getCurrent().isProduction());
 
         // hidden rules for mod dependencies
         enableIfModPresent("emi", "emi");
-        enableIfModPresent("jei", "jei");
 
         final String[] EMBEDDIUM_MOD_IDS = { "embeddium", "sodium" };
         final String[] SODIUM_MOD_IDS = { "sodium" };
@@ -299,7 +296,7 @@ public class GTEarlyConfig {
         if (modId.equals("optifine")) {
             return OPTIFINE_PRESENT;
         } else {
-            return FMLLoader.getLoadingModList().getModFileById(modId) != null;
+            return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
         }
     }
 

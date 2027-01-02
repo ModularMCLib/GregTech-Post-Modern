@@ -24,9 +24,9 @@ import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank
 import net.minecraft.world.entity.player.Player
 import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.FluidType
-import net.neoforged.neoforge.fluids.FluidUtil
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient
+import net.neoforged.neoforge.transfer.fluid.FluidUtil
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
@@ -36,7 +36,7 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 	TieredIOPartMachine(info, IO.IN),
 	IDistinctPart {
 	@SyncToClient
-	private val creativeTanks: Array<CustomFluidTank> = Array(SLOT_COUNT) { CustomFluidTank(FluidType.BUCKET_VOLUME) }
+	private val creativeTanks: Array<CustomFluidTank> = Array(SLOT_COUNT) { CustomFluidTank(FluidType.BUCKET_VOLUME.toLong()) }
 
 	@JvmField
 	@SaveField
@@ -75,24 +75,24 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 	fun setCreativeHatchFluid(slot: Int, fluid: FluidStack) {
 		if (slot !in 0..<SLOT_COUNT) return
 		if (fluid.isEmpty) {
-			tank.setFluidInTank(slot, FluidStack.EMPTY)
+			tank.storages[slot].set(FluidStack.EMPTY)
 			syncDataHolder.markClientSyncFieldDirty("creativeTanks")
 			return
 		}
 		for (i in 0..<SLOT_COUNT) {
 			if (i == slot) continue
-			val existing = tank.getFluidInTank(i)
+			val existing = FluidUtil.getStack(tank, i)
 			if (!existing.isEmpty && FluidStack.isSameFluidSameComponents(existing, fluid)) {
 				return
 			}
 		}
-		tank.setFluidInTank(slot, fluid.copyWithAmount(FluidType.BUCKET_VOLUME))
+		tank.storages[slot].set(fluid.copyWithAmount(FluidType.BUCKET_VOLUME))
 		syncDataHolder.markClientSyncFieldDirty("creativeTanks")
 	}
 
 	private fun createPhantomSlot(player: Player, slotIndex: Int, x: Int, y: Int): GTPhantomFluidSlotElement {
 		val slot = object : GTPhantomFluidSlotElement(
-			{ creativeTanks[slotIndex].fluid },
+			{ FluidUtil.getStack(creativeTanks[slotIndex], 0) },
 			{ updateSlot(player, slotIndex, it) },
 			{ FluidType.BUCKET_VOLUME },
 		) {
@@ -112,7 +112,8 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 					if (carried.isEmpty) {
 						slot.setFluid(FluidStack.EMPTY)
 					} else {
-						FluidUtil.getFluidContained(carried).ifPresent { fluid ->
+						val fluid = FluidUtil.getFirstStackContained(carried)
+						if (!fluid.isEmpty) {
 							slot.setFluid(fluid.copyWithAmount(FluidType.BUCKET_VOLUME))
 						}
 					}
@@ -165,7 +166,7 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 	private class InfinityFluidTank(storages: List<CustomFluidTank>) : NotifiableFluidTank(storages, IO.IN, IO.NONE) {
 		private fun matchesAny(ingredient: FluidIngredient): Boolean {
 			for (storage in storages) {
-				val stack = storage.fluid
+				val stack = FluidUtil.getStack(storage, 0)
 				if (!stack.isEmpty && ingredient.test(stack)) return true
 			}
 			return false
@@ -176,7 +177,7 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 			var left: ObjectArrayList<Content>? = null
 			for (entry in demands) {
 				val fluid = (entry.content as SizedFluidIngredient).ingredient()
-				if (fluid.hasNoFluids() || matchesAny(fluid)) continue
+				if (fluid.fluids().isEmpty() || matchesAny(fluid)) continue
 				if (left == null) left = ObjectArrayList(demands.size)
 				left.add(entry)
 			}
@@ -190,7 +191,7 @@ class CreativeInputHatchPartMachine(info: BlockEntityCreationInfo) :
 				val ingredient = iterator.next()
 				val raw = ingredient.ingredient()
 				val fluid = (raw as? IntProviderFluidIngredient)?.inner ?: raw
-				if (ingredient.amount() <= 0 || fluid.hasNoFluids() || matchesAny(fluid)) {
+				if (ingredient.amount() <= 0 || fluid.fluids().isEmpty() || matchesAny(fluid)) {
 					iterator.remove()
 				}
 			}

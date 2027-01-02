@@ -10,23 +10,23 @@ import net.minecraft.world.inventory.MenuType
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView
-import mezz.jei.api.recipe.RecipeType
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext
 import mezz.jei.api.recipe.transfer.IRecipeTransferError
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper
 import mezz.jei.api.recipe.transfer.RecipeTransferResult
+import mezz.jei.api.recipe.types.IRecipeType
 
 import java.util.Optional
 
 /** 把 GT 配方 ID 转移到样板编辑器，保持机器的库存槽不变。*/
 @JvmRecord
-data class PatternRecipeTransfer(val type: RecipeType<GTRecipeDefinition>, val helper: IRecipeTransferHandlerHelper) : IRecipeTransferHandler<ModularUIContainerMenu, GTRecipeDefinition> {
+data class PatternRecipeTransfer(val type: IRecipeType<GTRecipeDefinition>, val helper: IRecipeTransferHandlerHelper) : IRecipeTransferHandler<ModularUIContainerMenu, GTRecipeDefinition> {
 	override fun getContainerClass(): Class<out ModularUIContainerMenu> = GTMachineUIContainerMenu::class.java
 
 	override fun getMenuType(): Optional<MenuType<ModularUIContainerMenu>> = Optional.of(UIRegistry.MENU.get())
 
-	override fun getRecipeType(): RecipeType<GTRecipeDefinition> = type
+	override fun getRecipeType(): IRecipeType<GTRecipeDefinition> = type
 
 	override fun transferRecipe(context: IRecipeTransferContext<GTRecipeDefinition, ModularUIContainerMenu>, doTransfer: Boolean): IRecipeTransferError? {
 		val error = transfer(context.container, context.recipe, doTransfer)

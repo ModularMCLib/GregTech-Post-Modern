@@ -3,6 +3,7 @@ package com.modularmc.gtpm.common.machine.multiblock.steam;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTComponentPanelElement;
@@ -165,7 +166,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
 
                 if (drained > 0) {
                     // fill steam
-                    var fillSteam = List.of(SizedFluidIngredient.of(GTMaterials.Steam.getFluid(steamGenerated)));
+                    var fillSteam = List.of(GTMaterials.Steam.asSingleFluidIngredient(steamGenerated));
                     for (var tank : getCapabilitiesFlat(IO.OUT, FluidRecipeCapability.CAP)) {
                         fillSteam = (List<SizedFluidIngredient>) tank.handleRecipe(IO.OUT, null, fillSteam, false);
                         if (fillSteam == null) break;
@@ -233,7 +234,7 @@ public class LargeBoilerMachine extends WorkableMultiblockMachine
 
             var throttleText = Component.translatable("gtpm.multiblock.large_boiler.throttle",
                     ChatFormatting.AQUA.toString() + getThrottle() + "%")
-                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(
                             Component.translatable("gtpm.multiblock.large_boiler.throttle.tooltip"))));
             textList.add(throttleText);
 

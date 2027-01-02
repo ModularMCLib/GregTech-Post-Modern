@@ -15,7 +15,7 @@ import net.minecraft.world.item.Items;
 
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNull;
@@ -24,9 +24,10 @@ import java.util.function.Function;
 
 public class GTBedrockOreInfoCategory extends ModularUIRecipeCategory<Holder<BedrockOreDefinition>> {
 
+    // JEI takes a runtime class token, which cannot retain the holder type parameter.
     @SuppressWarnings({ "rawtypes", "unchecked" })
-    public final static RecipeType<Holder<BedrockOreDefinition>> RECIPE_TYPE = new RecipeType(
-            GTPM.id("bedrock_ore_diagram"), Holder.class);
+    public final static IRecipeType<Holder<BedrockOreDefinition>> RECIPE_TYPE = IRecipeType.create(
+            GTPM.id("bedrock_ore_diagram"), (Class) Holder.class);
     private final int width;
     private final int height;
     private final IDrawable icon;
@@ -41,21 +42,20 @@ public class GTBedrockOreInfoCategory extends ModularUIRecipeCategory<Holder<Bed
     public static void registerRecipes(IRecipeRegistration registry) {
         var level = Minecraft.getInstance().level;
         var bedrockOres = level.registryAccess()
-                .registryOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY);
-        registry.addRecipes(RECIPE_TYPE, bedrockOres.holders()
+                .lookupOrThrow(GTRegistries.BEDROCK_ORE_REGISTRY);
+        registry.addRecipes(RECIPE_TYPE, bedrockOres.listElements()
                 .filter(ore -> ore.value().canGenerate())
                 .<Holder<BedrockOreDefinition>>map(Function.identity())
                 .toList());
     }
 
     public static void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalyst(GTItems.PROSPECTOR_HV.asStack(), RECIPE_TYPE);
-        registration.addRecipeCatalyst(GTItems.PROSPECTOR_LuV.asStack(), RECIPE_TYPE);
+        registration.addCraftingStation(RECIPE_TYPE, GTItems.PROSPECTOR_HV.asStack(), GTItems.PROSPECTOR_LuV.asStack());
     }
 
     @NotNull
     @Override
-    public RecipeType<Holder<BedrockOreDefinition>> getRecipeType() {
+    public IRecipeType<Holder<BedrockOreDefinition>> getRecipeType() {
         return RECIPE_TYPE;
     }
 

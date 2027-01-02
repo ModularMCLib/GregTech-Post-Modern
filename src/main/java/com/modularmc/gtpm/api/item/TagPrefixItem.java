@@ -7,11 +7,12 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.DustProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.client.renderer.item.TagPrefixItemRenderer;
 import com.modularmc.gtpm.common.data.GTDamageTypes;
 
-import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,21 +20,19 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.level.block.entity.FuelValues;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
-public class TagPrefixItem extends Item {
+public class TagPrefixItem extends Item implements IAddInformation {
 
     public final TagPrefix tagPrefix;
     public final Material material;
 
     public TagPrefixItem(Properties properties, TagPrefix tagPrefix, Material material) {
-        super(properties);
+        super(properties.overrideDescription(tagPrefix.getUnlocalizedName()));
         this.tagPrefix = tagPrefix;
         this.material = material;
         if (GTPM.isClientSide()) {
@@ -42,42 +41,26 @@ public class TagPrefixItem extends Item {
     }
 
     @Override
-    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType) {
+    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType, FuelValues fuelValues) {
         return getItemBurnTime();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor tintColor(Material material) {
-        return (itemStack, index) -> material.getLayerARGB(index);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
                                 TooltipFlag isAdvanced) {
-        super.appendHoverText(stack, context, tooltipComponents, isAdvanced);
         if (this.tagPrefix.tooltip() != null) {
             this.tagPrefix.tooltip().accept(material, tooltipComponents);
         }
     }
 
     @Override
-    public String getDescriptionId() {
-        return tagPrefix.getUnlocalizedName(material);
-    }
-
-    @Override
-    public Component getDescription() {
+    public Component getName(ItemStack stack) {
         return tagPrefix.getLocalizedName(material);
     }
 
     @Override
-    public Component getName(ItemStack stack) {
-        return getDescription();
-    }
-
-    @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
         if (entity instanceof LivingEntity livingEntity) {
             if (livingEntity.tickCount % 20 == 0) {
                 if (tagPrefix != TagPrefix.ingotHot || !material.hasProperty(PropertyKey.BLAST))

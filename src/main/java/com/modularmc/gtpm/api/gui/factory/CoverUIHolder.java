@@ -12,12 +12,11 @@ import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,18 +25,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 menu holder for cover UIs opened from a coverable block face.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContainerUIHolder {
 
     private final Player player;
@@ -45,7 +42,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
     private final BlockPos interactionAnchor;
     private final BooleanSupplier interactionAnchorValid;
     private final Direction side;
-    private final ResourceLocation coverDefinitionId;
+    private final Identifier coverDefinitionId;
     @Nullable
     private final CoverBehavior openedCover;
     @Nullable
@@ -68,7 +65,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
     }
 
     public CoverUIHolder(Player player, BlockPos pos, Direction side,
-                         ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                         Identifier coverDefinitionId, UUID actionSessionId) {
         this(player, pos, side, coverDefinitionId, null, actionSessionId, pos, () -> true);
     }
 
@@ -76,12 +73,12 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
      * Reconstructs the client holder with the server-displayed interaction anchor but no authoritative validity.
      */
     public CoverUIHolder(Player player, BlockPos pos, BlockPos interactionAnchor, Direction side,
-                         ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                         Identifier coverDefinitionId, UUID actionSessionId) {
         this(player, pos, side, coverDefinitionId, null, actionSessionId, interactionAnchor, () -> true);
     }
 
     private CoverUIHolder(Player player, BlockPos pos, Direction side,
-                          ResourceLocation coverDefinitionId,
+                          Identifier coverDefinitionId,
                           @Nullable CoverBehavior openedCover,
                           @Nullable UUID actionSessionId,
                           BlockPos interactionAnchor,
@@ -98,7 +95,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
 
     static ModularUIContainerMenu read(int windowId, Inventory inventory, RegistryFriendlyByteBuf data) {
         CoverUIHolder holder = new CoverUIHolder(inventory.player,
-                data.readBlockPos(), data.readBlockPos(), data.readEnum(Direction.class), data.readResourceLocation(),
+                data.readBlockPos(), data.readBlockPos(), data.readEnum(Direction.class), data.readIdentifier(),
                 data.readUUID());
         return new GTCoverUIContainerMenu(UIRegistry.MENU.get(), windowId, inventory, holder);
     }
@@ -133,7 +130,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
     }
 
     @Override
-    public ResourceLocation getCoverDefinitionId() {
+    public Identifier getCoverDefinitionId() {
         return coverDefinitionId;
     }
 
@@ -210,7 +207,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
         buffer.writeBlockPos(pos);
         buffer.writeBlockPos(interactionAnchor);
         buffer.writeEnum(side);
-        buffer.writeResourceLocation(coverDefinitionId);
+        buffer.writeIdentifier(coverDefinitionId);
         buffer.writeUUID(getActionSessionId());
     }
 
@@ -242,7 +239,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
     }
 
     void close(Player player) {
-        if (player.level().isClientSide || serverCloseNotified) {
+        if (player.level().isClientSide() || serverCloseNotified) {
             return;
         }
         serverCloseNotified = true;
@@ -253,12 +250,12 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
             openedProvider.onUIClosed();
         } catch (RuntimeException exception) {
             GTPM.LOGGER.error("Failed to close LDLib2 cover UI {} for player {} at {} on {}", coverDefinitionId,
-                    player.getGameProfile().getName(), pos, side, exception);
+                    player.getGameProfile().name(), pos, side, exception);
         }
     }
 
     boolean matchesActionSession(ServerPlayer player, BlockPos pos, Direction side,
-                                 ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                                 Identifier coverDefinitionId, UUID actionSessionId) {
         return openedCover != null && !serverCloseNotified && isInteractionAnchorValid() &&
                 this.player == player && this.pos.equals(pos) &&
                 this.side == side && this.coverDefinitionId.equals(coverDefinitionId) &&
@@ -268,7 +265,7 @@ public final class CoverUIHolder implements UICoverHolder, MenuProvider, IContai
 
     @Nullable
     BlockPos getInteractionAnchorForAction(ServerPlayer player, BlockPos pos, Direction side,
-                                           ResourceLocation coverDefinitionId, UUID actionSessionId) {
+                                           Identifier coverDefinitionId, UUID actionSessionId) {
         return matchesActionSession(player, pos, side, coverDefinitionId, actionSessionId) ?
                 interactionAnchor : null;
     }

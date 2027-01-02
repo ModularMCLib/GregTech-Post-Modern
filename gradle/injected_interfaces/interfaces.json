@@ -2,9 +2,6 @@
     "net/minecraft/core/MappedRegistry": [
         "com/modularmc/gtpm/core/IMappedRegistryAccess"
     ],
-    "net/minecraft/client/renderer/block/model/BakedQuad": [
-        "com/modularmc/gtpm/core/util/extensions/BakedQuadExt"
-    ],
     "com/mojang/blaze3d/vertex/VertexConsumer": [
         "com/modularmc/gtpm/core/util/extensions/VertexConsumerExt"
     ]

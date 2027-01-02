@@ -28,24 +28,20 @@ import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import lombok.Getter;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.stream.IntStream;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class MufflerPartMachine extends MultiblockPartMachine implements ITieredMachine {
 
     @Getter
@@ -73,10 +69,11 @@ public class MufflerPartMachine extends MultiblockPartMachine implements ITiered
     //////////////////////////////////////
 
     public void recoverItemsTable(ItemStack... recoveryItems) {
-        int numRolls = Math.min(recoveryItems.length, inventory.getSlots());
+        int numRolls = Math.min(recoveryItems.length, inventory.size());
         IntStream.range(0, numRolls).forEach(slot -> {
             if (calculateChance()) {
-                ItemHandlerHelper.insertItemStacked(inventory, recoveryItems[slot].copy(), false);
+                var stack = recoveryItems[slot];
+                if (!stack.isEmpty()) ResourceHandlerUtil.insertStacking(inventory, ItemResource.of(stack), stack.getCount(), null);
             }
         });
     }
@@ -95,7 +92,6 @@ public class MufflerPartMachine extends MultiblockPartMachine implements ITiered
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
         for (MultiblockControllerMachine controller : getControllers()) {
@@ -190,7 +186,7 @@ public class MufflerPartMachine extends MultiblockPartMachine implements ITiered
 
     @Override
     public UI createUI(Player player, MachineUIHolder holder) {
-        int rowSize = (int) Math.sqrt(inventory.getSlots());
+        int rowSize = (int) Math.sqrt(inventory.size());
         int xOffset = rowSize == 10 ? 9 : 0;
         int rootWidth = 176 + xOffset * 2;
         int rootHeight = 18 + 18 * rowSize + 94;

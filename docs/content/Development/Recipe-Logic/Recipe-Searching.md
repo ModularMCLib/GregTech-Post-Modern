@@ -40,10 +40,10 @@ title: 配方搜索与索引
 `createCustomRecipe` 在当前世界的主线程上执行。只读物料，返回新建的 `GTRecipe`，或返回 `null` 继续搜索。不要跨调用保存列表，也不要在搜索时扣料。装罐机的 `CannerLogic` 在单件容器副本上试装流体，实际消耗由配方执行流程负责。
 
 
-## JEI 与 EMI 的展示索引
+## JEI 的展示索引
 
 客户端处理 `RecipesUpdatedEvent` 时，用完整配方列表重建各类型的展示数据。代理配方根据来源生成展示定义。自定义逻辑通过 `buildRepresentativeRecipes` 的接收器提交演示定义，并在定义上指定分类。
 
-分类和研究索引构建完成后一起发布给 JEI 和 EMI。每轮重载也提交空类型，删除配方和切换服务器时不会保留旧条目。
+分类和研究索引构建完成后一起发布给 JEI。每轮重载也提交空类型，删除配方和切换服务器时不会保留旧条目。
 
-查看器从展示定义读取物品、流体、能耗和条件。多方块结构是单独的预览类别，所需材料按预览选项求解。 [配方展示刷新](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmc/gtpm/integration/xei/RecipeDisplayReload.java)
+查看器从展示定义读取物品、流体、能耗和条件。多方块结构是单独的预览类别，所需材料按预览选项求解。 [配方展示刷新](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/integration/xei/RecipeDisplayReload.java)

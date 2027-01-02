@@ -34,11 +34,6 @@ public class SerializerLong implements IContentSerializer<Long> {
     }
 
     @Override
-    public Long defaultValue() {
-        return 0L;
-    }
-
-    @Override
     public Class<Long> contentClass() {
         return Long.class;
     }

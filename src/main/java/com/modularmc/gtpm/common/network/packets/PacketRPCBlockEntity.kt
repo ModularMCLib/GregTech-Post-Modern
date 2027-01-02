@@ -12,20 +12,20 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.neoforged.neoforge.network.handling.IPayloadContext
 
 /** LDLib2-style bidirectional block holder transport; nested receivers belong to its root storage. */
-class PacketRPCBlockEntity(private val pos: BlockPos, private val blockEntityType: ResourceLocation, private val data: ManagedRPC) : CustomPacketPayload {
+class PacketRPCBlockEntity(private val pos: BlockPos, private val blockEntityType: Identifier, private val data: ManagedRPC) : CustomPacketPayload {
 	constructor(block: BlockEntity, data: ManagedRPC) : this(block.blockPos, requireNotNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(block.type)), data)
 
-	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readBlockPos(), buffer.readResourceLocation(), ManagedRPC(buffer))
+	private constructor(buffer: RegistryFriendlyByteBuf) : this(buffer.readBlockPos(), buffer.readIdentifier(), ManagedRPC(buffer))
 
 	private fun encode(buffer: RegistryFriendlyByteBuf) {
 		buffer.writeBlockPos(pos)
-		buffer.writeResourceLocation(blockEntityType)
+		buffer.writeIdentifier(blockEntityType)
 		data.write(buffer)
 	}
 

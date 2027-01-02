@@ -3,13 +3,11 @@ package com.modularmc.gtpm.core.mixins.ftbchunks;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksOptions;
 import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksRenderer;
-import com.modularmc.gtpm.integration.map.ftbchunks.veins.fluid.FluidVeinIcon;
 import com.modularmc.gtpm.integration.map.ftbchunks.veins.fluid.FluidVeinWidget;
 
-import dev.ftb.mods.ftbchunks.client.gui.LargeMapScreen;
-import dev.ftb.mods.ftbchunks.client.gui.MapIconWidget;
-import dev.ftb.mods.ftbchunks.client.gui.RegionMapPanel;
-import dev.ftb.mods.ftblibrary.ui.Panel;
+import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
+import dev.ftb.mods.ftbchunks.client.gui.map.RegionMapPanel;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Panel;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,44 +20,37 @@ public abstract class RegionMapPanelMixin extends Panel {
 
     @Shadow
     @Final
-    LargeMapScreen largeMap;
+    private LargeMapScreen largeMapScreen;
 
     @Shadow
-    int regionMinX;
+    private int regionMinX;
 
     @Shadow
-    int regionMinZ;
+    private int regionMinZ;
 
     public RegionMapPanelMixin(Panel panel) {
         super(panel);
     }
 
-    @Inject(method = "addWidgets",
-            at = @At(value = "INVOKE", target = "Ldev/ftb/mods/ftbchunks/client/gui/RegionMapPanel;alignWidgets()V"))
+    // FTB draws foreground widgets in insertion order and dispatches clicks in reverse. Keep waypoints on top.
+    @Inject(method = "addWidgets", at = @At("HEAD"))
     private void gtceu$injectAddWidgets(CallbackInfo ci) {
         if (!GTPMConfigHolder.INSTANCE.compat.minimap.toggle.ftbChunksIntegration) return;
         if (FTBChunksOptions.showLayer("bedrock_fluids")) {
-            FTBChunksRenderer.fluidElements.row(largeMap.currentDimension()).forEach((pos, icon) -> {
-                var widget = new FluidVeinWidget((RegionMapPanel) (Object) this, icon);
-                add(widget);
-            });
+            var panel = (RegionMapPanel) (Object) this;
+            for (var icon : FTBChunksRenderer.fluidElements.row(largeMapScreen.currentDimension()).values()) {
+                add(new FluidVeinWidget(panel, icon));
+            }
         }
     }
 
     @Inject(method = "alignWidgets", at = @At(value = "TAIL"))
     private void gtceu$injectAlignWidgets(CallbackInfo ci) {
         if (!GTPMConfigHolder.INSTANCE.compat.minimap.toggle.ftbChunksIntegration) return;
-        var regionSize = largeMap.getRegionTileSize();
-        var chunkSize = largeMap.getRegionTileSize() / 32;
+        var regionSize = largeMapScreen.getRegionTileSize();
+        var chunkSize = regionSize / 32;
         for (var widget : widgets) {
-            if (widget instanceof MapIconWidget w && w.getMapIcon() instanceof FluidVeinIcon icon) {
-                var chunkPos = icon.getChunkPos();
-
-                var x = (chunkPos.getRegionX() - regionMinX) * regionSize + chunkPos.getRegionLocalX() * chunkSize;
-                var y = (chunkPos.getRegionZ() - regionMinZ) * regionSize + chunkPos.getRegionLocalZ() * chunkSize;
-                icon.setSize(chunkSize);
-                w.setPosAndSize(x, y, chunkSize, chunkSize);
-            } else if (widget instanceof FluidVeinWidget w) {
+            if (widget instanceof FluidVeinWidget w) {
                 var chunkPos = w.getMapIcon().getChunkPos();
 
                 var x = (chunkPos.getRegionX() - regionMinX) * regionSize + chunkPos.getRegionLocalX() * chunkSize;

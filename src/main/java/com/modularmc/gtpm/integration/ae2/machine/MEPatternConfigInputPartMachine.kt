@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.capability.recipe.IO
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank
-import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient
@@ -19,9 +18,9 @@ import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEFluidList
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAEItemList
 import com.modularmc.gtpm.integration.ae2.slot.ExportOnlyAESlot
 
-import com.modularmc.mmclutils.utils.MathUtils
 
 import net.minecraft.world.item.ItemStack
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import appeng.api.config.Actionable
 import appeng.api.crafting.IPatternDetails
@@ -51,7 +50,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 	private val fluids: Array<ExportOnlyAEFluidList>
 
 	@SaveField
-	val catalysts: Array<NotifiableItemStackHandler>
+	val catalysts: Array<PatternCatalystItems>
 
 	@SaveField
 	val tanks: Array<NotifiableFluidTank>
@@ -66,7 +65,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 
 	@SaveField
 	@SyncToClient
-	val thresholds = IntArray(GROUPS) { 32 }
+	val thresholds = LongArray(GROUPS) { 32L }
 
 	private val ports: ObjectList<RecipeHandlerList> = ObjectArrayList<RecipeHandlerList>(GROUPS)
 	private val details = arrayOfNulls<IPatternDetails>(GROUPS)
@@ -100,7 +99,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 		tanks = Array(GROUPS) { groups[it].tank }
 	}
 
-	private class SupplyGroup(val items: ExportOnlyAEItemList, val fluids: ExportOnlyAEFluidList, val catalysts: NotifiableItemStackHandler, val tank: NotifiableFluidTank)
+	private class SupplyGroup(val items: ExportOnlyAEItemList, val fluids: ExportOnlyAEFluidList, val catalysts: PatternCatalystItems, val tank: NotifiableFluidTank)
 
 	public override fun onLoad() {
 		super.onLoad()
@@ -116,9 +115,9 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 	fun requestsCrafting(group: Int): Boolean = (crafting and (1 shl group)) != 0
 
 	@RPCMethod
-	fun configureSupply(group: Int, pattern: ItemStack, copies: Int, gate: Int, limit: Int, request: Boolean) {
+	fun configureSupply(group: Int, pattern: ItemStack, copies: Int, gate: Int, limit: Long, request: Boolean) {
 		if (group !in 0..<GROUPS || copies < 1 || gate !in 0..2 || limit < 1) return
-		if (!ItemStack.isSameItemSameComponents(pattern, patterns.getStackInSlot(group))) return
+		if (!ItemStack.isSameItemSameComponents(pattern, ItemUtil.getStack(patterns, group))) return
 		batches[group] = copies
 		gates[group] = gate
 		thresholds[group] = limit
@@ -127,14 +126,14 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 
 	override fun updateInputs(grid: IGrid, network: MEStorage) {
 		for (i in 0..<GROUPS) {
-			if (dirty) details[i] = PatternDetailsHelper.decodePattern(patterns.getStackInSlot(i), level)
+			if (dirty) details[i] = PatternDetailsHelper.decodePattern(ItemUtil.getStack(patterns, i), level)
 			val pattern = details[i]
 			val active = pattern != null && when (gates[i]) {
 				0 -> true
 
 				1 -> network.extract(
 					pattern.primaryOutput.what(),
-					thresholds[i].toLong(),
+					thresholds[i],
 					Actionable.SIMULATE,
 					actionSource,
 				) < thresholds[i]
@@ -176,15 +175,17 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 			val stack = input.possibleInputs.firstOrNull() ?: return false
 			val key = stack.what()
 			if (key !is AEItemKey && key !is AEFluidKey) return false
-			val count = MathUtils.saturatedMultiplyNonNegative(input.multiplier, copies)
-			val total = MathUtils.saturatedMultiplyNonNegative(count, stack.amount())
-			if (total <= 0 || total > Int.MAX_VALUE - desired.getLong(key)) return false
-			desired.addTo(key, total)
+			val multiplier = input.multiplier
+			val amount = stack.amount()
+			if (multiplier <= 0 || amount <= 0) return false
+			val remaining = Long.MAX_VALUE - desired.getLong(key)
+			if (copies > remaining / multiplier / amount) return false
+			desired.addTo(key, copies * multiplier * amount)
 		}
 		return true
 	}
 
-	private fun supply(network: MEStorage, slot: ExportOnlyAESlot, desired: GenericStack?) {
+	private fun supply(network: MEStorage, slot: ExportOnlyAESlot<*>, desired: GenericStack?) {
 		if (slot.getConfig() != desired) slot.setConfig(desired)
 		if (desired == null && slot.getStock() == null) return
 		replenish(network, slot)
@@ -197,7 +198,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 				for (slot in fluids[i].getInventory()) supply(storage, slot, null)
 			}
 		}
-		patterns.dropInventoryInWorld(getLevel(), getBlockPos())
+		getLevel()?.let { patterns.dropInventoryInWorld(it, getBlockPos()) }
 		super.onMachineDestroyed()
 	}
 
@@ -210,9 +211,7 @@ class MEPatternConfigInputPartMachine(info: BlockEntityCreationInfo) : MEInputPa
 			return
 		}
 		val menu = player.containerMenu
-		val held = menu.carried
-		val storage = catalysts[group].storage
-		menu.carried = if (held.isEmpty) storage.extractItem(slot, 64, false) else storage.insertItem(slot, held, false)
+		catalysts[group].click(menu, slot)
 	}
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement = MEPatternSupplyPage(this, shell)

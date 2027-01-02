@@ -16,7 +16,7 @@ import net.minecraft.core.RegistryCodecs;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -75,7 +75,7 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
 
     public static AdjacentBlockCondition fromTags(Collection<TagKey<Block>> tags) {
         return new AdjacentBlockCondition(tags.stream()
-                .<HolderSet<Block>>map(BuiltInRegistries.BLOCK::getOrCreateTag)
+                .<HolderSet<Block>>map(BuiltInRegistries.BLOCK::getOrThrow)
                 .toList());
     }
 
@@ -134,12 +134,12 @@ public class AdjacentBlockCondition extends RecipeCondition<AdjacentBlockConditi
             this.resolvedBlocks.clear();
 
             Block blockA = BuiltInRegistries.BLOCK
-                    .get(ResourceLocation.parse(RecipeData.getString(recipe.data, "blockA")));
+                    .getValue(Identifier.parse(RecipeData.getString(recipe.data, "blockA")));
             if (!blockA.defaultBlockState().isAir()) {
                 this.resolvedBlocks.add(HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(blockA)));
             }
             Block blockB = BuiltInRegistries.BLOCK
-                    .get(ResourceLocation.parse(RecipeData.getString(recipe.data, "blockB")));
+                    .getValue(Identifier.parse(RecipeData.getString(recipe.data, "blockB")));
             if (!blockB.defaultBlockState().isAir()) {
                 this.resolvedBlocks.add(HolderSet.direct(BuiltInRegistries.BLOCK.wrapAsHolder(blockB)));
             }

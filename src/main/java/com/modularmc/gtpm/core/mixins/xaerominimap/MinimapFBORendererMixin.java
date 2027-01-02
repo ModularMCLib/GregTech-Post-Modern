@@ -5,6 +5,7 @@ import com.modularmc.gtpm.integration.map.xaeros.minimap.ore.OreVeinElementRende
 
 import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,8 +28,8 @@ public abstract class MinimapFBORendererMixin extends MinimapRenderer {
     private MinimapElementMapRendererHandler minimapElementMapRendererHandler;
 
     public MinimapFBORendererMixin(HudMod modMain, Minecraft mc, WaypointMapRenderer waypointMapRenderer,
-                                   Minimap minimap, CompassRenderer compassRenderer) {
-        super(modMain, mc, waypointMapRenderer, minimap, compassRenderer);
+                                   Minimap minimap, CompassRenderer compassRenderer, PoseStack poseStack) {
+        super(modMain, mc, waypointMapRenderer, minimap, compassRenderer, poseStack);
     }
 
     @Inject(method = "loadFrameBuffer",

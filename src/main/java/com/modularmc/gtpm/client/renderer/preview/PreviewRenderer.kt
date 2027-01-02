@@ -3,31 +3,23 @@ package com.modularmc.gtpm.client.renderer.preview
 import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
 
-import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.RenderBuffers
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
 import com.lowdragmc.lowdraglib2.client.scene.ImmediateWorldSceneRenderer
-import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
 import com.lowdragmc.lowdraglib2.math.PositionedRect
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.longs.LongList
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import org.joml.Vector3f
 
-import java.util.function.Consumer
-
 /** Mesh and pointer ray cache for a single preview on the render thread. */
-@OnlyIn(Dist.CLIENT)
-class PreviewRenderer(private val preview: MultiblockPreviewLevel, private val afterRender: Consumer<WorldSceneRenderer>) : ImmediateWorldSceneRenderer(preview) {
-	private val pose = PoseStack()
+class PreviewRenderer(private val preview: MultiblockPreviewLevel) : ImmediateWorldSceneRenderer(preview) {
 	private val transform = Matrix4f()
 	private val previousTransform = Matrix4f().zero()
 	private val inverse = Matrix4f()
@@ -42,8 +34,8 @@ class PreviewRenderer(private val preview: MultiblockPreviewLevel, private val a
 	private var pointerY = 0
 
 	init {
-		// LDLib only computes hover hits when a callback is installed.
-		setOnLookingAt { }
+		setBeforeAllSubmit { context -> mesh?.submitScene(context) }
+		setAfterTranslucentDispatch { mesh?.drawTranslucent(RenderSystem.getModelViewMatrix()) }
 	}
 
 	fun setBlocks(positions: LongList, bounds: AABB, hook: ISceneBlockRenderHook?) {
@@ -55,7 +47,7 @@ class PreviewRenderer(private val preview: MultiblockPreviewLevel, private val a
 
 	override fun setupCamera(rectangle: PositionedRect) {
 		super.setupCamera(rectangle)
-		transform.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix())
+		transform.set(projectionMatrix).mul(RenderSystem.getModelViewMatrix())
 		if (transform != previousTransform) {
 			previousTransform.set(transform)
 			transform.invert(inverse)
@@ -105,28 +97,22 @@ class PreviewRenderer(private val preview: MultiblockPreviewLevel, private val a
 	fun pick(horizontal: Float, vertical: Float): BlockHitResult? {
 		if (viewport[2] <= 0 || viewport[3] <= 0 || horizontal !in 0f..<1f || vertical !in 0f..<1f) return null
 		val x = viewport[0] + (horizontal * viewport[2]).toInt()
-		val y = viewport[1] + viewport[3] - 1 - (vertical * viewport[3]).toInt()
+		val y = viewport[1] + viewport[3] - (vertical * viewport[3]).toInt()
 		return rayTrace(unProject(x, y, false))
 	}
 
-	override fun drawWorld() {
-		val current = mesh
-		if (current != null) {
-			try {
-				val modelView = RenderSystem.getModelViewMatrix()
-				if (current.compile(modelView)) {
-					current.render(modelView, RenderSystem.getProjectionMatrix(), pose, Minecraft.getInstance().timer.getGameTimeDeltaPartialTick(false))
-				}
-			} catch (failure: RuntimeException) {
-				GTPM.LOGGER.error("Could not render multiblock preview", failure)
-				releaseResource()
-			}
+	override fun drawWorld(buffers: RenderBuffers) {
+		try {
+			super.drawWorld(buffers)
+		} catch (failure: RuntimeException) {
+			GTPM.LOGGER.error("Could not render multiblock preview", failure)
+			releaseResource()
 		}
-		afterRender.accept(this)
 	}
 
 	override fun releaseResource() {
 		mesh?.close()
 		mesh = null
+		super.releaseResource()
 	}
 }

@@ -10,6 +10,7 @@ import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
@@ -36,9 +37,9 @@ public class ItemRecipeHandler implements IRecipeHandler<SizedIngredient> {
 
     @Override
     public @NotNull List<Object> getContents() {
-        var ingredients = new ObjectArrayList<Object>(storage.getSlots());
-        for (int i = 0; i < storage.getSlots(); ++i) {
-            ItemStack stack = storage.getStackInSlot(i);
+        var ingredients = new ObjectArrayList<Object>(storage.size());
+        for (int i = 0; i < storage.size(); ++i) {
+            ItemStack stack = ItemUtil.getStack(storage, i);
             if (!stack.isEmpty()) {
                 ingredients.add(stack);
             }
@@ -49,8 +50,8 @@ public class ItemRecipeHandler implements IRecipeHandler<SizedIngredient> {
     @Override
     public double getTotalContentAmount() {
         long amount = 0;
-        for (int i = 0; i < storage.getSlots(); ++i) {
-            ItemStack stack = storage.getStackInSlot(i);
+        for (int i = 0; i < storage.size(); ++i) {
+            ItemStack stack = ItemUtil.getStack(storage, i);
             if (!stack.isEmpty()) {
                 amount += stack.getCount();
             }
@@ -60,7 +61,7 @@ public class ItemRecipeHandler implements IRecipeHandler<SizedIngredient> {
 
     @Override
     public int getSize() {
-        return this.storage.getSlots();
+        return this.storage.size();
     }
 
     @Override

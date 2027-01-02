@@ -8,11 +8,13 @@ import com.modularmc.gtpm.common.data.GTItems
 import com.modularmc.gtpm.common.item.behavior.StructureExporterBehavior
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.LevelRenderer
-import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.ShapeRenderer
+import net.minecraft.client.renderer.rendertype.RenderTypes
+import net.minecraft.util.ARGB
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.shapes.Shapes
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.common.EventBusSubscriber
@@ -26,8 +28,7 @@ object StructureSelectionRenderer {
 
 	@JvmStatic
 	@SubscribeEvent
-	fun render(event: RenderLevelStageEvent) {
-		if (event.getStage() !== RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return
+	fun render(event: RenderLevelStageEvent.AfterOpaqueFeatures) {
 		val client = Minecraft.getInstance()
 		val player = client.player
 		if (player == null || client.screen != null || client.options.hideGui) return
@@ -43,7 +44,7 @@ object StructureSelectionRenderer {
 		val region = selection
 		if (region == null || region.first == null || (
 				player.level().dimension()
-					.location() != region.dimension
+					.identifier() != region.dimension
 				)
 		) {
 			return
@@ -54,22 +55,25 @@ object StructureSelectionRenderer {
 				(client.hitResult as? BlockHitResult)?.takeIf { it.type == HitResult.Type.BLOCK }?.blockPos ?: region.first
 		}
 		val bounds = AABB.encapsulatingFullBlocks(region.first, end)
-		val camera = event.getCamera().getPosition()
+		val camera = event.levelRenderState.cameraRenderState.pos
 		val pose = event.getPoseStack()
 		val buffers = client.renderBuffers().bufferSource()
-		val lines = buffers.getBuffer(RenderType.lines())
+		val lines = buffers.getBuffer(RenderTypes.lines())
+		fun outline(bounds: AABB, color: Int) {
+			ShapeRenderer.renderShape(pose, lines, Shapes.create(bounds), 0.0, 0.0, 0.0, color, 2f)
+		}
 		pose.pushPose()
 		try {
 			pose.translate(-camera.x, -camera.y, -camera.z)
-			LevelRenderer.renderLineBox(pose, lines, bounds.inflate(0.005), 0.15f, 0.85f, 1f, 1f)
-			LevelRenderer.renderLineBox(pose, lines, AABB(region.first).inflate(0.01), 0.3f, 1f, 0.35f, 1f)
-			LevelRenderer.renderLineBox(pose, lines, AABB(end).inflate(0.01), 1f, 0.72f, 0.15f, 1f)
+			outline(bounds.inflate(0.005), ARGB.colorFromFloat(1f, 0.15f, 0.85f, 1f))
+			outline(AABB(region.first).inflate(0.01), ARGB.colorFromFloat(1f, 0.3f, 1f, 0.35f))
+			outline(AABB(end).inflate(0.01), ARGB.colorFromFloat(1f, 1f, 0.72f, 0.15f))
 			if (region.controller != null && bounds.contains(region.controller.getCenter())) {
-				LevelRenderer.renderLineBox(pose, lines, AABB(region.controller).inflate(0.015), 1f, 1f, 1f, 1f)
+				outline(AABB(region.controller).inflate(0.015), ARGB.colorFromFloat(1f, 1f, 1f, 1f))
 			}
 		} finally {
 			pose.popPose()
 		}
-		buffers.endBatch(RenderType.lines())
+		buffers.endBatch(RenderTypes.lines())
 	}
 }

@@ -29,7 +29,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
-import net.minecraft.world.level.block.state.properties.DirectionProperty
+import net.minecraft.world.level.block.state.properties.EnumProperty
 import net.minecraft.world.level.block.state.properties.Property
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
@@ -401,12 +401,18 @@ open class MultiBlockPattern private constructor(private val sourceDefinition: P
 			return state.setValue(property, direction)
 		}
 
-		private fun findDirectionProperty(state: BlockState, direction: Direction?): DirectionProperty? = state.properties.asSequence()
-			.filterIsInstance<DirectionProperty>()
+		private fun findDirectionProperty(state: BlockState, direction: Direction?): EnumProperty<Direction>? = state.properties.asSequence()
+			.filterIsInstance<EnumProperty<*>>()
+			.filter { it.valueClass == Direction::class.java }
+			.map {
+				// The runtime value class above distinguishes directions from other enum properties.
+				@Suppress("UNCHECKED_CAST")
+				it as EnumProperty<Direction>
+			}
 			.filter { direction == null || it.possibleValues.contains(direction) }
 			.minWithOrNull(compareBy { directionPropertyPriority(it) })
 
-		private fun directionPropertyPriority(property: DirectionProperty): Int {
+		private fun directionPropertyPriority(property: EnumProperty<Direction>): Int {
 			val name = property.name
 			if (name == "facing") return 0
 			if (name == "horizontal_facing") return 1

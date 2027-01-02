@@ -9,11 +9,10 @@ import com.lowdragmc.lowdraglib2.gui.factory.IContainerUIHolder;
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu;
 import com.lowdragmc.lowdraglib2.gui.ui.ModularUI;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -21,26 +20,24 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.Nullable;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * LDLib2 block menu holder for a GTM machine block UI.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public final class MachineBlockUIHolder implements MachineUIHolder, MenuProvider, IContainerUIHolder {
 
     public final Player player;
     public final BlockPos pos;
     public final BlockState blockState;
 
-    private final ResourceLocation machineDefinitionId;
+    private final Identifier machineDefinitionId;
     private final MetaMachine machine;
 
     public MachineBlockUIHolder(Player player, BlockPos pos, BlockState blockState,
-                                ResourceLocation machineDefinitionId) {
+                                Identifier machineDefinitionId) {
         this.player = player;
         this.pos = pos;
         this.blockState = blockState;
@@ -70,7 +67,7 @@ public final class MachineBlockUIHolder implements MachineUIHolder, MenuProvider
     }
 
     @Override
-    public ResourceLocation getMachineDefinitionId() {
+    public Identifier getMachineDefinitionId() {
         return machineDefinitionId;
     }
 

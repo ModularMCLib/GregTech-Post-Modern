@@ -22,9 +22,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -33,6 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -53,7 +54,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
 
     public static final ToolModeSwitchBehavior INSTANCE = new ToolModeSwitchBehavior();
 
-    public static final Codec<ToolModeSwitchBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<ToolModeSwitchBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, ToolModeSwitchBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
@@ -63,7 +64,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
     protected ToolModeSwitchBehavior() {}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         var mode = stack.getOrDefault(GTDataComponents.TOOL_MODE, ModeType.BOTH);
         boolean canWrenchConfigureAll = action == GTItemAbilities.WRENCH_CONFIGURE_ALL;
         return action == GTItemAbilities.WRENCH_CONFIGURE || switch (mode) {
@@ -87,7 +88,7 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
     }
 
     @Override
-    public @NotNull InteractionResultHolder<ItemStack> onItemRightClick(@NotNull Level world, @NotNull Player player,
+    public @NotNull InteractionResult onItemRightClick(@NotNull Level world, @NotNull Player player,
                                                                         @NotNull InteractionHand hand) {
         var itemStack = player.getItemInHand(hand);
         if (player.isShiftKeyDown()) {
@@ -96,13 +97,11 @@ public class ToolModeSwitchBehavior implements IToolBehavior<ToolModeSwitchBehav
                 var newMode = itemStack.getOrDefault(GTDataComponents.TOOL_MODE, ModeType.BOTH).nextMode();
                 itemStack.set(GTDataComponents.TOOL_MODE, newMode);
 
-                player.displayClientMessage(
-                        Component.translatable(CONFIGURATION_MODE_KEY, newMode.getName()),
-                        true);
+                player.sendOverlayMessage(Component.translatable(CONFIGURATION_MODE_KEY, newMode.getName()));
             }
-            return InteractionResultHolder.success(itemStack);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.success(itemStack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override

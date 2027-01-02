@@ -8,7 +8,7 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
@@ -42,13 +42,13 @@ internal fun TeamDirectory.ancestry(team: TeamId): List<TeamId> {
 		.takeWhile(seen::add).toList().asReversed()
 }
 
-internal fun TeamDirectory.rule(team: TeamId, action: ResourceLocation): Rule {
+internal fun TeamDirectory.rule(team: TeamId, action: Identifier): Rule {
 	if (data.rules.isEmpty()) return Rule.INHERIT
 	if (data.groupLinks.isEmpty()) return data.rules["${team.asString()}|$action"] ?: Rule.INHERIT
 	return ancestry(team).firstNotNullOfOrNull { data.rules["${it.asString()}|$action"] } ?: Rule.INHERIT
 }
 
-internal fun TeamDirectory.shares(team: TeamId, actor: UUID, permission: ResourceLocation, scope: String): Boolean {
+internal fun TeamDirectory.shares(team: TeamId, actor: UUID, permission: Identifier, scope: String): Boolean {
 	if (scope.isBlank() || data.shares.isEmpty()) return false
 	return data.allianceMembers.values.any { link ->
 		val prefix = "${link.alliance}|${team.asString()}|$permission|"
@@ -70,7 +70,7 @@ internal fun TeamDirectory.relations(actor: UUID, team: TeamRecord, action: Stri
 	val first = args[0]
 	val second = args.getOrNull(1)
 	val other = first.uuidOrNull()?.let(TeamId::nativeTeam)
-	fun parsedKey(): ResourceLocation? = ResourceLocation.tryParse(first)?.takeIf { it.path.isNotEmpty() }
+	fun parsedKey(): Identifier? = Identifier.tryParse(first)?.takeIf { it.path.isNotEmpty() }
 	when (action) {
 		"parent" -> {
 			if (other == null || other in isolated || teams[other]?.let { it.status == TeamStatus.ACTIVE && visible(actor, it) } != true || id in ancestry(other)) return failure(CONFLICT)

@@ -24,7 +24,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical
 import com.lowdragmc.lowdraglib2.gui.ui.elements.TextElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin
 import dev.vfyjxf.taffy.style.TaffyPosition
 
@@ -45,12 +45,15 @@ object MultiblockWidgets {
 	@JvmStatic
 	fun button(x: Int, y: Int, width: Int, text: Component): GTButtonElement {
 		val button = object : GTButtonElement(x, y, width, MultiblockLayout.ROW) {
-			override fun drawChildren(context: GUIContext) {
+			override fun drawBackgroundAdditional(context: IGUIContext) {
+				super.drawBackgroundAdditional(context)
 				// Move the label and any item icon with the bevel. Keep the hit target fixed.
-				context.pose.pushPose()
-				context.pose.translate(0f, faceOffset().toFloat(), 0f)
-				super.drawChildren(context)
-				context.pose.popPose()
+				val offset = faceOffset().toFloat()
+				for (child in children) {
+					if (child.style.transform2D().translate().resolveY(child.sizeHeight) != offset) {
+						child.transform { it.translate(0f, offset) }
+					}
+				}
 			}
 		}
 		button.setText(text)

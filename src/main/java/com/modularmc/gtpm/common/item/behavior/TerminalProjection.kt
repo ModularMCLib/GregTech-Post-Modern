@@ -26,21 +26,26 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent
 
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 
+internal val ResolvedStructure.fingerprintValue get() = fingerprint.toULong(16).toLong()
+
 /** The menu authorizes the geometry. Subsequent client input can only move that footprint and report a preview color. */
 @EventBusSubscriber(modid = GTPM.MOD_ID)
 internal object TerminalProjection {
 	private val sessions = Reference2ObjectOpenHashMap<ServerPlayer, Projection>()
 
 	private class Projection(player: ServerPlayer, val stack: ItemStack, preview: ResolvedStructure, val fixed: BlockPos?, selected: Set<String>?) {
-		val level: ServerLevel = player.serverLevel()
+		val level: ServerLevel = player.level()
 		val audience = ConstructionAudience(level, player)
 		val bounds = ConstructionBounds.of(preview, selected)
-		val fingerprint = preview.fingerprint.toULong(16).toLong()
+		val fingerprint = preview.fingerprintValue
 		val patternGeneration = generation()
 		var lastUpdate = level.gameTime - 1
 
+		fun held(player: ServerPlayer) = player.terminalHand(stack) != null
+
 		fun valid(player: ServerPlayer) = level === player.level() && !player.hasDisconnected() && player.isAlive && !player.isSpectator &&
-			(player.mainHandItem === stack || player.offhandItem === stack) && patternGeneration == generation() && level.gameTime - lastUpdate < 40
+			patternGeneration == generation() && level.gameTime - lastUpdate < 40 && !stack.isEmpty &&
+			(held(player) || player.inventory.nonEquipmentItems.any { it === stack })
 	}
 
 	fun prepare(player: ServerPlayer, stack: ItemStack, preview: ResolvedStructure, fixed: BlockPos? = null, selected: Set<String>? = null) {
@@ -57,7 +62,7 @@ internal object TerminalProjection {
 		}
 		val positions = plan.mergedCells.values.asSequence().filter { it.representative().action != CellAction.IGNORE_ANY }.map { it.relativePos }
 		try {
-			ConstructionAudience(player.serverLevel()).show(ConstructionBounds.of(positions).at(anchor), ConstructionPhase.COMPLETE)
+			ConstructionAudience(player.level()).show(ConstructionBounds.of(positions).at(anchor), ConstructionPhase.COMPLETE)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Could not announce completed structure at {}", anchor, exception)
 		}
@@ -78,7 +83,8 @@ internal object TerminalProjection {
 		val level = projection.level
 		if (projection.lastUpdate == level.gameTime) return
 		projection.lastUpdate = level.gameTime
-		if (anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
+		// Keep the menu's authorization alive while the terminal is stowed, without showing a frame to others.
+		if (!projection.held(player) || anchor.distToCenterSqr(player.position()) > BatchExecutor.PLACEMENT_RANGE_SQUARED || !level.isInWorldBounds(anchor)) {
 			projection.audience.hide()
 			return
 		}

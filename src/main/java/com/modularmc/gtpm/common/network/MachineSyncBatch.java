@@ -39,8 +39,8 @@ public final class MachineSyncBatch {
     private static MachineSyncBatch forPlayer(ServerPlayer player) {
         var batches = PENDING.get();
         var batch = batches.get(player);
-        if (batch == null || batch.level != player.serverLevel()) {
-            batch = new MachineSyncBatch(player.serverLevel());
+        if (batch == null || batch.level != player.level()) {
+            batch = new MachineSyncBatch(player.level());
             batches.put(player, batch);
         }
         return batch;
@@ -70,7 +70,7 @@ public final class MachineSyncBatch {
         if (batch != null && batch.level == level) {
             var menu = MachineObservers.openMachine(player.containerMenu);
             batch.machines.removeIf(
-                    update -> update.source != menu && ChunkPos.asLong(update.source.getBlockPos()) == chunk.toLong());
+                    update -> update.source != menu && ChunkPos.pack(update.source.getBlockPos()) == chunk.pack());
         }
     }
 
@@ -79,7 +79,7 @@ public final class MachineSyncBatch {
         if (source == null) return;
         var batch = PENDING.get().get(player);
         if (batch == null || batch.machines.isEmpty()) return;
-        var tracking = batch.level.getChunkSource().chunkMap.getPlayers(new ChunkPos(source.getBlockPos()), false);
+        var tracking = batch.level.getChunkSource().chunkMap.getPlayers(ChunkPos.containing(source.getBlockPos()), false);
         if (!tracking.contains(player)) batch.machines.removeIf(update -> update.source == source);
     }
 
@@ -89,7 +89,7 @@ public final class MachineSyncBatch {
         if (batches.isEmpty()) return;
         PENDING.remove();
         batches.forEach((player, batch) -> {
-            if (batch.level == player.serverLevel() && !player.isRemoved()) batch.send(player);
+            if (batch.level == player.level() && !player.isRemoved()) batch.send(player);
         });
     }
 

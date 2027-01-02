@@ -13,6 +13,7 @@ import com.modularmc.gtpm.utils.GTUtil;
 import net.minecraft.world.level.biome.Biome.Precipitation;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class PrimitivePumpMachine extends MultiblockControllerMachine {
                 var recipeCap = handlerList.getCapability(FluidRecipeCapability.CAP);
                 if (handlerList.getHandlerIO().support(IO.OUT) && !recipeCap.isEmpty()) {
                     fluidTank = (NotifiableFluidTank) recipeCap.get(0);
-                    long tankCapacity = fluidTank.getTankCapacity(0);
+                    long tankCapacity = fluidTank.getCapacityAsLong(0, FluidResource.EMPTY);
                     if (tankCapacity == FluidType.BUCKET_VOLUME) {
                         hatchModifier = 1;
                     } else if (tankCapacity == FluidType.BUCKET_VOLUME * 8) {
@@ -90,7 +91,7 @@ public class PrimitivePumpMachine extends MultiblockControllerMachine {
                 if (fluidTank == null) initializeTank();
                 if (fluidTank != null) {
                     fluidTank.handleRecipe(IO.OUT, null,
-                            List.of(SizedFluidIngredient.of(GTMaterials.Water.getFluid(getFluidProduction()))), false);
+                            List.of(SizedFluidIngredient.of(GTMaterials.Water.getFluid(), getFluidProduction())), false);
                 }
             }
         }
@@ -102,7 +103,7 @@ public class PrimitivePumpMachine extends MultiblockControllerMachine {
     }
 
     private Precipitation getBiomePrecipitation() {
-        return getLevel().getBiome(getBlockPos()).value().getPrecipitationAt(getBlockPos());
+        return getLevel().getBiome(getBlockPos()).value().getPrecipitationAt(getBlockPos(), getLevel().getSeaLevel());
     }
 
     public int getFluidProduction() {

@@ -17,10 +17,12 @@ import com.modularmc.gtpm.api.sync_system.managed.ISyncAnnotated;
 import com.modularmc.mmclutils.utils.MathUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -57,7 +59,7 @@ public final class InputRoute implements ISyncAnnotated {
 
     // Search constraints belong to this attempt, never to the saved identity of a running job.
     private @Nullable GTRecipeType recipeType;
-    private @Nullable ResourceLocation lockedRecipe;
+    private @Nullable Identifier lockedRecipe;
 
     public InputRoute() {}
 
@@ -184,7 +186,7 @@ public final class InputRoute implements ISyncAnnotated {
 
         private final IRecipeCapabilityHolder holder;
         private final ObjectArrayList<ItemStack> items = new ObjectArrayList<>();
-        private final ObjectArrayList<FluidStack> fluids = new ObjectArrayList<>();
+        private final ObjectArrayList<FluidInput> fluids = new ObjectArrayList<>();
         private InputRoute route = UNDYED;
         private boolean itemsRead;
         private boolean fluidsRead;
@@ -211,12 +213,24 @@ public final class InputRoute implements ISyncAnnotated {
             return items;
         }
 
-        public ObjectList<FluidStack> fluids() {
+        public record FluidInput(FluidResource resource, long amount) {}
+
+        public ObjectList<FluidInput> fluids() {
             if (!fluidsRead) {
                 fluids.clear();
                 for (var handler : route.handlers(holder, FluidRecipeCapability.CAP)) {
-                    for (var entry : handler.getContents()) {
-                        if (entry instanceof FluidStack stack && !stack.isEmpty()) fluids.add(stack);
+                    if (handler instanceof ResourceHandler<?> storage) {
+                        for (int i = 0; i < storage.size(); i++) {
+                            if (storage.getResource(i) instanceof FluidResource fluid && !fluid.isEmpty()) {
+                                fluids.add(new FluidInput(fluid, storage.getAmountAsLong(i)));
+                            }
+                        }
+                    } else {
+                        for (var entry : handler.getContents()) {
+                            if (entry instanceof FluidStack stack && !stack.isEmpty()) {
+                                fluids.add(new FluidInput(FluidResource.of(stack), stack.getAmount()));
+                            }
+                        }
                     }
                 }
                 fluidsRead = true;
@@ -400,7 +414,7 @@ public final class InputRoute implements ISyncAnnotated {
                 continue;
             var range = entry.range();
             long amount = range == null ? entry.amount() :
-                    MathUtils.saturatedMultiplyNonNegative(range.getMaxValue(), entry.units);
+                    MathUtils.saturatedMultiplyNonNegative(range.maxInclusive(), entry.units);
             if (amount > 0) {
                 long max = Long.MAX_VALUE / amount;
                 long copies = entry.isChanced() ? runs : 1;

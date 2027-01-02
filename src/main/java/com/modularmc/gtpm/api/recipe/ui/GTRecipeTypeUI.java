@@ -21,7 +21,7 @@ import com.modularmc.gtpm.api.recipe.GTRecipeType;
 import com.modularmc.gtpm.api.recipe.RecipeCondition;
 import com.modularmc.gtpm.api.recipe.category.GTRecipeCategory;
 import com.modularmc.gtpm.api.recipe.content.Content;
-import com.modularmc.gtpm.integration.emi.recipe.GTRecipeEMICategory;
+//import com.modularmc.gtpm.integration.emi.recipe.GTRecipeEMICategory;
 import com.modularmc.gtpm.integration.jei.GTJEIPlugin;
 import com.modularmc.gtpm.integration.jei.recipe.GTRecipeJEICategory;
 
@@ -38,11 +38,11 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import com.google.common.collect.Table;
-import dev.emi.emi.api.EmiApi;
+//import dev.emi.emi.api.EmiApi;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectArrayMap;
 import it.unimi.dsi.fastutil.bytes.Byte2ObjectMap;
@@ -127,7 +127,7 @@ public class GTRecipeTypeUI {
     public UI createCustomUI() {
         String xml = getCustomUIXml();
         if (xml == null) {
-            ResourceLocation location = getCustomUILocation();
+            Identifier location = getCustomUILocation();
             GTPM.LOGGER.error("Cannot create custom LDLib2 recipe type UI because {} does not exist", location);
             throw new IllegalStateException("Custom LDLib2 recipe type UI does not exist: " + location);
         }
@@ -157,7 +157,7 @@ public class GTRecipeTypeUI {
         if (!this.customUICacheLoaded) {
             ResourceManager resourceManager = getResourceManager();
             if (resourceManager == null) {
-                ResourceLocation location = getCustomUILocation();
+                Identifier location = getCustomUILocation();
                 GTPM.LOGGER.error("Cannot load LDLib2 recipe type UI {} without an active resource manager",
                         location);
                 throw new IllegalStateException("Cannot load LDLib2 recipe type UI without a resource manager: " +
@@ -169,7 +169,7 @@ public class GTRecipeTypeUI {
         return this.customUICache;
     }
 
-    private ResourceLocation getCustomUILocation() {
+    private Identifier getCustomUILocation() {
         return GTUIXmlTarget.recipeType(recipeType.registryName).xmlLocation();
     }
 
@@ -325,16 +325,16 @@ public class GTRecipeTypeUI {
         });
         button.setButtonTexture(IGuiTexture.EMPTY);
         button.setOnClick(event -> showRecipeViewerCategory());
-        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = new HoverTooltips(
-                List.of(Component.translatable("gtpm.recipe_type.show_recipes")), null, null, null));
+        button.addEventListener(UIEvents.HOVER_TOOLTIPS, event -> event.hoverTooltips = HoverTooltips.create(Component.translatable("gtpm.recipe_type.show_recipes")));
         progress.addChild(button);
     }
 
     private void showRecipeViewerCategory() {
-        if (GTPM.MODS.isEMILoaded()) {
-            EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
-        } else if (GTPM.MODS.isJEILoaded()) {
-            GTJEIPlugin.jeiRuntime.getGuiRuntime().getRecipesGui().showTypes(
+//        if (GTPM.MODS.isEMILoaded()) {
+//            EmiApi.displayRecipeCategory(GTRecipeEMICategory.machineCategory(recipeType.getCategory()));
+//        } else
+        if (GTPM.MODS.isJEILoaded()) {
+            GTJEIPlugin.jeiRuntime.getRecipesGui().showTypes(
                     recipeType.getClientCategories().stream()
                             .filter(GTRecipeCategory::isXEIVisible)
                             .map(GTRecipeJEICategory::machineType)

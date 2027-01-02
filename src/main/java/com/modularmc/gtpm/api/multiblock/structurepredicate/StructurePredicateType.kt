@@ -6,14 +6,14 @@ import com.modularmc.gtpm.api.registry.GTRegistries
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate
 import com.modularmc.gtpm.api.tooltip.TipSpec
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.mojang.serialization.MapCodec
 import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Registry identity and the actual leaf codec are shared with the runtime compiler registry. */
 @JvmRecord
-data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocation, val codec: MapCodec<T>, private val tooltip: Tooltip<T>?) {
+data class StructurePredicateType<T : StructurePredicate>(val id: Identifier, val codec: MapCodec<T>, private val tooltip: Tooltip<T>?) {
 	/** Describes a registered predicate using its usable preview candidates while the machine tooltip is built. */
 	fun interface Tooltip<T : StructurePredicate> {
 		/** Adds lines to the supplied collector. Candidate observations belong to this visit and are read-only. */
@@ -47,7 +47,7 @@ data class StructurePredicateType<T : StructurePredicate>(val id: ResourceLocati
 
 	companion object {
 		@JvmStatic
-		fun byId(id: ResourceLocation): StructurePredicateType<*>? = GTRegistries.STRUCTURE_PREDICATE_TYPES.get(id)
+		fun byId(id: Identifier): StructurePredicateType<*>? = GTRegistries.STRUCTURE_PREDICATE_TYPES.getValue(id)
 
 		/** Definitions own their registration; addons still register before machine definitions use their codecs. */
 		@JvmStatic

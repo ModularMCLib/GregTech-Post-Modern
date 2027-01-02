@@ -1,6 +1,6 @@
 package com.modularmc.gtpm.integration.xei
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 
@@ -13,7 +13,7 @@ interface RecipeIdTransferTarget {
 	fun acceptsTransfer(): Boolean
 
 	/** 请求服务端更新已选槽位。槽位不可编辑时返回 `false`。*/
-	fun transfer(id: ResourceLocation): Boolean
+	fun transfer(id: Identifier): Boolean
 
 	companion object {
 		/** 在当前菜单的根节点下查找最前方的可见编辑器。没有时返回 `null`。*/

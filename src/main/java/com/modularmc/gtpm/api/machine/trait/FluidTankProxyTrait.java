@@ -1,25 +1,20 @@
 package com.modularmc.gtpm.api.machine.trait;
 
 import com.modularmc.gtpm.api.capability.recipe.IO;
-import com.modularmc.gtpm.api.transfer.fluid.FluidExportSource;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.EmptyResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import lombok.Getter;
-import lombok.Setter;
-import lombok.experimental.Accessors;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Predicate;
-
-@Accessors(chain = true)
 public class FluidTankProxyTrait extends MachineTrait
-                                 implements IFluidHandlerModifiable, ICapabilityTrait, FluidExportSource {
+                                 implements ICapabilityTrait.Fluids {
 
     public static final MachineTraitType<FluidTankProxyTrait> TYPE = new MachineTraitType<>(FluidTankProxyTrait.class);
 
@@ -30,110 +25,59 @@ public class FluidTankProxyTrait extends MachineTrait
 
     @Getter
     public final IO capabilityIO;
-    @Setter
-    @Getter
-    public @Nullable IFluidHandlerModifiable proxy;
+    private ResourceHandler<FluidResource> proxy = EmptyResourceHandler.instance();
 
     public FluidTankProxyTrait(IO capabilityIO) {
-        super();
         this.capabilityIO = capabilityIO;
     }
 
-    //////////////////////////////////////
-    // ******* Capability ********//
-    //////////////////////////////////////
-
-    @Override
-    public int getTanks() {
-        return proxy == null ? 0 : proxy.getTanks();
-    }
-
-    @NotNull
-    @Override
-    public FluidStack getFluidInTank(int tank) {
-        return proxy == null ? FluidStack.EMPTY : proxy.getFluidInTank(tank);
+    public void setProxy(@Nullable ResourceHandler<FluidResource> handler) {
+        proxy = handler == null ? EmptyResourceHandler.instance() : handler;
+        getMachine().invalidateCapabilities();
     }
 
     @Override
-    public void setFluidInTank(int tank, @NotNull FluidStack fluidStack) {
-        if (proxy != null) {
-            proxy.setFluidInTank(tank, fluidStack);
-        }
+    public int size() {
+        return proxy.size();
     }
 
     @Override
-    public int getTankCapacity(int tank) {
-        return proxy == null ? 0 : proxy.getTankCapacity(tank);
+    public FluidResource getResource(int index) {
+        return proxy.getResource(index);
     }
 
     @Override
-    public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        return proxy != null && proxy.isFluidValid(tank, stack);
+    public long getAmountAsLong(int index) {
+        return proxy.getAmountAsLong(index);
     }
 
     @Override
-    public int fill(FluidStack resource, FluidAction action) {
-        if (proxy != null && canCapInput()) {
-            return proxy.fill(resource, action);
-        }
-        return 0;
+    public long getCapacityAsLong(int index, FluidResource resource) {
+        return proxy.getCapacityAsLong(index, resource);
     }
 
-    public int fillInternal(FluidStack resource, FluidAction action) {
-        if (proxy != null && !resource.isEmpty()) {
-            return proxy.fill(resource, action);
-        }
-        return 0;
-    }
-
-    public FluidStack drainInternal(FluidStack resource, FluidAction action) {
-        if (proxy != null && !resource.isEmpty()) {
-            return proxy.drain(resource, action);
-        }
-        return FluidStack.EMPTY;
-    }
-
-    @NotNull
     @Override
-    public FluidStack drain(int maxDrain, FluidAction action) {
-        if (proxy != null && canCapOutput()) {
-            return proxy.drain(maxDrain, action);
-        }
-        return FluidStack.EMPTY;
+    public boolean isValid(int index, FluidResource resource) {
+        return proxy.isValid(index, resource);
     }
 
-    @NotNull
     @Override
-    public FluidStack drain(FluidStack resource, FluidAction action) {
-        if (proxy != null && canCapOutput()) {
-            return proxy.drain(resource, action);
-        }
-        return FluidStack.EMPTY;
+    public long insert(int index, FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapInput() ? GTTransferUtils.insert(proxy, index, resource, amount, transaction) : 0;
     }
 
-    public FluidStack drainInternal(int maxDrain, FluidAction action) {
-        return proxy == null ? FluidStack.EMPTY : proxy.drain(maxDrain, action);
+    @Override
+    public long insert(FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapInput() ? GTTransferUtils.insert(proxy, resource, amount, transaction) : 0;
+    }
+
+    @Override
+    public long extract(int index, FluidResource resource, long amount, TransactionContext transaction) {
+        return canCapOutput() ? GTTransferUtils.extract(proxy, index, resource, amount, transaction) : 0;
     }
 
     public boolean isEmpty() {
-        if (proxy instanceof NotifiableFluidTank fluidTank) return fluidTank.isEmpty();
-        boolean isEmpty = true;
-        if (proxy != null) {
-            for (int i = 0; i < proxy.getTanks(); i++) {
-                if (!proxy.getFluidInTank(i).isEmpty()) {
-                    isEmpty = false;
-                    break;
-                }
-            }
-        }
-        return isEmpty;
-    }
-
-    @Override
-    public int exportFluids(IFluidHandler target, Predicate<FluidStack> allowed, int limit) {
-        var source = proxy;
-        if (!canCapOutput() || source == null || source == this || target == this) return 0;
-        return GTTransferUtils.transferFluidsFiltered(source, target, allowed, limit);
+        return ResourceHandlerUtil.isEmpty(proxy);
     }
 
     public void exportToNearby(Direction... facings) {

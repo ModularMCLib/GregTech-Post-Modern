@@ -6,12 +6,15 @@ import com.modularmc.gtpm.api.capability.recipe.IRecipeHandler;
 import com.modularmc.gtpm.api.capability.recipe.RecipeCapability;
 import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
+import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.common.data.GTMaterials;
 
-import com.modularmc.mmclutils.utils.MathUtils;
-
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -37,19 +40,17 @@ public class SteamEnergyRecipeHandler implements IRecipeHandler<Long> {
                 continue;
             }
 
-            int totalSteam = MathUtils.saturatedCast((long) Math.ceil(totalEU * conversionRate));
-            if (totalSteam > 0) {
-                var steam = io == IO.IN ? SizedFluidIngredient.of(GTMaterials.Steam.getFluidTag(), totalSteam) :
-                        SizedFluidIngredient.of(GTMaterials.Steam.getFluid(totalSteam));
-                List<SizedFluidIngredient> list = new ArrayList<>();
-                list.add(steam);
-                List<SizedFluidIngredient> leftSteam = steamTank.handleRecipeInner(io, recipe, list, simulate);
-                if (leftSteam.isEmpty()) {
-                    it.remove();
-                } else {
-                    totalEU = (long) (leftSteam.get(0).amount() / conversionRate);
-                    it.set(totalEU);
-                }
+            long amount = (long) Math.ceil(totalEU * conversionRate);
+            var ingredient = io == IO.IN ?
+                    FluidIngredient.of(BuiltInRegistries.FLUID.getOrThrow(GTMaterials.Steam.getFluidTag())) :
+                    FluidIngredient.of(GTMaterials.Steam.getFluid());
+            var steam = new Content(new SizedFluidIngredient(ingredient, 1), 1, 1, 0).withAmount(amount);
+            var remaining = io == IO.IN ? steamTank.extractBulk(List.of(steam), simulate) :
+                    steamTank.insertBulk(List.of(steam), simulate);
+            if (remaining.isEmpty()) {
+                it.remove();
+            } else {
+                it.set((long) (remaining.getFirst().amount() / conversionRate));
             }
         }
         return left;
@@ -58,8 +59,8 @@ public class SteamEnergyRecipeHandler implements IRecipeHandler<Long> {
     @Override
     public @NotNull List<Object> getContents() {
         List<FluidStack> tankContents = new ArrayList<>();
-        for (int i = 0; i < steamTank.getTanks(); ++i) {
-            FluidStack stack = steamTank.getFluidInTank(i);
+        for (int i = 0; i < steamTank.size(); ++i) {
+            FluidStack stack = FluidUtil.getStack(steamTank, i);
             if (!stack.isEmpty()) {
                 tankContents.add(stack);
             }
@@ -71,15 +72,7 @@ public class SteamEnergyRecipeHandler implements IRecipeHandler<Long> {
 
     @Override
     public double getTotalContentAmount() {
-        List<FluidStack> tankContents = new ArrayList<>();
-        for (int i = 0; i < steamTank.getTanks(); ++i) {
-            FluidStack stack = steamTank.getFluidInTank(i);
-            if (!stack.isEmpty()) {
-                tankContents.add(stack);
-            }
-        }
-        long sum = tankContents.stream().mapToLong(FluidStack::getAmount).sum();
-        return (long) Math.ceil(sum * conversionRate);
+        return Math.ceil(steamTank.getTotalContentAmount() * conversionRate);
     }
 
     @Override
@@ -88,14 +81,10 @@ public class SteamEnergyRecipeHandler implements IRecipeHandler<Long> {
     }
 
     public long getCapacity() {
-        return steamTank.getTankCapacity(0);
+        return steamTank.getCapacityAsLong(0, FluidResource.EMPTY);
     }
 
     public long getStored() {
-        FluidStack stack = steamTank.getFluidInTank(0);
-        if (stack != FluidStack.EMPTY) {
-            return stack.getAmount();
-        }
-        return 0;
+        return steamTank.getAmountAsLong(0);
     }
 }

@@ -1,17 +1,21 @@
 {
     "variants": {
         "facing=east": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uiv_cutter",
             "y": 90
         },
         "facing=north": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uiv_cutter"
         },
         "facing=south": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uiv_cutter",
             "y": 180
         },
         "facing=west": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/uiv_cutter",
             "y": 270
         }

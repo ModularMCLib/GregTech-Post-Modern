@@ -2,11 +2,6 @@ neoForge {
     // Specify NeoForge version
     version = libs.versions.neoForge.get()
 
-    parchment {
-        minecraftVersion = libs.versions.minecraft.get()
-        mappingsVersion = libs.versions.parchment.get()
-    }
-
     // This line is optional. Access Transformers are automatically detected
     accessTransformers {
         var file = project.file('src/main/resources/META-INF/accesstransformer.cfg')
@@ -20,8 +15,6 @@ neoForge {
         from(file)
         publish file
     }
-
-    interfaceInjectionData = project.files('gradle/injected_interfaces/interfaces.json')
 
     addModdingDependenciesTo(sourceSets.test)
     addModdingDependenciesTo(sourceSets.extra)
@@ -81,7 +74,7 @@ neoForge {
             programArgument '--nogui'
         }
 
-        // This run config launches GameTestServer and runs all registered gametests, then exits.
+        // Select this mod's tests with the GameTestServer namespaced ID selector.
         // By default, the server will crash when no gametests are provided.
         // Test sources are loaded only by these explicit GameTest configurations.
         gameTestServer {
@@ -91,7 +84,7 @@ neoForge {
             ideName = "Game Tests"
 
             gameDirectory.set(file('run/gametest/server'))
-            systemProperty('neoforge.enabledGameTestNamespaces', project.mod_id)
+            programArguments.addAll('--tests', project.mod_id + ':*')
             environment('TEST', 'true')
         }
 
@@ -102,19 +95,17 @@ neoForge {
             ideName = "Game Tests (Client)"
 
             gameDirectory.set(file('run/gametest/client'))
-            systemProperty('neoforge.enabledGameTestNamespaces', project.mod_id)
             environment('TEST', 'true')
         }
 
         data {
-            data()
+            clientData()
             sourceSet = sourceSets.main
             ideName = "Data Generation"
 
             gameDirectory.set(file('run/data'))
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             programArguments.addAll('--mod', project.mod_id)
-            programArguments.addAll('--all')
             programArguments.addAll('--output', file('src/generated/resources/').getAbsolutePath())
             programArguments.addAll('--existing', file('src/main/resources/').getAbsolutePath())
         }
@@ -123,7 +114,7 @@ neoForge {
         configureEach {
             loadedMods.convention([mods[project.mod_id]])
             systemProperty 'forge.logging.markers', 'REGISTRIES'
-            jvmArgument('-ea:com.modularmclib.gtpm...')
+            jvmArgument('-ea:com.modularmc.gtpm...')
             logLevel = org.slf4j.event.Level.INFO
 
             // Disable JOML using scientific notation for its types' toString() outputs

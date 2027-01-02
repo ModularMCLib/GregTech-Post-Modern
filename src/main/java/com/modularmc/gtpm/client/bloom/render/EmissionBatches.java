@@ -81,7 +81,6 @@ public final class EmissionBatches implements AutoCloseable {
             // 原版粗线构建器会把每个顶点复制两次，必须与专用法线着色器配对。此处使用原生线段。
             var mode = switch (style.mode()) {
                 case LINES -> VertexFormat.Mode.DEBUG_LINES;
-                case LINE_STRIP -> VertexFormat.Mode.DEBUG_LINE_STRIP;
                 default -> style.mode();
             };
             writer = new BufferBuilder(memory, mode,
@@ -108,6 +107,18 @@ public final class EmissionBatches implements AutoCloseable {
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
             writer().setColor(red, green, blue, alpha);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int color) {
+            writer().setColor(color);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setLineWidth(float width) {
+            // DEBUG_LINES 使用固定的单像素线宽。
             return this;
         }
 

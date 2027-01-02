@@ -1,28 +1,21 @@
 package com.modularmc.gtpm.common.pipelike.laser;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.pipenet.LevelPipeNet;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 public class LevelLaserPipeNet extends LevelPipeNet<LaserPipeProperties, LaserPipeNet> {
 
-    private static final String DATA_ID = "gtceu_laser_pipe_net";
+    private static final SavedDataType<LevelLaserPipeNet> TYPE = levelType(GTPM.id("laser_pipe_net"), LevelLaserPipeNet::new);
 
     public static LevelLaserPipeNet getOrCreate(ServerLevel serverLevel) {
-        return serverLevel.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new LevelLaserPipeNet(serverLevel),
-                        (tag, provider) -> new LevelLaserPipeNet(serverLevel, tag, provider)), DATA_ID);
+        return serverLevel.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public LevelLaserPipeNet(ServerLevel serverLevel) {
         super(serverLevel);
-    }
-
-    public LevelLaserPipeNet(ServerLevel serverLevel, CompoundTag tag, HolderLookup.Provider provider) {
-        super(serverLevel, tag, provider);
     }
 
     @Override

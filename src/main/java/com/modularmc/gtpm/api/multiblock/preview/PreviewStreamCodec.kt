@@ -24,7 +24,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 /** Registry-aware menu payload. The render state and position of each contribution follow its owning cell. */
 internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, ResolvedStructure> {
 	override fun decode(buffer: RegistryFriendlyByteBuf): ResolvedStructure = with(buffer) {
-		val id = readResourceLocation()
+		val id = readIdentifier()
 		val fingerprint = readUtf()
 		val known = readBoolean()
 		val structures = entries { Structure(readUtf(), readEnum(Mode::class.java)) }
@@ -60,7 +60,7 @@ internal object PreviewStreamCodec : StreamCodec<RegistryFriendlyByteBuf, Resolv
 
 	override fun encode(buffer: RegistryFriendlyByteBuf, value: ResolvedStructure) {
 		with(buffer) {
-			writeResourceLocation(value.definitionId)
+			writeIdentifier(value.definitionId)
 			writeUtf(value.fingerprint)
 			writeBoolean(value.availabilityKnown)
 			entries(value.structures) {

@@ -18,7 +18,7 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachin
 import com.modularmc.gtpm.integration.ae2.machine.MEPatternPartMachine
 
 import net.minecraft.core.BlockPos
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.neoforged.neoforge.common.crafting.SizedIngredient
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient
 
@@ -78,7 +78,7 @@ class InternalSlotRecipeHandler(buffer: MEPatternBufferPartMachine, slots: Array
 
 		override fun recipeType(): GTRecipeType? = buffer.slotMode(index, entry)
 
-		override fun lockedRecipe(): ResourceLocation? = buffer.routeRecipe(index, entry)
+		override fun lockedRecipe(): Identifier? = buffer.routeRecipe(index, entry)
 
 		override fun occupied(): Boolean = !item.slot.isItemEmpty || !fluid.slot.isFluidEmpty
 

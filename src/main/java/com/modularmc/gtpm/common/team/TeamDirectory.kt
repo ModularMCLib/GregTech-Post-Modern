@@ -5,7 +5,7 @@ import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap
@@ -118,7 +118,7 @@ class TeamDirectory internal constructor(internal val data: TeamSavedData) {
 
 internal fun TeamDirectory.can(actor: UUID, team: TeamRecord, permission: String, scope: String = "") = permitted(actor, team, GTPM.id(permission), scope)
 
-internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: ResourceLocation, scope: String = "", at: Long = now(), allowReviewed: Boolean = false): Boolean {
+internal fun TeamDirectory.permitted(actor: UUID, team: TeamRecord, key: Identifier, scope: String = "", at: Long = now(), allowReviewed: Boolean = false): Boolean {
 	if (team.status != TeamStatus.ACTIVE || team.id in isolated) return false
 	val member = roster.active(actor, team.id)
 	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return false

@@ -46,11 +46,6 @@ public class SerializerBigInteger implements IContentSerializer<BigInteger> {
     }
 
     @Override
-    public BigInteger defaultValue() {
-        return BigInteger.ZERO;
-    }
-
-    @Override
     public Class<BigInteger> contentClass() {
         return BigInteger.class;
     }

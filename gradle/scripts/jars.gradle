@@ -13,14 +13,8 @@ java {
     withSourcesJar()
 }
 
-// Use delombok'd Java files while retaining Kotlin sources
 sourcesJar {
-    exclude {
-        sourceSets.main.allSource.contains(it.file) && !it.file.name.endsWith('.kt')
-    }
-    from(delombok) {
-        include '**/*.java'
-    }
+    include '**/*.java', '**/*.kt'
 }
 
 base {

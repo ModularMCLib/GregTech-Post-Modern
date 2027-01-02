@@ -10,12 +10,12 @@ import net.minecraft.network.chat.Component;
 
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IJeiHelpers;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import org.jetbrains.annotations.NotNull;
 
 public class GTProgrammedCircuitCategory extends ModularUIRecipeCategory<GTProgrammedCircuitWidget> {
 
-    public final static RecipeType<GTProgrammedCircuitWidget> RECIPE_TYPE = new RecipeType<>(
+    public final static IRecipeType<GTProgrammedCircuitWidget> RECIPE_TYPE = IRecipeType.create(
             GTPM.id("programmed_circuit"), GTProgrammedCircuitWidget.class);
     private final int width;
     private final int height;
@@ -29,7 +29,7 @@ public class GTProgrammedCircuitCategory extends ModularUIRecipeCategory<GTProgr
     }
 
     @Override
-    public @NotNull RecipeType<GTProgrammedCircuitWidget> getRecipeType() {
+    public @NotNull IRecipeType<GTProgrammedCircuitWidget> getRecipeType() {
         return RECIPE_TYPE;
     }
 

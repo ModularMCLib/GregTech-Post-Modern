@@ -30,6 +30,7 @@ import com.modularmc.gtpm.api.recipe.chance.logic.ChanceLogic;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTLanguageProvider;
+import com.modularmc.gtpm.api.registry.registrate.provider.GTModelProvider;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
 
 import com.modularmc.registrate.AbstractRegistrate;
@@ -39,6 +40,7 @@ import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.localization.TranslationKey;
 import com.modularmc.registrate.providers.RegistrateLangProvider;
+import com.modularmc.registrate.providers.core.DataProviderInitializer;
 import com.modularmc.registrate.providers.core.GeneratorType;
 import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.ItemEntry;
@@ -51,7 +53,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -87,6 +89,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     private final AtomicBoolean registered = new AtomicBoolean(false);
     private final Map<String, LocalizationDeclaration> defaultLocalizations = new Object2ObjectLinkedOpenHashMap<>();
     private @Nullable PackOutput languageOutput;
+    private @Nullable DataProviderInitializer clientProviders;
     private @Nullable ResourceKey<CreativeModeTab> defaultItemTab = CreativeModeTabs.SEARCH;
 
     protected GTRegistrate(String modId) {
@@ -94,8 +97,8 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
         sourceLocale(MinecraftLocale.EN_US);
     }
 
-    public ResourceLocation makeResourceLocation(String path) {
-        return ResourceLocation.fromNamespaceAndPath(this.getModid(), path);
+    public Identifier makeResourceLocation(String path) {
+        return Identifier.fromNamespaceAndPath(this.getModid(), path);
     }
 
     /**
@@ -151,9 +154,21 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     }
 
     @Override
+    public DataProviderInitializer getDataGenInitializer() {
+        return clientProviders == null ? super.getDataGenInitializer() : clientProviders;
+    }
+
+    @Override
     protected void onData(GatherDataEvent event) {
         languageOutput = event.getGenerator().getPackOutput();
-        super.onData(event);
+        if (event instanceof GatherDataEvent.Client) {
+            clientProviders = GTModelProvider.clientProviders(super.getDataGenInitializer());
+        }
+        try {
+            super.onData(event);
+        } finally {
+            clientProviders = null;
+        }
     }
 
     /**
@@ -192,7 +207,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     }
 
     public <DEFINITION extends MachineDefinition> MachineBuilder<DEFINITION, ?> machine(String name,
-                                                                                        Function<ResourceLocation, DEFINITION> definitionFactory,
+                                                                                        Function<Identifier, DEFINITION> definitionFactory,
                                                                                         BiFunction<BlockBehaviour.Properties, DEFINITION, MetaMachineBlock> blockFactory,
                                                                                         BiFunction<MetaMachineBlock, Item.Properties, MetaMachineItem> itemFactory,
                                                                                         Function<BlockEntityCreationInfo, MetaMachine> blockEntityFactory) {
@@ -274,7 +289,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
 
     public DatapackKeyBuilder<DamageType> damageType(String name) {
         var type = ResourceKey.create(Registries.DAMAGE_TYPE, makeResourceLocation(name));
-        return new DatapackKeyBuilder<>(this, type, type.location().toLanguageKey("death.attack"));
+        return new DatapackKeyBuilder<>(this, type, type.identifier().toLanguageKey("death.attack"));
     }
 
     public DatapackKeyBuilder.JukeboxSongBuilder jukeboxSong(String name) {
@@ -296,7 +311,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
     public <R> GTRegistryEntryBuilder.Definition<R> registryEntry(String name, Registry<R> registry) {
         var id = makeResourceLocation(name);
         return new GTRegistryEntryBuilder.Definition<>(this, registry, id,
-                id.toLanguageKey(registry.key().location().getPath()));
+                id.toLanguageKey(registry.key().identifier().getPath()));
     }
 
     public RecipeConditionType.Builder recipeCondition(String name) {
@@ -366,7 +381,7 @@ public class GTRegistrate extends AbstractRegistrate<GTRegistrate> {
         return sound(makeResourceLocation(name));
     }
 
-    public SoundEntryBuilder sound(ResourceLocation name) {
+    public SoundEntryBuilder sound(Identifier name) {
         return new SoundEntryBuilder(this, name);
     }
 

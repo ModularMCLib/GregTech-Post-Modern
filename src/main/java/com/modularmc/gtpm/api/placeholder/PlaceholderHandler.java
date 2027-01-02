@@ -5,7 +5,6 @@ import com.modularmc.gtpm.api.placeholder.exceptions.PlaceholderException;
 import com.modularmc.gtpm.api.placeholder.exceptions.UnclosedBracketException;
 import com.modularmc.gtpm.api.placeholder.exceptions.UnexpectedBracketException;
 import com.modularmc.gtpm.api.placeholder.exceptions.UnknownPlaceholderException;
-import com.modularmc.gtpm.client.renderer.monitor.IMonitorRenderer;
 import com.modularmc.gtpm.common.machine.multiblock.electric.monitor.MonitorGroup;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -14,26 +13,21 @@ import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 import java.util.*;
 
-import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 @TransKey("gtpm.computer_monitor_cover.error.no_target_in_slot")
 @EnUS("No loaded target in data hatch slot %s")
 @ZhCN("数据访问仓的第 %s 个槽位没有可用的监控目标")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class PlaceholderHandler {
 
     private static final char ARG_SEPARATOR = ' ';
@@ -46,7 +40,6 @@ public class PlaceholderHandler {
 
     private static final Map<String, Placeholder> placeholders = new Object2ObjectOpenHashMap<>();
 
-    @OnlyIn(Dist.CLIENT)
     private static final class RendererHolder {
 
         public static final Map<String, IPlaceholderRenderer> renderers = new HashMap<>();
@@ -64,25 +57,14 @@ public class PlaceholderHandler {
         return placeholders.containsKey(placeholder.toString());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void addRenderer(String id, IPlaceholderRenderer renderer) {
         RendererHolder.renderers.put(id, renderer);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static @Nullable IMonitorRenderer getRenderer(String id, DataComponentMap renderData) {
-        if (!RendererHolder.renderers.containsKey(id)) {
-            GTPM.LOGGER.warn("Attempt to access a placeholder renderer that doesn't exist ({})", id);
-            return null;
-        }
-        IPlaceholderRenderer renderer = RendererHolder.renderers.get(id);
-        DataComponentMap data = DataComponentMap.builder().addAll(renderData).build();
-        return (machine, group,
-                partialTick, poseStack, buffer,
-                packedLight, packedOverlay) -> renderer.render(
-                        machine, group,
-                        partialTick, poseStack, buffer,
-                        packedLight, packedOverlay, data);
+    public static @Nullable IPlaceholderRenderer getRenderer(String id) {
+        var renderer = RendererHolder.renderers.get(id);
+        if (renderer == null) GTPM.LOGGER.warn("Attempt to access a placeholder renderer that doesn't exist ({})", id);
+        return renderer;
     }
 
     public static MultiLineComponent processPlaceholder(List<MultiLineComponent> placeholder,
@@ -96,7 +78,7 @@ public class PlaceholderHandler {
     }
 
     public static MultiLineComponent processPlaceholders(String s, PlaceholderContext ctx) {
-        if (ctx.level().isClientSide)
+        if (ctx.level().isClientSide())
             GTPM.LOGGER.warn("Placeholder processing is running on client instead of server!");
         MonitorGroup group = ctx.monitorGroup();
         int resolvedSlot = group == null ? 0 : group.getDataSlot();

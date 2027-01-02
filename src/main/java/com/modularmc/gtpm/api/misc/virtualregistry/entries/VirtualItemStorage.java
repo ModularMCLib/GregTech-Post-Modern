@@ -6,20 +6,14 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class VirtualItemStorage extends VirtualEntry {
 
     protected static final int DEFAULT_SLOT_AMOUNT = 1;
 
-    @NotNull
     @Getter
     @SaveField
     @SyncToClient
@@ -47,11 +41,7 @@ public class VirtualItemStorage extends VirtualEntry {
     @Override
     public void copyFrom(VirtualEntry source) {
         super.copyFrom(source);
-        VirtualItemStorage storage = (VirtualItemStorage) source;
-        if (handler.getSlots() != storage.handler.getSlots()) handler.setSize(storage.handler.getSlots());
-        for (int i = 0; i < handler.getSlots(); i++) {
-            handler.setStackInSlot(i, storage.handler.getStackInSlot(i).copy());
-        }
+        handler.copyFrom(((VirtualItemStorage) source).handler);
     }
 
     @Override
@@ -60,9 +50,6 @@ public class VirtualItemStorage extends VirtualEntry {
     }
 
     public boolean isEmpty() {
-        for (int i = 0; i < handler.getSlots(); i++) {
-            if (!handler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
+        return handler.isEmpty();
     }
 }

@@ -3,6 +3,7 @@ package com.modularmc.gtpm.integration.map.journeymap;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
+import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconSet;
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconType;
 import com.modularmc.gtpm.api.data.worldgen.ores.GeneratedVeinMetadata;
 import com.modularmc.gtpm.api.gui.misc.ProspectorMode;
@@ -11,20 +12,19 @@ import com.modularmc.gtpm.integration.map.GenericMapRenderer;
 import com.modularmc.gtpm.integration.map.WaypointManager;
 import com.modularmc.gtpm.integration.map.layer.builtin.FluidRenderLayer;
 import com.modularmc.gtpm.integration.map.layer.builtin.OreRenderLayer;
-import com.modularmc.gtpm.utils.GradientUtil;
 
-import com.modularmc.mmclutils.utils.ColorUtils;
+import com.lowdragmc.lowdraglib2.utils.FluidHelperClient;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -39,7 +39,6 @@ import journeymap.api.v2.client.util.UIState;
 import lombok.Getter;
 
 import java.awt.geom.Point2D;
-import java.util.HashMap;
 import java.util.Map;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -49,8 +48,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
  */
 public class JourneymapRenderer extends GenericMapRenderer {
 
-    protected static final ResourceLocation STONE = ResourceLocation.withDefaultNamespace("block/stone");
-    protected static final Map<Material, NativeImage> MATERIAL_ICONS = new HashMap<>();
+    protected static final Map<Material, NativeImage> MATERIAL_ICONS = new Object2ObjectOpenHashMap<>();
     private static final Map<Material, NativeImage> DEPLETED_MATERIAL_ICONS = new Object2ObjectOpenHashMap<>();
 
     @Getter
@@ -130,7 +128,6 @@ public class JourneymapRenderer extends GenericMapRenderer {
     private MarkerOverlay createMarker(String name, String id, ResourceKey<Level> dim, GeneratedVeinMetadata vein) {
         BlockPos center = vein.center();
 
-        @SuppressWarnings("DataFlowIssue")
         MapImage image = new MapImage(createOreImage(vein));
         image.centerAnchors()
                 .setDisplayWidth(GTPMConfigHolder.INSTANCE.compat.minimap.oreIconSize)
@@ -161,77 +158,46 @@ public class JourneymapRenderer extends GenericMapRenderer {
 
     private static NativeImage createOreImage(GeneratedVeinMetadata vein) {
         var material = OreRenderLayer.getMaterial(vein);
-        if (material.isNull()) {
-            // early exit if no materials were found.
-            // TODO figure out how to draw a block here instead in this case.
-            return null;
-        }
         var icons = vein.depleted() ? DEPLETED_MATERIAL_ICONS : MATERIAL_ICONS;
-        NativeImage cached = icons.get(material);
-        if (cached != null) {
-            return cached;
-        }
+        var cached = icons.get(material);
+        if (cached != null) return cached;
 
-        int materialRGBA = ColorUtils.argbToRgba(OreRenderLayer.applyDepletionTint(vein, material.getMaterialARGB()));
+        var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+        var iconSet = material.isNull() ? MaterialIconSet.METALLIC : material.getMaterialIconSet();
+        var primary = atlas.getSprite(MaterialIconType.rawOre.getItemTexturePath(iconSet, true));
+        int tint = OreRenderLayer.applyDepletionTint(vein, material.isNull() ? -1 : material.getMaterialARGB());
+        int secondaryColor = material.isNull() ? -1 : material.getMaterialSecondaryARGB();
+        var secondaryId = secondaryColor == -1 ? null :
+                MaterialIconType.rawOre.getItemTexturePath(iconSet, "secondary", true);
+        var secondary = secondaryId == null ? null : atlas.getSprite(secondaryId);
+        int secondaryTint = OreRenderLayer.applyDepletionTint(vein, secondaryColor);
 
-        ResourceLocation layer1 = MaterialIconType.rawOre.getItemTexturePath(material.getMaterialIconSet(), true);
-        TextureAtlasSprite baseTexture = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(layer1);
-        if (baseTexture == null) {
-            return null;
-        }
-
-        // remember to ignore this AutoCloseable!! if you don't, you'll delete the texture from memory!!
-        int width = baseTexture.contents().width();
-        int height = baseTexture.contents().height();
-
-        NativeImage result = new NativeImage(NativeImage.Format.RGBA, width, height, false);
-        for (int x = 0; x < result.getWidth(); ++x) {
-            for (int y = 0; y < result.getHeight(); ++y) {
-                int color = baseTexture.getPixelRGBA(0, x, y);
-                result.setPixelRGBA(x, y, GradientUtil
-                        .multiplyBlendRGBA(color, materialRGBA));
-            }
-        }
-        if (material.getMaterialSecondaryARGB() != -1) {
-            int materialSecondaryRGBA = ColorUtils.argbToRgba(
-                    OreRenderLayer.applyDepletionTint(vein, material.getMaterialSecondaryARGB()));
-            ResourceLocation layer2 = MaterialIconType.rawOre.getItemTexturePath(material.getMaterialIconSet(),
-                    "secondary", true);
-            if (layer2 == null) {
-                return result;
-            }
-            TextureAtlasSprite image2 = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(layer2);
-
-            for (int x = 0; x < result.getWidth(); ++x) {
-                for (int y = 0; y < result.getHeight(); ++y) {
-                    int color = image2.getPixelRGBA(0, x, y);
-                    result.blendPixel(x, y, GradientUtil
-                            .multiplyBlendRGBA(color, materialSecondaryRGBA));
+        // Both NeoForge sprite pixels and NativeImage.setPixel use ARGB. Only the generated image is ours.
+        int width = primary.contents().width();
+        int height = primary.contents().height();
+        var result = new NativeImage(NativeImage.Format.RGBA, width, height, false);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int color = ARGB.multiply(primary.getPixelRGBA(0, x, y), tint);
+                if (secondary != null) {
+                    int sx = x * secondary.contents().width() / width;
+                    int sy = y * secondary.contents().height() / height;
+                    int overlay = ARGB.multiply(secondary.getPixelRGBA(0, sx, sy), secondaryTint);
+                    color = ARGB.alphaBlend(color, overlay);
                 }
+                result.setPixel(x, y, ARGB.alpha(color) == 0 ? 0 : ARGB.opaque(color));
             }
         }
-        // always set alpha to 1
-        result.applyToAllPixels(color -> {
-            if ((color & 0xFF000000) != 0) {
-                return color | 0xFF000000;
-            }
-            return color;
-        });
-
         icons.put(material, result);
         return result;
     }
 
     private PolygonOverlay createMarker(String name, String id, ResourceKey<Level> dim, ChunkPos pos,
                                         ProspectorMode.FluidInfo vein) {
-        ResourceLocation texture = IClientFluidTypeExtensions.of(vein.fluid()).getStillTexture();
-        int color = IClientFluidTypeExtensions.of(vein.fluid()).getTintColor();
+        var fluid = new FluidStack(vein.fluid(), 1);
+        Identifier texture = FluidHelperClient.getStillMaterial(fluid).sprite().contents().name();
         Material material = ChemicalHelper.getMaterial(vein.fluid());
-        if (!material.isNull()) {
-            color = material.getMaterialARGB();
-        }
+        int color = material.isNull() ? FluidHelperClient.getColor(fluid) : material.getMaterialARGB();
 
         ShapeProperties shapeProps = new ShapeProperties()
                 .setStrokeWidth(0)
@@ -240,7 +206,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
                 .setFillOpacity(.4f)
                 .setImageLocation(texture);
 
-        MapPolygon polygon = PolygonHelper.createChunkPolygon(pos.x, 0, pos.z);
+        MapPolygon polygon = PolygonHelper.createChunkPolygon(pos.x(), 0, pos.z());
         var overlay = new PolygonOverlay(GTPM.MOD_ID, dim, shapeProps, polygon);
 
         overlay.setDimension(dim);
@@ -313,7 +279,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
                     WaypointManager.toggleWaypoint("ore_veins", label, color,
                             null, center.getX(), center.getY(), center.getZ());
                 } else if (fluidCenterPos != null && fluidInfo != null) {
-                    int color = IClientFluidTypeExtensions.of(fluidInfo.fluid()).getTintColor();
+                    int color = FluidHelperClient.getColor(new FluidStack(fluidInfo.fluid(), 1));
 
                     BlockPos center = fluidCenterPos.getMiddleBlockPosition(0);
                     WaypointManager.toggleWaypoint("ore_veins", label, color,
@@ -338,7 +304,7 @@ public class JourneymapRenderer extends GenericMapRenderer {
                     WaypointManager.toggleWaypoint("ore_veins", label, color,
                             null, center.getX(), center.getY(), center.getZ());
                 } else if (fluidCenterPos != null && fluidInfo != null) {
-                    int color = IClientFluidTypeExtensions.of(fluidInfo.fluid()).getTintColor();
+                    int color = FluidHelperClient.getColor(new FluidStack(fluidInfo.fluid(), 1));
 
                     BlockPos center = fluidCenterPos.getMiddleBlockPosition(0);
                     WaypointManager.toggleWaypoint("ore_veins", label, color,

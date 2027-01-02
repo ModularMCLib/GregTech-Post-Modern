@@ -23,7 +23,7 @@ public final class StructureReadTracker implements AutoCloseable {
     }
 
     public void read(BlockPos position) {
-        long key = ChunkPos.asLong(position.getX() >> 4, position.getZ() >> 4);
+        long key = ChunkPos.pack(position.getX() >> 4, position.getZ() >> 4);
         if (!positions.computeIfAbsent(key, ignored -> new LongOpenHashSet()).add(position.asLong())) return;
         LevelChunk chunk;
         if (chunks.containsKey(key)) {
@@ -52,7 +52,7 @@ public final class StructureReadTracker implements AutoCloseable {
     }
 
     public boolean contains(long position) {
-        long key = ChunkPos.asLong(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4);
+        long key = ChunkPos.pack(BlockPos.getX(position) >> 4, BlockPos.getZ(position) >> 4);
         LongOpenHashSet chunkPositions = positions.get(key);
         return chunkPositions != null && chunkPositions.contains(position);
     }

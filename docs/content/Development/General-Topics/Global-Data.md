@@ -1,38 +1,51 @@
 ---
-title: 全局缓存 / 数据
+title: 世界与维度存档
 ---
 
 
-# 全局存储数据
+# 保存世界和维度数据
 
-在某些情况下，例如用于保存当前已加载的所有 machine 实例的缓存，你可能需要把数据存入全局的 static mutable 变量中。
+先确定数据属于整个服务器，还是属于某一个维度。两个维度可以在相同的方块坐标拥有不同的管网。团队目录则需要让玩家跨维度访问同一份记录。
 
-这样做时，必须确保 remote 实例和 server side 实例不会混在一起。
+| 作用范围 | 获取存储 | 示例 |
+| --- | --- | --- |
+| 整个服务器 | `server.getDataStorage()` | 团队目录 `gtpm:team_data`、末影通道 `gtpm:virtual_entry_data`、披风 `gtpm:capes` |
+| 当前维度 | `level.getDataStorage()` | 能量网络 `gtpm:energy_net`、流体管网 `gtpm:fluid_pipe_net`、基岩矿脉 `gtpm:bedrock_ore` |
+
+在服务端线程上调用相应存储的 `computeIfAbsent(TYPE)`。同一个类型在同一个存储内复用实例。切换世界后，从新的服务器或维度重新取实例。
 
 
-## 使用 `SideLocal<T>`
+## 声明存档类型
 
-!!! warning inline end "尚未合并<br>_Branch: `mi-ender-link`_"
+`ManagedSavedData` 用 `FieldCodecs.createCodec` 根据 `@SaveField` 创建存档编解码器。工厂不需要维度参数时使用 `savedType`，需要用所属维度初始化对象时使用 `levelType`。选择哪一个工厂取决于构造参数，数据的作用范围由调用方选择的存储决定。
 
-为了更容易满足这个要求，可以使用 `SideLocal<T>` 存储全局数据。
-它类似 Java 的 `ThreadLocal`，但作用范围是游戏的 side。
-
-如果当前处于 remote side，也就是 `GTCEuAPI.isClientThread()` 或 client 的 `main` thread，它会返回数据的 remote side 实例。否则会返回 server side 实例。
-
-??? example "用法示例"
+??? example "保存每个维度独立的计数器"
 
     ```java
-    public class MyCache {
-        private static SideLocal<Map<UUID, MyData>> cache = new SideLocal<>(HashMap::new);
+    public final class VeinCounter extends ManagedSavedData {
 
-        public static void cacheData(UUID id, MyData data) {
-            cache.get().put(id, data);
+        private static final SavedDataType<VeinCounter> TYPE = savedType(
+                Identifier.fromNamespaceAndPath("example", "vein_counter"), VeinCounter::new);
+
+        @SaveField
+        private long count;
+
+        public static VeinCounter get(ServerLevel level) {
+            return level.getDataStorage().computeIfAbsent(TYPE);
         }
 
-        public static MyData getData(UUID id) {
-            return cache.get().get(id);
+        public long recordVein() {
+            setDirty();
+            return ++count;
         }
     }
     ```
 
-    除了向 `SideLocal` 构造函数传入两个实例的 initializer，也可以分别提供 remote side 和 server side 的实例。
+修改持久字段时调用 `setDirty()`，让 Minecraft 在保存时写回数据。只给需要持久化的字段添加 `@SaveField`。可从已加载机器重建的空间索引可以留在维度附件中，例如 `GTAttachmentTypes.MULTIBLOCKS`。
+
+
+## 选择存档 ID
+
+`GTPM.id("world_id")` 生成 `gtpm:world_id`。路径中直接写数据名称。附属模组应使用自己的命名空间，如上例的 `example:vein_counter`。
+
+`ManagedSyncBlockEntity` 的 `gtpm_sync_data` 是方块实体内部的字段键。世界与维度的 `SavedDataType` 使用各自的标识和字段 Codec。两者的保存位置不同。参见[持有者与 Codec](../Data-Sync-System/Usage.md)和 [ManagedSavedData 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/sync_system/managed/ManagedSavedData.kt)。

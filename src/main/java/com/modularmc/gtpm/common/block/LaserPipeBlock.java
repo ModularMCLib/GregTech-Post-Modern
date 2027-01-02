@@ -17,7 +17,6 @@ import com.modularmc.gtpm.common.pipelike.laser.LaserPipeProperties;
 import com.modularmc.gtpm.common.pipelike.laser.LaserPipeType;
 import com.modularmc.gtpm.common.pipelike.laser.LevelLaserPipeNet;
 
-import net.minecraft.client.color.block.BlockColor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -27,8 +26,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 import org.jetbrains.annotations.Nullable;
@@ -47,7 +44,7 @@ public class LaserPipeBlock extends PipeBlock<LaserPipeType, LaserPipeProperties
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(GTCapability.CAPABILITY_LASER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof LaserPipeBlockEntity laserPipeBlockEntity) {
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     return laserPipeBlockEntity.clientCapability;
                 }
                 if (laserPipeBlockEntity.getHandlers().isEmpty()) {
@@ -64,26 +61,6 @@ public class LaserPipeBlock extends PipeBlock<LaserPipeType, LaserPipeProperties
             }
             return null;
         }, this);
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static BlockColor tintedColor() {
-        return (state, level, pos, index) -> {
-            if (pos != null && level != null &&
-                    level.getBlockEntity(pos) instanceof PipeBlockEntity<?, ?> pipe) {
-                if (!pipe.getFrameMaterial().isNull()) {
-                    if (index == 3) {
-                        return pipe.getFrameMaterial().getMaterialRGB();
-                    } else if (index == 4) {
-                        return pipe.getFrameMaterial().getMaterialSecondaryRGB();
-                    }
-                }
-                if (pipe.isPainted()) {
-                    return pipe.getRealColor();
-                }
-            }
-            return -1;
-        };
     }
 
     @Override

@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "minecraft:model",
+        "model": "gtpm:block/frost_hazard_sign_block"
+    }
+}

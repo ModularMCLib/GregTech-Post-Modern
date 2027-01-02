@@ -13,7 +13,6 @@ import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.FluidState;
 import com.modularmc.gtpm.api.fluids.store.FluidStorageKey;
 import com.modularmc.gtpm.api.fluids.store.FluidStorageKeys;
-import com.modularmc.gtpm.api.item.tool.MaterialToolTier;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.api.sync_system.FieldCodecs;
@@ -25,15 +24,18 @@ import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.StringUtils;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
 import com.google.common.base.Preconditions;
@@ -56,7 +58,7 @@ import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
 public class Material {
 
     static {
-        FieldCodecs.register(Material.class, ResourceLocation.CODEC
+        FieldCodecs.register(Material.class, Identifier.CODEC
                 .xmap(GTRegistries.MATERIALS::getMaterial, Material::getResourceLocation));
     }
 
@@ -149,14 +151,14 @@ public class Material {
     }
 
     // thou shall not call
-    protected Material(ResourceLocation resourceLocation) {
+    protected Material(Identifier resourceLocation) {
         materialInfo = new MaterialInfo(resourceLocation);
         materialInfo.iconSet = MaterialIconSet.DULL;
         properties = new MaterialProperties();
         flags = new MaterialFlags();
     }
 
-    protected Material(ResourceLocation resourceLocation, Consumer<LocalizationDeclaration.Builder> configure) {
+    protected Material(Identifier resourceLocation, Consumer<LocalizationDeclaration.Builder> configure) {
         this(resourceLocation);
         var text = new LocalizationDeclaration.Builder();
         configure.accept(text);
@@ -318,7 +320,7 @@ public class Material {
     }
 
     public SizedFluidIngredient asFluidIngredient(int amount) {
-        return SizedFluidIngredient.of(getFluidTag(), amount);
+        return new SizedFluidIngredient(FluidIngredient.of(BuiltInRegistries.FLUID.getOrThrow(getFluidTag())), amount);
     }
 
     public SizedFluidIngredient asSingleFluidIngredient(int amount) {
@@ -368,7 +370,7 @@ public class Material {
         return prop.getStorage().getQueuedBuilder(key);
     }
 
-    public MaterialToolTier getToolTier() {
+    public ToolMaterial getToolTier() {
         ToolProperty prop = getProperty(PropertyKey.TOOL);
         if (prop == null)
             throw new IllegalArgumentException("Material " + materialInfo.resourceLocation + " does not have a tool!");
@@ -540,7 +542,7 @@ public class Material {
     }
 
     @NotNull
-    public ResourceLocation getResourceLocation() {
+    public Identifier getResourceLocation() {
         return materialInfo.resourceLocation;
     }
 
@@ -580,6 +582,19 @@ public class Material {
         }
         properties.setProperty(key, property);
         properties.verify();
+    }
+
+    /** 显式表面优先。未声明时从已有材料属性和图标集推导，聚合物也有锭，不能先判定金属。 */
+    public SurfaceProperty getSurface() {
+        var surface = getProperty(PropertyKey.SURFACE);
+        if (surface != null) return surface;
+        if (hasProperty(PropertyKey.WOOD)) return SurfaceProperty.WOOD;
+        if (hasProperty(PropertyKey.POLYMER)) return SurfaceProperty.POLYMER;
+        var iconSet = getMaterialIconSet();
+        if (iconSet == MaterialIconSet.GLASS) return SurfaceProperty.GLASS;
+        if (hasProperty(PropertyKey.GEM)) return SurfaceProperty.CRYSTAL;
+        if (!hasProperty(PropertyKey.INGOT)) return SurfaceProperty.STONE;
+        return iconSet == MaterialIconSet.BRIGHT ? SurfaceProperty.MIRROR_METAL : SurfaceProperty.METAL;
     }
 
     public boolean isSolid() {
@@ -1210,6 +1225,12 @@ public class Material {
          */
         public Builder iconSet(MaterialIconSet iconSet) {
             materialInfo.iconSet = iconSet;
+            return this;
+        }
+
+        /** 仅在加工形态无法表达真实表面时指定，例如有锭形态的硼硅玻璃。 */
+        public Builder surface(SurfaceProperty surface) {
+            properties.setProperty(PropertyKey.SURFACE, surface);
             return this;
         }
 
@@ -1928,7 +1949,7 @@ public class Material {
          * <p>
          * Required.
          */
-        private final ResourceLocation resourceLocation;
+        private final Identifier resourceLocation;
 
         @Setter
         @Getter
@@ -1983,7 +2004,7 @@ public class Material {
         @Setter
         private Element element;
 
-        private MaterialInfo(ResourceLocation resourceLocation) {
+        private MaterialInfo(Identifier resourceLocation) {
             this.resourceLocation = resourceLocation;
         }
 

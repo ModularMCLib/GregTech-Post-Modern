@@ -29,9 +29,8 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -41,10 +40,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -108,6 +109,7 @@ public class FisherMachine extends TieredEnergyMachine
     @SaveField
     private int progress = 0;
 
+    @Setter
     @Getter
     @SaveField
     @SyncToClient
@@ -117,7 +119,6 @@ public class FisherMachine extends TieredEnergyMachine
     @SaveField
     private boolean active = false;
     public static final int WATER_CHECK_SIZE = 5;
-    private static final ItemStack fishingRod = new ItemStack(Items.FISHING_ROD);
     private boolean hasWater = false;
 
     @Getter
@@ -148,12 +149,9 @@ public class FisherMachine extends TieredEnergyMachine
         environmentalExplosionTrait.setEnableEnvironmentalExplosions(false);
     }
 
-    public void setWorkingEnabled(boolean enabled) {
-        isWorkingEnabled = enabled;
-    }
-
     public void setJunkEnabled(boolean enabled) {
         junkEnabled = enabled;
+        if (!isRemote()) updateFishingUpdateSubscription();
     }
 
     @Override
@@ -197,7 +195,8 @@ public class FisherMachine extends TieredEnergyMachine
     //////////////////////////////////////
 
     public void updateFishingUpdateSubscription() {
-        if (drainEnergy(true) && this.baitHandler.getStackInSlot(0).is(Items.STRING) && isWorkingEnabled) {
+        if (isWorkingEnabled && baitHandler.getAmountAsLong(0) >= (junkEnabled ? 1 : 2) &&
+                baitHandler.getResource(0).is(Items.STRING) && drainEnergy(true)) {
             fishingSubs = subscribeServerTick(fishingSubs, this::fishingUpdate);
             active = true;
             return;
@@ -230,11 +229,8 @@ public class FisherMachine extends TieredEnergyMachine
 
         drainEnergy(false);
         if (progress >= maxProgress) {
-            var lootTableRegistry = getLevel().registryAccess().registryOrThrow(Registries.LOOT_TABLE);
-            LootTable lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING);
-            if (!this.junkEnabled) {
-                lootTable = lootTableRegistry.get(BuiltInLootTables.FISHING_FISH);
-            }
+            var lootTable = getLevel().getServer().reloadableRegistries().getLootTable(
+                    junkEnabled ? BuiltInLootTables.FISHING : BuiltInLootTables.FISHING_FISH);
 
             FishingHook simulatedHook = new FishingHook(EntityType.FISHING_BOBBER, getLevel()) {
 
@@ -245,35 +241,29 @@ public class FisherMachine extends TieredEnergyMachine
 
             LootParams lootContext = new LootParams.Builder((ServerLevel) getLevel())
                     .withOptionalParameter(LootContextParams.THIS_ENTITY, simulatedHook)
-                    .withParameter(LootContextParams.TOOL, fishingRod)
+                    .withParameter(LootContextParams.TOOL, Items.FISHING_ROD.getDefaultInstance())
                     .withParameter(LootContextParams.ORIGIN,
                             new Vec3(getBlockPos().getX(), getBlockPos().getY(), getBlockPos().getZ()))
                     .create(LootContextParamSets.FISHING);
 
-            NonNullList<ItemStack> generatedLoot = NonNullList.create();
-            generatedLoot.addAll(lootTable.getRandomItems(lootContext));
-
-            boolean useBait = false;
-            for (ItemStack itemStack : generatedLoot)
-                useBait |= tryFillCache(itemStack);
-
-            if (useBait && junkEnabled)
-                this.baitHandler.storage.extractItem(0, 1, false);
-            else if (useBait)
-                this.baitHandler.storage.extractItem(0, 2, false);
+            var loot = lootTable.getRandomItems(lootContext);
+            if (!loot.isEmpty()) storeCatch(loot);
             updateFishingUpdateSubscription();
             progress = -1;
         }
         progress++;
     }
 
-    private boolean tryFillCache(ItemStack stack) {
-        for (int i = 0; i < cache.getSlots(); i++) {
-            if (cache.insertItemInternal(i, stack, false).getCount() < stack.getCount()) {
-                return true;
+    private void storeCatch(List<ItemStack> loot) {
+        int bait = junkEnabled ? 1 : 2;
+        try (var transaction = Transaction.openRoot()) {
+            if (baitHandler.storage.extract(0, ItemResource.of(Items.STRING), bait, transaction) != bait) return;
+            for (var stack : loot) {
+                if (ResourceHandlerUtil.insertStacking(cache.storage, ItemResource.of(stack), stack.getCount(),
+                        transaction) != stack.getCount()) return;
             }
+            transaction.commit();
         }
-        return false;
     }
 
     public boolean drainEnergy(boolean simulate) {
@@ -375,7 +365,7 @@ public class FisherMachine extends TieredEnergyMachine
     GTToggleButtonElement createJunkButton(int x, int y) {
         GTToggleButtonElement button = new GTToggleButtonElement(x, y, SLOT_SIZE, SLOT_SIZE,
                 GuiTextures.itemStack(Items.NAME_TAG).scale(0.9F), this::isJunkEnabled,
-                value -> junkEnabled = value)
+                this::setJunkEnabled)
                 .setShouldUseBaseBackground();
         button.style(style -> style.tooltips(Component.translatable("gtpm.gui.fisher_mode.tooltip.0"),
                 Component.translatable("gtpm.gui.fisher_mode.tooltip.1")));

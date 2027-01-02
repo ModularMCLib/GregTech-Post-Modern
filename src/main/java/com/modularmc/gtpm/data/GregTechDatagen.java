@@ -17,11 +17,8 @@ public class GregTechDatagen {
 
     public static void initPre() {
         DataProvider.INDENT_WIDTH.set(4);
-        ProviderType.registerClientProvider("model",
-                () -> context -> new GTBlockstateProvider(context.parent(), context.output(), context.fileHelper()));
-
         GTRegistration.REGISTRATE.addDataGenerator(ProviderType.BLOCKSTATE,
-                p -> BlockstateModelLoader.init((GTBlockstateProvider) p));
+                p -> BlockstateModelLoader.init(new GTBlockstateProvider(p)));
     }
 
     public static void initPost() {

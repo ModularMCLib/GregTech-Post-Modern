@@ -11,17 +11,14 @@ import com.lowdragmc.lowdraglib2.client.renderer.IBlockRendererProvider;
 import com.lowdragmc.lowdraglib2.client.renderer.IItemRendererProvider;
 import com.lowdragmc.lowdraglib2.client.renderer.IRenderer;
 
-import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.level.block.entity.FuelValues;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 public class MaterialBlockItem extends BlockItem implements IItemRendererProvider {
 
@@ -35,24 +32,17 @@ public class MaterialBlockItem extends BlockItem implements IItemRendererProvide
     }
 
     @Override
-    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType) {
+    public int getBurnTime(ItemStack itemStack, @Nullable RecipeType<?> recipeType, FuelValues fuelValues) {
         return getItemBurnTime();
     }
 
     @Override
-    @NotNull
     public MaterialBlock getBlock() {
         return (MaterialBlock) super.getBlock();
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor tintColor(Material material) {
-        return (itemStack, index) -> material.getLayerARGB(index);
-    }
-
     @Nullable
     @Override
-    @OnlyIn(Dist.CLIENT)
     public IRenderer getRenderer(ItemStack stack) {
         if (getBlock() instanceof IBlockRendererProvider provider) {
             return provider.getRenderer(getBlock().defaultBlockState());
@@ -61,18 +51,8 @@ public class MaterialBlockItem extends BlockItem implements IItemRendererProvide
     }
 
     @Override
-    public String getDescriptionId() {
-        return getBlock().getDescriptionId();
-    }
-
-    @Override
-    public Component getDescription() {
-        return getBlock().getName();
-    }
-
-    @Override
     public Component getName(ItemStack stack) {
-        return getDescription();
+        return getBlock().getName();
     }
 
     public int getItemBurnTime() {

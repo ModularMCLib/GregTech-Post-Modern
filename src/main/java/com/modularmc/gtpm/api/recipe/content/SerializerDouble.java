@@ -34,11 +34,6 @@ public class SerializerDouble implements IContentSerializer<Double> {
     }
 
     @Override
-    public Double defaultValue() {
-        return 0d;
-    }
-
-    @Override
     public Class<Double> contentClass() {
         return Double.class;
     }

@@ -3,31 +3,56 @@
         {
             "faces": {
                 "east": {
-                    "texture": "#restrictor"
+                    "texture": "#restrictor",
+                    "uv": [
+                        1.0,
+                        0.0,
+                        15.0,
+                        1.0
+                    ]
                 },
                 "north": {
-                    "texture": "#restrictor"
+                    "texture": "#restrictor",
+                    "uv": [
+                        1.0,
+                        0.0,
+                        15.0,
+                        1.0
+                    ]
                 },
                 "south": {
-                    "texture": "#restrictor"
+                    "texture": "#restrictor",
+                    "uv": [
+                        1.0,
+                        0.0,
+                        15.0,
+                        1.0
+                    ]
                 },
                 "west": {
-                    "texture": "#restrictor"
+                    "texture": "#restrictor",
+                    "uv": [
+                        1.0,
+                        0.0,
+                        15.0,
+                        1.0
+                    ]
                 }
             },
             "from": [
                 0.997,
-                15.002999,
+                15.003,
                 0.997
             ],
             "to": [
-                15.002999,
+                15.003,
                 16,
-                15.002999
+                15.003
             ]
         }
     ],
     "textures": {
+        "particle": "gtpm:block/pipe/blocked/pipe_blocked",
         "restrictor": "gtpm:block/pipe/blocked/pipe_blocked"
     }
 }

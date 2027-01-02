@@ -1,7 +1,7 @@
 package com.modularmc.gtpm.api.recipe.handler;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +41,7 @@ public interface PatternInput {
     }
 
     /** Optional registered recipe identity. A missing locked recipe must not silently match a different one. */
-    default @Nullable ResourceLocation lockedRecipe() {
+    default @Nullable Identifier lockedRecipe() {
         return null;
     }
 }

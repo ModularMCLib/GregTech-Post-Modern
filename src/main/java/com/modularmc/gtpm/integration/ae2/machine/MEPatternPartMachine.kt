@@ -52,7 +52,7 @@ abstract class MEPatternPartMachine protected constructor(info: BlockEntityCreat
 
 	override fun getPageWidth(): Int = MEPatternBufferPageElement.WIDTH
 
-	override fun getPageHeight(): Int = buffer?.let { max(70, height(it.patternInventory.slots)) } ?: 70
+	override fun getPageHeight(): Int = buffer?.let { max(70, height(it.patternInventory.size())) } ?: 70
 
 	override fun createUIWidget(shell: FancyMachineUIWidget): UIElement {
 		val buffer = buffer ?: return UIElement()

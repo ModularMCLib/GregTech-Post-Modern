@@ -55,7 +55,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 	protected abstract fun updateInputs(grid: IGrid, network: MEStorage)
 
 	/** 槽位先取用现有库存，再汇总剩余的缺货量。*/
-	protected fun requestMissing(slot: ExportOnlyAESlot, grid: IGrid): Boolean {
+	protected fun requestMissing(slot: ExportOnlyAESlot<*>, grid: IGrid): Boolean {
 		if (requests == null) return false
 		val missing = slot.requestStack()
 		if (missing == null || missing.amount() <= 0) return false
@@ -73,7 +73,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 		super.onUnload()
 	}
 
-	protected fun replenish(network: MEStorage, slot: ExportOnlyAESlot) {
+	protected fun replenish(network: MEStorage, slot: ExportOnlyAESlot<*>) {
 		val excess = slot.exceedStack()
 		if (excess != null) {
 			returnToNetwork(network, slot, excess)
@@ -88,7 +88,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 		}
 	}
 
-	protected fun returnToNetwork(storage: MEStorage, slot: ExportOnlyAESlot, excess: GenericStack) {
+	protected fun returnToNetwork(storage: MEStorage, slot: ExportOnlyAESlot<*>, excess: GenericStack) {
 		val inserted = storage.insert(excess.what(), excess.amount(), Actionable.MODULATE, actionSource)
 		if (inserted <= 0) return
 		val left = checkNotNull(slot.getStock()).amount() - inserted
@@ -98,7 +98,7 @@ abstract class MEInputPartMachine protected constructor(info: BlockEntityCreatio
 	override fun addedToController(controller: MultiblockControllerMachine, structureName: String) {
 		if (!controller.allowCircuitSlots()) {
 			if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit) circuitInventory.dropInventoryInWorld()
-			circuitInventory.setStackInSlot(0, ItemStack.EMPTY)
+			circuitInventory.storage.set(0, ItemStack.EMPTY)
 			circuitSlotEnabled = false
 		}
 		super.addedToController(controller, structureName)

@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.common.cover.data.VoidingMode;
+import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
@@ -25,7 +26,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -60,7 +63,7 @@ public class AdvancedItemVoidingCover extends ItemVoidingCover {
 
     @Override
     protected void doVoidItems() {
-        IItemHandler handler = getOwnItemHandler();
+        ResourceHandler<ItemResource> handler = getOwnItemHandler();
         if (handler == null) {
             return;
         }
@@ -71,28 +74,19 @@ public class AdvancedItemVoidingCover extends ItemVoidingCover {
         }
     }
 
-    private void voidOverflow(IItemHandler handler) {
+    private void voidOverflow(ResourceHandler<ItemResource> handler) {
         Map<ItemStack, TypeItemInfo> sourceItemAmounts = countInventoryItemsByType(handler);
 
         for (TypeItemInfo itemInfo : sourceItemAmounts.values()) {
-            int itemToVoidAmount = itemInfo.totalCount - getFilteredItemAmount(itemInfo.itemStack);
+            long itemToVoidAmount = itemInfo.totalCount - getFilteredItemAmount(itemInfo.itemStack);
 
             if (itemToVoidAmount <= 0) {
                 continue;
             }
 
-            for (int slot = 0; slot < handler.getSlots(); slot++) {
-                ItemStack is = handler.getStackInSlot(slot);
-                if (!is.isEmpty() && ItemStack.isSameItemSameComponents(is, itemInfo.itemStack)) {
-                    ItemStack extracted = handler.extractItem(slot, itemToVoidAmount, false);
-
-                    if (!extracted.isEmpty()) {
-                        itemToVoidAmount -= extracted.getCount();
-                    }
-                }
-                if (itemToVoidAmount == 0) {
-                    break;
-                }
+            try (var transaction = Transaction.openRoot()) {
+                GTTransferUtils.extract(handler, ItemResource.of(itemInfo.itemStack), itemToVoidAmount, transaction);
+                transaction.commit();
             }
         }
     }

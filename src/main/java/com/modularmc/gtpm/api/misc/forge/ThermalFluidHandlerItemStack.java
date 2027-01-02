@@ -1,16 +1,16 @@
 package com.modularmc.gtpm.api.misc.forge;
 
 import com.modularmc.gtpm.api.capability.IThermalFluidHandlerItemStack;
-import com.modularmc.gtpm.common.data.GTDataComponents;
 
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
-public class ThermalFluidHandlerItemStack extends FluidHandlerItemStack implements IThermalFluidHandlerItemStack {
+@NullMarked
+public final class ThermalFluidHandlerItemStack extends FilteredFluidHandlerItemStack
+                                               implements IThermalFluidHandlerItemStack {
 
     @Getter
     private final int maxFluidTemperature;
@@ -23,13 +23,10 @@ public class ThermalFluidHandlerItemStack extends FluidHandlerItemStack implemen
     @Getter
     private final boolean plasmaProof;
 
-    /**
-     * @param container The container itemStack, data is stored on it directly as NBT.
-     * @param capacity  The maximum capacity of this fluid tank.
-     */
-    public ThermalFluidHandlerItemStack(@NotNull ItemStack container, int capacity, int maxFluidTemperature,
-                                        boolean gasProof, boolean acidProof, boolean cryoProof, boolean plasmaProof) {
-        super(GTDataComponents.FLUID_CONTENT, container, capacity);
+    public ThermalFluidHandlerItemStack(ItemAccess access, long capacity, int maxFluidTemperature,
+                                        boolean gasProof, boolean acidProof, boolean cryoProof, boolean plasmaProof,
+                                        boolean allowPartialFill) {
+        super(access, capacity, allowPartialFill, fluid -> true);
         this.maxFluidTemperature = maxFluidTemperature;
         this.gasProof = gasProof;
         this.acidProof = acidProof;
@@ -38,7 +35,7 @@ public class ThermalFluidHandlerItemStack extends FluidHandlerItemStack implemen
     }
 
     @Override
-    public boolean canFillFluidType(FluidStack fluid) {
-        return IThermalFluidHandlerItemStack.super.canFillFluidType(fluid);
+    protected boolean accepts(FluidResource resource) {
+        return resource.test(this::canFillFluidType);
     }
 }

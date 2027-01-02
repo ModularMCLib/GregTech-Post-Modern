@@ -5,34 +5,17 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.misc.PacketProspecting;
 import com.modularmc.gtpm.api.gui.misc.ProspectorMode;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 import com.lowdragmc.lowdraglib2.utils.ColorUtils;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.platform.TextureUtil;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import lombok.Getter;
-import org.joml.Matrix4f;
-
-import java.io.IOException;
-import java.lang.reflect.Array;
-
-import static com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
 
 @SuppressWarnings({ "rawtypes", "unchecked" })
-@OnlyIn(Dist.CLIENT)
-public class ProspectingTexture extends AbstractTexture {
+public class ProspectingTexture extends DynamicTexture {
 
     public static final String SELECTED_ALL = "[all]";
     private static final TransformTexture ARROW = GuiTextures.UP.copy().setColor(ColorPattern.RED.color);
@@ -55,11 +38,12 @@ public class ProspectingTexture extends AbstractTexture {
 
     public ProspectingTexture(int playerChunkX, int playerChunkZ, int posX, int posZ, float direction,
                               ProspectorMode mode, int radius, boolean darkMode) {
+        super("GTPM prospecting map", (radius * 2 - 1) * 16, (radius * 2 - 1) * 16, false);
         this.darkMode = darkMode;
         this.radius = radius;
         this.mode = mode;
-        this.data = (Object[][][]) Array.newInstance(mode.getItemClass(), (radius * 2 - 1) * mode.cellSize,
-                (radius * 2 - 1) * mode.cellSize, 0);
+        int cells = (radius * 2 - 1) * mode.cellSize;
+        this.data = new Object[cells][cells][0];
         this.imageWidth = (radius * 2 - 1) * 16;
         this.imageHeight = (radius * 2 - 1) * 16;
         this.playerChunkX = playerChunkX;
@@ -67,6 +51,7 @@ public class ProspectingTexture extends AbstractTexture {
         this.direction = (direction + 180) % 360;
         this.playerXGui = posX - (playerChunkX - this.radius + 1) * 16 + (posX > 0 ? 1 : 0);
         playerYGui = posZ - (playerChunkZ - this.radius + 1) * 16 + (posX > 0 ? 1 : 0);
+        load();
     }
 
     public void updateTexture(PacketProspecting packet) {
@@ -92,7 +77,7 @@ public class ProspectingTexture extends AbstractTexture {
 
         int currentColumn = (this.radius - 1) + ox;
         int currentRow = (this.radius - 1) + oy;
-        if (currentRow < 0) {
+        if (currentColumn < 0 || currentRow < 0 || currentColumn >= radius * 2 - 1 || currentRow >= radius * 2 - 1) {
             return;
         }
 
@@ -103,89 +88,58 @@ public class ProspectingTexture extends AbstractTexture {
         load();
     }
 
-    private NativeImage getImage() {
-        int wh = (this.radius * 2 - 1) * 16;
-        NativeImage image = new NativeImage(wh, wh, false);
+    private void load() {
+        int wh = imageWidth;
+        var image = getPixels();
         for (int i = 0; i < wh; i++) {
             for (int j = 0; j < wh; j++) {
                 Object[] items = this.data[i * mode.cellSize / 16][j * mode.cellSize / 16];
                 // draw bg
-                image.setPixelRGBA(i, j, (darkMode ? ColorPattern.GRAY.color : ColorPattern.WHITE.color));
+                image.setPixel(i, j, darkMode ? ColorPattern.GRAY.color : ColorPattern.WHITE.color);
                 // draw items
                 for (Object item : items) {
                     if (!selected.equals(SELECTED_ALL) && !selected.equals(mode.getUniqueID(item))) continue;
-                    int color = mode.getItemColor(item);
-                    image.setPixelRGBA(i, j,
-                            combine(255, ColorUtils.blueI(color), ColorUtils.greenI(color), ColorUtils.redI(color)));
+                    image.setPixel(i, j, 0xFF000000 | mode.getItemColor(item));
                     break;
                 }
                 // draw grid
                 if ((i) % 16 == 0 || (j) % 16 == 0) {
-                    image.setPixelRGBA(i, j, ColorUtils.averageColor(image.getPixelRGBA(i, j), 0xff000000));
+                    image.setPixel(i, j, ColorUtils.averageColor(image.getPixel(i, j), 0xff000000));
                 }
             }
         }
-        return image;
+        upload();
     }
 
-    /**
-     * The resulting color of this operation is stored as least to most significant bits.
-     */
-    public static int combine(int alpha, int blue, int green, int red) {
-        return (alpha & 0xFF) << 24 | (blue & 0xFF) << 16 | (green & 0xFF) << 8 | (red & 0xFF) << 0;
-    }
-
-    public void load() {
-        doLoad(getImage());
-    }
-
-    private void doLoad(NativeImage image) {
-        TextureUtil.prepareImage(this.getId(), 0, image.getWidth(), image.getHeight());
-        image.upload(0, 0, 0, 0, 0, image.getWidth(), image.getHeight(), false, false, false, true);
-    }
-
-    public void draw(GuiGraphics graphics, int x, int y) {
-        if (this.getId() == -1) return;
-        Tesselator tesselator = Tesselator.getInstance();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, this.getId());
-        Matrix4f matrix4f = graphics.pose().last().pose();
-
-        BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, POSITION_TEX_COLOR);
-        bufferbuilder.addVertex(matrix4f, x, y + imageHeight, 0).setUv(0, 1).setColor(-1);
-        bufferbuilder.addVertex(matrix4f, x + imageWidth, y + imageHeight, 0).setUv(1, 1).setColor(-1);
-        bufferbuilder.addVertex(matrix4f, x + imageWidth, y, 0).setUv(1, 0).setColor(-1);
-        bufferbuilder.addVertex(matrix4f, x, y, 0).setUv(0, 0).setColor(-1);
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+    public void draw(GUIContext context, int x, int y) {
+        context.blit(RenderPipelines.GUI_TEXTURED, getTextureView(), getSampler(), x, y, x + imageWidth,
+                y + imageHeight, 0, 1, 0, 1, -1);
 
         // draw special grid (e.g. fluid)
         for (int cx = 0; cx < radius * 2 - 1; cx++) {
             for (int cz = 0; cz < radius * 2 - 1; cz++) {
                 if (this.data[cx][cz] != null && this.data[cx][cz].length > 0) {
                     var items = this.data[cx][cz];
-                    mode.drawSpecialGrid(graphics, items, x + cx * 16 + 1, y + cz * 16 + 1, 16, 16);
+                    mode.drawSpecialGrid(context, items, x + cx * 16 + 1, y + cz * 16 + 1, 16, 16);
                 }
             }
         }
         TransformTexture arrow = ARROW.rotate(this.direction / 2);
-        arrow.draw(graphics, 0, 0, x + playerXGui - 20, y + playerYGui - 20, 40, 40);
+        context.drawTexture(arrow, x + playerXGui - 20, y + playerYGui - 20, 40, 40);
 
         // draw red vertical line
         if (playerXGui % 16 > 7 || playerXGui % 16 == 0) {
-            DrawerHelper.drawSolidRect(graphics, x + playerXGui - 1, y, 1, imageHeight, ColorPattern.RED.color);
+            DrawerHelperClient.drawSolidRect(context, x + playerXGui - 1, y, 1, imageHeight, ColorPattern.RED.color);
         } else {
-            DrawerHelper.drawSolidRect(graphics, x + playerXGui, y, 1, imageHeight, ColorPattern.RED.color);
+            DrawerHelperClient.drawSolidRect(context, x + playerXGui, y, 1, imageHeight, ColorPattern.RED.color);
         }
         // draw red horizontal line
         if (playerYGui % 16 > 7 || playerYGui % 16 == 0) {
-            DrawerHelper.drawSolidRect(graphics, x, y + playerYGui - 1, imageWidth, 1, ColorPattern.RED.color);
+            DrawerHelperClient.drawSolidRect(context, x, y + playerYGui - 1, imageWidth, 1, ColorPattern.RED.color);
         } else {
-            DrawerHelper.drawSolidRect(graphics, x, y + playerYGui, imageWidth, 1, ColorPattern.RED.color);
+            DrawerHelperClient.drawSolidRect(context, x, y + playerYGui, imageWidth, 1, ColorPattern.RED.color);
         }
     }
-
-    @Override
-    public void load(ResourceManager resourceManager) throws IOException {}
 
     public void setDarkMode(boolean darkMode) {
         if (this.darkMode != darkMode) {

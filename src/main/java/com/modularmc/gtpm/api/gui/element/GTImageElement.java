@@ -6,23 +6,19 @@ import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.function.BooleanSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 element for static GTM image metadata converted from legacy recipe UI definitions.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-image", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTImageElement extends UIElement {
 
@@ -68,8 +64,8 @@ public class GTImageElement extends UIElement {
     }
 
     @Override
-    public void drawBackgroundAdditional(GUIContext guiContext) {
+    public void drawBackgroundAdditional(IGUIContext guiContext) {
         super.drawBackgroundAdditional(guiContext);
-        texture.draw(guiContext, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
+        guiContext.drawTexture(texture, getPositionX(), getPositionY(), getSizeWidth(), getSizeHeight());
     }
 }

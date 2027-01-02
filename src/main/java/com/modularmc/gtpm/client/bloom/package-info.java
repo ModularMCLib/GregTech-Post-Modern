@@ -1,4 +1,4 @@
-@NotNullByDefault
+@NullMarked
 package com.modularmc.gtpm.client.bloom;
 
-import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

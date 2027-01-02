@@ -5,44 +5,39 @@ import com.modularmc.gtpm.api.gui.misc.ProspectorMode;
 import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksOptions;
 import com.modularmc.gtpm.integration.map.layer.builtin.FluidRenderLayer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 
-import dev.ftb.mods.ftbchunks.FTBChunks;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.utils.FluidHelperClient;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
-import dev.ftb.mods.ftbchunks.client.FTBChunksClientConfig;
-import dev.ftb.mods.ftbchunks.client.map.MapDimension;
-import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
-import dev.ftb.mods.ftbchunks.client.map.WaypointType;
-import dev.ftb.mods.ftblibrary.icon.Color4I;
-import dev.ftb.mods.ftblibrary.icon.Icon;
-import dev.ftb.mods.ftblibrary.ui.BaseScreen;
-import dev.ftb.mods.ftblibrary.ui.input.Key;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
+import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
+import dev.ftb.mods.ftblibrary.client.gui.input.Key;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BaseScreen;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import lombok.Getter;
-import lombok.Setter;
 
 public class FluidVeinIcon implements MapIcon {
 
-    public static double MAX_DISTANCE = FTBChunks.TILE_SIZE * FTBChunks.TILE_SIZE;
     @Getter
     private final ChunkPos chunkPos;
     @Getter
     private final ProspectorMode.FluidInfo fluidInfo;
-    @Setter
-    private int size;
-    private Icon icon;
+    private final FluidStack fluid;
 
     public FluidVeinIcon(ChunkPos chunkPos, ProspectorMode.FluidInfo fluidInfo) {
         this.chunkPos = chunkPos;
         this.fluidInfo = fluidInfo;
-        this.size = 1;
+        this.fluid = new FluidStack(fluidInfo.fluid(), 1);
     }
 
     public boolean isEnabled() {
@@ -55,27 +50,8 @@ public class FluidVeinIcon implements MapIcon {
     }
 
     public int getColor() {
-        var color = IClientFluidTypeExtensions.of(fluidInfo.fluid()).getTintColor();
         var material = ChemicalHelper.getMaterial(fluidInfo.fluid());
-        if (!material.isNull()) {
-            color = material.getMaterialARGB();
-        }
-        return color;
-    }
-
-    @Override
-    public double getIconScale(MapType mapType) {
-        return mapType.isMinimap() ? FTBChunksClientConfig.MINIMAP_ZOOM.get() : size;
-    }
-
-    @Override
-    public boolean isZoomDependant(MapType mapType) {
-        return false;
-    }
-
-    @Override
-    public boolean isVisible(MapType mapType, double distanceToPlayer, boolean outsideVisibleArea) {
-        return !outsideVisibleArea || distanceToPlayer <= MAX_DISTANCE;
+        return material.isNull() ? FluidHelperClient.getColor(fluid) : material.getMaterialARGB();
     }
 
     @Override
@@ -89,23 +65,15 @@ public class FluidVeinIcon implements MapIcon {
 
     @Override
     public boolean onMousePressed(BaseScreen baseScreen, MouseButton mouseButton) {
-        if (!isEnabled()) {
-            return false;
-        }
+        if (!(baseScreen instanceof LargeMapScreen screen)) return false;
 
-        MapDimension.getCurrent()
-                .ifPresent(mapDimension -> FTBChunksAPI.clientApi()
-                        .getWaypointManager(mapDimension.dimension)
-                        .ifPresent(waypointManager -> {
-                            var pos = getMiddleBlock();
-                            var waypoint = new WaypointImpl(WaypointType.DEFAULT, mapDimension, pos);
-                            if (!waypointManager.getAllWaypoints().contains(waypoint)) {
-                                waypointManager.addWaypointAt(pos, getName())
-                                        .setColor(getColor())
-                                        .setHidden(false);
-                                baseScreen.refreshWidgets();
-                            }
-                        }));
+        FTBChunksAPI.clientApi().getWaypointManager(screen.currentDimension()).ifPresent(manager -> {
+            var pos = getMiddleBlock();
+            if (manager.getAllWaypoints().stream().noneMatch(waypoint -> waypoint.getPos().equals(pos))) {
+                manager.addWaypointAt(pos, getName()).setColor(getColor()).setHidden(false);
+                screen.refreshWidgets();
+            }
+        });
         return true;
     }
 
@@ -119,25 +87,33 @@ public class FluidVeinIcon implements MapIcon {
         return false;
     }
 
-    public Icon getIcon(int alpha, boolean mouseOver) {
-        var color = getColor();
-        var fluidIcon = Icon.getIcon(IClientFluidTypeExtensions.of(fluidInfo.fluid()).getStillTexture())
-                .withColor(Color4I.rgba(color).withAlpha(alpha));
-        if (mouseOver) {
-            fluidIcon = fluidIcon.withBorder(Color4I.rgba(color), false);
+    public void drawMinimap(GUIContext context, float x, float y, float radius, boolean square) {
+        var sprite = FluidHelperClient.getStillMaterial(fluid).sprite();
+        int tint = ARGB.color(200, getColor());
+        float top = Math.max(y, -radius);
+        float bottom = Math.min(y + 16, radius);
+        float farX = Math.abs(x + 8) + 8;
+        float farY = Math.abs(y + 8) + 8;
+        // Only split tiles crossing the circular edge. Interior tiles and the square map use a single quad.
+        boolean clipCircle = !square && farX * farX + farY * farY > radius * radius;
+        float step = clipCircle ? 1 : 16;
+        for (float row = top; row < bottom; row += step) {
+            float end = Math.min(row + step, bottom);
+            float middle = (row + end) * 0.5F;
+            float limit = clipCircle ? Mth.sqrt(radius * radius - middle * middle) : radius;
+            float left = Math.max(x, -limit);
+            float right = Math.min(x + 16, limit);
+            if (left >= right) continue;
+            context.blit(RenderPipelines.GUI_TEXTURED, sprite.atlasLocation(), left, row, right - left, end - row,
+                    sprite.getU((left - x) / 16), sprite.getV((row - y) / 16),
+                    sprite.getU((right - x) / 16), sprite.getV((end - y) / 16), tint);
         }
-        return fluidIcon;
     }
 
     @Override
-    public void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
+    public void draw(MapType mapType, GuiGraphicsExtractor graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
                      int iconAlpha) {
-        if (!mapType.isMinimap() || !isEnabled()) {
-            return;
-        }
-        if (icon == null) {
-            icon = getIcon(200, false);
-        }
-        icon.draw(graphics, x, y, w, h);
+        var sprite = FluidHelperClient.getStillMaterial(fluid).sprite();
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, w, h, ARGB.color(iconAlpha, getColor()));
     }
 }

@@ -44,7 +44,7 @@ GregTech Post Modern 为此提供了三种工具：Fluid Hatch Filter Locking、
 
 * Fluid Hatch Filter Locking 是一个简单系统，用于解决哪些 output hatches 接收哪些产出流体的问题。
 使用与 Super Tank 相同的界面，可以将 Fluid Output Hatch 当前包含的流体 Locked，意味着只有该流体会被放入其中；
-也可以通过从 JEI/EMI 将流体拖入 Hatch 的输出槽，预先将 Hatch 锁定到某种流体。
+也可以通过从 JEI 将流体拖入 Hatch 的输出槽，预先将 Hatch 锁定到某种流体。
 * Filter Locking 只适用于标准的*单槽* fluid hatches，不能用于更高 tier 的 Quadruple 或 Nonuple Fluid Hatches。
 （不过，这些 Hatches 本来也不能在多个槽中容纳同一种流体，因此与 Quadruple 或 Nonuple Fluid Pipes 搭配时，
 仍然允许一定程度的输出分离。）

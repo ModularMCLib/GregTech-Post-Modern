@@ -5,10 +5,12 @@ import com.modularmc.mmclutils.utils.NumberUtils;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
@@ -21,9 +23,8 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.util.AttributeUtil;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -61,12 +62,10 @@ public class PotionFluidHelper {
 
     public static SizedFluidIngredient getPotionFluidIngredientFrom(Ingredient potion, int amount) {
         List<FluidIngredient> fluids = new ObjectArrayList<>();
-        for (ItemStack stack : potion.getItems()) {
+        potion.display().resolve(ContextMap.EMPTY, SlotDisplay.ItemStackContentsFactory.INSTANCE).forEach(stack -> {
             FluidStack fluidStack = getFluidFromPotionItem(stack, amount);
-            if (!fluidStack.isEmpty()) {
-                fluids.add(toFluidIngredient(fluidStack));
-            }
-        }
+            if (!fluidStack.isEmpty()) fluids.add(toFluidIngredient(fluidStack));
+        });
         return new SizedFluidIngredient(CompoundFluidIngredient.of(fluids), amount);
     }
 
@@ -75,13 +74,12 @@ public class PotionFluidHelper {
                 DataComponentFluidIngredient.of(false, stack);
     }
 
-    public static FluidStack getFluidFromPotionItem(ItemStack stack, int amount) {
-        PotionContents potion = stack.get(DataComponents.POTION_CONTENTS);
-        if (potion == null || potion == PotionContents.EMPTY) {
+    public static FluidStack getFluidFromPotionItem(DataComponentGetter stack, int amount) {
+        PotionContents potion = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        if (potion.equals(PotionContents.EMPTY)) {
             return FluidStack.EMPTY;
         }
-        List<MobEffectInstance> list = potion.customEffects();
-        if (potion.is(Potions.WATER) && list.isEmpty())
+        if (potion.is(Potions.WATER) && potion.customName().isEmpty() && potion.customColor().isEmpty())
             return new FluidStack(Fluids.WATER, amount);
         return PotionFluid.of(amount, potion);
     }
@@ -106,7 +104,6 @@ public class PotionFluidHelper {
     }
 
     // Modified version of PotionUtils#addPotionTooltip
-    @OnlyIn(Dist.CLIENT)
     public static void addPotionTooltip(FluidStack fs, Consumer<Component> tooltipAdder, Item.TooltipContext context) {
         var contents = fs.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
         Iterable<MobEffectInstance> effects = contents.getAllEffects();

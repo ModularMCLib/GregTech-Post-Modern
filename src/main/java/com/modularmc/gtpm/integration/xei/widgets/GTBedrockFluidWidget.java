@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import dev.vfyjxf.taffy.style.TaffyPosition;
 
@@ -143,7 +144,7 @@ public class GTBedrockFluidWidget {
         for (int i = 0; i < dimMarkers.size(); i++) {
             DimensionMarker dimMarker = dimMarkers.get(i);
             ItemStack icon = dimMarker.getIcon();
-            handler.setStackInSlot(i, icon);
+            handler.set(i, icon);
             root.addChild(createDimensionMarker(handler, i, dimMarker, rowSlots));
         }
     }
@@ -152,7 +153,7 @@ public class GTBedrockFluidWidget {
                                                            DimensionMarker dimMarker, int rowSlots) {
         int row = Math.floorDiv(index, rowSlots);
         int column = index - row * rowSlots;
-        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(handler.getStackInSlot(index));
+        Supplier<Stream<ItemStack>> stackSupplier = () -> Stream.of(ItemUtil.getStack(handler, index));
         GTItemSlotElement slot = new GTItemSlotElement(handler, index);
         slot.layout(layout -> {
             layout.positionType(TaffyPosition.ABSOLUTE);
@@ -186,7 +187,7 @@ public class GTBedrockFluidWidget {
 
     private static String getFluidName(Holder<BedrockFluidDefinition> fluid) {
         return fluid.getKey()
-                .location()
+                .identifier()
                 .toLanguageKey("bedrock_fluid");
     }
 }

@@ -8,8 +8,6 @@ import com.modularmc.gtpm.integration.map.cache.server.ServerCache;
 
 import net.minecraft.core.Registry;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.resource.ContextAwareReloadListener;
 
 import org.jetbrains.annotations.NotNullByDefault;
@@ -25,7 +23,7 @@ public class PostRegistryListener extends ContextAwareReloadListener implements 
     private PostRegistryListener() {}
 
     protected void apply() {
-        var registry = GTRegistries.builtinRegistry().registryOrThrow(GTRegistries.ORE_VEIN_REGISTRY);
+        var registry = GTRegistries.builtinRegistry().lookupOrThrow(GTRegistries.ORE_VEIN_REGISTRY);
 
         buildVeinGenerators(registry);
         GTOreVeins.updateLargestVeinSize(registry);
@@ -34,7 +32,7 @@ public class PostRegistryListener extends ContextAwareReloadListener implements 
     }
 
     public static void buildVeinGenerators(Registry<GTOreDefinition> registry) {
-        var iterator = registry.holders().iterator();
+        var iterator = registry.listElements().iterator();
         while (iterator.hasNext()) {
             var definition = iterator.next();
             var veinGen = definition.value().veinGenerator();
@@ -45,9 +43,8 @@ public class PostRegistryListener extends ContextAwareReloadListener implements 
     }
 
     @Override
-    public CompletableFuture<Void> reload(PreparationBarrier stage, ResourceManager resourceManager,
-                                          ProfilerFiller preparationsProfiler, ProfilerFiller reloadProfiler,
-                                          Executor backgroundExecutor, Executor gameExecutor) {
-        return stage.wait(null).thenRunAsync(this::apply);
+    public CompletableFuture<Void> reload(SharedState state, Executor preparationExecutor, PreparationBarrier barrier,
+                                          Executor reloadExecutor) {
+        return barrier.wait(null).thenRunAsync(this::apply, reloadExecutor);
     }
 }

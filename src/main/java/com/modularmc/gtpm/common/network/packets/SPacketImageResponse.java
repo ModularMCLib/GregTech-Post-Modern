@@ -10,7 +10,7 @@ import com.modularmc.mmclutils.utils.MathUtils;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import org.jetbrains.annotations.NotNull;
@@ -21,7 +21,7 @@ import java.util.List;
 
 public class SPacketImageResponse implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("packet_image_response");
+    public static final Identifier ID = GTPM.id("packet_image_response");
     public static final Type<SPacketImageResponse> TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, SPacketImageResponse> CODEC = StreamCodec
             .ofMember(SPacketImageResponse::encode, SPacketImageResponse::new);

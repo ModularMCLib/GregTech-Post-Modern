@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.sync_system.serialization.CollectionDelta
 
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.state.StateHolder
 
 import com.mojang.serialization.Codec
@@ -46,13 +46,13 @@ class FieldSyncData internal constructor(
 	val nbtSaveKey: String
 
 	@JvmField
-	val componentKey: ResourceLocation
+	val componentKey: Identifier
 
 	@JvmField
 	val triggerClientRerender: Boolean
 
 	@JvmField
-	val hasSaveField: Boolean
+	val hasSaveField: Boolean = saveField != null
 
 	@JvmField
 	@field:Nullable
@@ -83,7 +83,6 @@ class FieldSyncData internal constructor(
 	val type: TypeDeclaration
 
 	init {
-		hasSaveField = saveField != null
 		nbtSaveKey = saveField?.nbtKey?.takeIf { it.isNotBlank() } ?: fieldName
 		componentKey = SyncFieldData.key(nbtSaveKey)
 		triggerClientRerender = field.isAnnotationPresent(RerenderOnChanged::class.java)

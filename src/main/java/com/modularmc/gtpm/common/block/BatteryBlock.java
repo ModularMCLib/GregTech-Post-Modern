@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.common.block;
 
 import com.modularmc.gtpm.api.GTValues;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.machine.multiblock.IBatteryData;
 
 import com.modularmc.mmclutils.utils.NumberUtils;
@@ -28,7 +29,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @VariantEnUS(id = "tooltip_filled", value = "§cEnergy Capacity: §f%d EU")
 @VariantZhCN(id = "tooltip_filled", value = "§c电池容量：§f%d EU")
 @ParametersAreNonnullByDefault
-public class BatteryBlock extends Block {
+public class BatteryBlock extends Block implements IAddInformation {
 
     @Getter
     private final IBatteryData data;
@@ -41,7 +42,6 @@ public class BatteryBlock extends Block {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         if (this.data.getTier() == -1) {
             tooltip.add(Component.translatable("block.gtpm.substation_capacitor.tooltip_empty"));
         } else {

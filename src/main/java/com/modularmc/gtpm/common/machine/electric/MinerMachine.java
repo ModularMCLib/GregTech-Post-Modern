@@ -260,7 +260,7 @@ public class MinerMachine extends WorkableTieredMachine
     }
 
     private int getOutputRowSize() {
-        return (int) Math.sqrt(exportItems.getSlots());
+        return (int) Math.sqrt(exportItems.size());
     }
 
     private void addDisplayText(List<Component> textList) {

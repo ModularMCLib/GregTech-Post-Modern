@@ -3,10 +3,12 @@ package com.modularmc.gtpm.common.machine.trait.miner;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.IMiner;
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.misc.IgnoreEnergyRecipeHandler;
 import com.modularmc.gtpm.api.misc.ItemRecipeHandler;
@@ -15,7 +17,6 @@ import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.recipe.handler.RecipeHandlerList;
 import com.modularmc.gtpm.api.recipe.handler.RecipePorts;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
-import com.modularmc.gtpm.api.transfer.item.NotifiableAccountedInvWrapper;
 import com.modularmc.gtpm.common.data.GTBlocks;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
@@ -45,7 +46,10 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -70,7 +74,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
     private static final byte TICK_TOLERANCE = 20;
     private static final double DIVIDEND = MAX_SPEED * Math.pow(TICK_TOLERANCE, POWER);
     @Nullable
-    private NotifiableAccountedInvWrapper cachedItemHandler = null;
+    private ResourceHandler<ItemResource> cachedItemHandler = null;
     @Getter
     private final int fortune;
     @Getter
@@ -172,8 +176,8 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
     public void onMachineLoad() {
         super.onMachineLoad();
         if (getMachine().getLevel() != null) {
-            var registry = getMachine().getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-            this.pickaxeTool.enchant(registry.getHolderOrThrow(Enchantments.FORTUNE), fortune);
+            var registry = getMachine().getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+            this.pickaxeTool.enchant(registry.getOrThrow(Enchantments.FORTUNE), fortune);
         }
     }
 
@@ -387,7 +391,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         if (oreDrop.isEmpty()) return false;
 
         // create dummy recipe handler
-        inputItemHandler.storage.setStackInSlot(0, oreDrop);
+        inputItemHandler.storage.set(0, oreDrop);
         outputItemHandler.storage.clear();
 
         GTRecipe recipe = getRLMachine().getRecipeType().findMatchingRecipe(this);
@@ -396,8 +400,8 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
                 if (RecipeHelper.handleRecipeIO(this, recipe, IO.OUT).isSuccess()) {
                     blockDrops.clear();
                     var result = new ObjectArrayList<ItemStack>();
-                    for (int i = 0; i < outputItemHandler.storage.getSlots(); ++i) {
-                        var stack = outputItemHandler.storage.getStackInSlot(i);
+                    for (int i = 0; i < outputItemHandler.storage.size(); ++i) {
+                        var stack = ItemUtil.getStack(outputItemHandler.storage, i);
                         if (stack.isEmpty()) continue;
                         result.add(stack);
                     }
@@ -425,12 +429,14 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         blockDrops.add(new ItemStack(blockState.getBlock()));
     }
 
-    protected NotifiableAccountedInvWrapper getCachedItemHandler() {
+    protected ResourceHandler<ItemResource> getCachedItemHandler() {
         if (cachedItemHandler == null) {
-            cachedItemHandler = new NotifiableAccountedInvWrapper(getRLMachine()
+            cachedItemHandler = new CombinedResourceHandler<>(getRLMachine()
                     .getCapabilitiesFlat(IO.OUT, ItemRecipeCapability.CAP).stream()
-                    .map(IItemHandlerModifiable.class::cast)
-                    .toArray(IItemHandlerModifiable[]::new));
+                    .filter(NotifiableItemStackHandler.class::isInstance)
+                    .map(NotifiableItemStackHandler.class::cast)
+                    .map(handler -> handler.storage)
+                    .toList());
         }
         return cachedItemHandler;
     }
@@ -448,8 +454,7 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         // remove the ore block's position from the mining queue
         var handler = getCachedItemHandler();
         if (handler != null) {
-            if (GTTransferUtils.addItemsToItemHandler(handler, true, blockDrops)) {
-                GTTransferUtils.addItemsToItemHandler(handler, false, blockDrops);
+            if (GTTransferUtils.addItemsToItemHandler(handler, blockDrops)) {
                 var pos = blocksToMine.getFirst();
                 world.setBlock(pos, findMiningReplacementBlock(world, pos), 3);
                 mineX = pos.getX();
@@ -548,10 +553,10 @@ public class MinerLogic extends RecipeLogic implements IRecipeCapabilityHolder {
         int calculated = 0;
 
         if (this.minBuildHeight == Integer.MAX_VALUE)
-            this.minBuildHeight = level.getMinBuildHeight();
+            this.minBuildHeight = level.getMinY();
 
         if (this.maxBuildHeight == Integer.MAX_VALUE)
-            this.maxBuildHeight = level.getMaxBuildHeight();
+            this.maxBuildHeight = level.getMaxY() + 1;
 
         // keep getting blocks until the target amount is reached
         while (calculated < calcAmount) {

@@ -16,6 +16,7 @@ import com.modularmc.gtpm.client.gui.GTMachineContainerScreen;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
 import com.lowdragmc.lowdraglib2.gui.slot.LocalSlot;
+import com.lowdragmc.lowdraglib2.gui.ui.ModularUIClientAccess;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
@@ -24,11 +25,9 @@ import com.lowdragmc.lowdraglib2.gui.ui.layout.LayoutProperties;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -77,7 +76,7 @@ final class DirectionalCoverSession {
 
     private boolean isOpeningValid(Player player, CoverBehavior cover) {
         return player.containerMenu == menu && menu.stillValid(player) && !player.isSpectator() &&
-                player.canInteractWithBlock(shell.getHolder().getPos(), INTERACTION_RANGE_PADDING) &&
+                player.isWithinBlockInteractionRange(shell.getHolder().getPos(), INTERACTION_RANGE_PADDING) &&
                 shell.hasCoverPage(cover.coverHolder) &&
                 MachineInteractions.allowedAt(player, player.level(), cover.coverHolder.getBlockPos(),
                         MachineAction.VIEW);
@@ -233,7 +232,7 @@ final class DirectionalCoverSession {
 
     @RPCPacket("show_directional_cover")
     private static void show(RPCSender sender, int containerId, BlockPos pos, Direction side,
-                             ResourceLocation definition,
+                             Identifier definition,
                              UUID sessionId, int itemCount) {
         if (sender.isServer()) {
             GTPM.runOnClient(() -> () -> Client.show(containerId, pos, side, definition, sessionId, itemCount));
@@ -283,16 +282,15 @@ final class DirectionalCoverSession {
         if (managed != null) managed.getSyncDataHolder().applyServerNetworkUpdate(player.registryAccess(), changes);
     }
 
-    @OnlyIn(Dist.CLIENT)
     private static final class Client {
 
         static void clearSlotInteraction(GTMachineUIContainerMenu menu) {
-            if (menu.getModularUI().getScreen() instanceof GTMachineContainerScreen screen) {
+            if (ModularUIClientAccess.getScreen(menu.getModularUI()) instanceof GTMachineContainerScreen screen) {
                 screen.clearCoverSlotInteraction();
             }
         }
 
-        static void show(int containerId, BlockPos pos, Direction side, ResourceLocation definition, UUID sessionId,
+        static void show(int containerId, BlockPos pos, Direction side, Identifier definition, UUID sessionId,
                          int itemCount) {
             var player = Minecraft.getInstance().player;
             var session = find(player, containerId);

@@ -26,7 +26,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -78,19 +78,19 @@ public class ProspectorScannerBehavior implements IItemUIFactory, IInteractionIt
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         if (player.isShiftKeyDown() && modes.length > 1) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 setNextMode(item);
                 var mode = getMode(item);
                 player.sendSystemMessage(Component.translatable(mode.unlocalizedName));
             }
-            return InteractionResultHolder.success(item);
+            return InteractionResult.SUCCESS;
         }
         if (!player.isCreative() && !drainEnergy(item, true)) {
             player.sendSystemMessage(Component.translatable(PortableScannerBehavior.NOT_ENOUGH_ENERGY_KEY));
-            return InteractionResultHolder.success(item);
+            return InteractionResult.SUCCESS;
         }
         return IItemUIFactory.super.use(item, level, player, usedHand);
     }

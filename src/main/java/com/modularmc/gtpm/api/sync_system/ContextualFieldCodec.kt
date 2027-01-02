@@ -13,7 +13,7 @@ import com.mojang.serialization.Codec
  * The context is scoped to a single save or synchronization operation on the owning game thread.
  * Codec composition controls the data shape; this interface never selects a storage format.
  */
-interface ContextualFieldCodec<T> {
+interface ContextualFieldCodec<T : Any> {
 	/** Decoding may update the existing instance in [Context.currentValue] after the payload has decoded. */
 	fun codec(context: Context<T>): Codec<T>
 

@@ -15,10 +15,12 @@ import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.utils.TagUtil;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
@@ -54,17 +56,9 @@ public class ChemicalHelper {
                 return ItemMaterialData.getMaterialInfo(items.get(0));
             }
         } else if (object instanceof Ingredient ing) {
-            if (!ing.isCustom()) {
-                for (Ingredient.Value value : ing.getValues()) {
-                    if (value instanceof Ingredient.TagValue) {
-                        return null;
-                    }
-                }
-            }
-            for (var stack : ing.getItems()) {
-                var ms = ItemMaterialData.getMaterialInfo(stack.getItem());
-                if (ms != null) return ms;
-            }
+            if (!ing.isCustom() && ing.getValues().unwrapKey().isPresent()) return null;
+            return ing.items().map(holder -> ItemMaterialData.getMaterialInfo(holder.value()))
+                    .filter(Objects::nonNull).findFirst().orElse(null);
         } else if (object instanceof SizedIngredient ing) {
             return getMaterialInfo(ing.ingredient());
         }
@@ -101,7 +95,7 @@ public class ChemicalHelper {
 
     public static Material getMaterial(Fluid fluid) {
         if (FLUID_MATERIAL.isEmpty()) {
-            Set<TagKey<Fluid>> allFluidTags = BuiltInRegistries.FLUID.getTagNames().collect(Collectors.toSet());
+            Set<TagKey<Fluid>> allFluidTags = BuiltInRegistries.FLUID.getTags().map(HolderSet.Named::key).collect(Collectors.toSet());
             for (final Material material : GTRegistries.MATERIALS) {
                 if (material.hasProperty(PropertyKey.FLUID)) {
                     FluidProperty property = material.getProperty(PropertyKey.FLUID);
@@ -126,18 +120,17 @@ public class ChemicalHelper {
         return TagPrefix.NULL_PREFIX;
     }
 
+    private static @Nullable TagPrefix dustPrefix(Material material, long amount) {
+        if (!material.hasProperty(PropertyKey.DUST) || amount <= 0) return null;
+        if (amount % M == 0 || amount >= M * 16) return TagPrefix.dust;
+        if (amount % (M / 4) == 0 || amount >= M * 8) return TagPrefix.dustSmall;
+        return amount >= M / 9 ? TagPrefix.dustTiny : null;
+    }
+
     public static ItemStack getDust(Material material, long materialAmount) {
-        if (!material.hasProperty(PropertyKey.DUST) || materialAmount <= 0) {
-            return ItemStack.EMPTY;
-        }
-        if (materialAmount % M == 0 || materialAmount >= M * 16) {
-            return get(TagPrefix.dust, material, (int) (materialAmount / M));
-        } else if ((materialAmount * 4) % M == 0 || materialAmount >= M * 8) {
-            return get(TagPrefix.dustSmall, material, (int) ((materialAmount * 4) / M));
-        } else if ((materialAmount * 9) >= M) {
-            return get(TagPrefix.dustTiny, material, (int) ((materialAmount * 9) / M));
-        }
-        return ItemStack.EMPTY;
+        TagPrefix prefix = dustPrefix(material, materialAmount);
+        return prefix == null ? ItemStack.EMPTY :
+                get(prefix, material, (int) (materialAmount / prefix.getMaterialAmount(material)));
     }
 
     public static ItemStack getDust(MaterialStack materialStack) {
@@ -170,13 +163,19 @@ public class ChemicalHelper {
         return getIngotOrDust(materialStack.material(), materialStack.amount());
     }
 
-    public static ItemStack getGem(MaterialStack materialStack) {
-        if (materialStack.material().hasProperty(PropertyKey.GEM) &&
-                !TagPrefix.gem.isIgnored(materialStack.material()) &&
-                materialStack.amount() == TagPrefix.gem.getMaterialAmount(materialStack.material())) {
-            return get(TagPrefix.gem, materialStack.material(), (int) (materialStack.amount() / M));
+    public static @Nullable TagPrefix getGemPrefix(MaterialStack stack) {
+        Material material = stack.material();
+        if (material.hasProperty(PropertyKey.GEM) && !TagPrefix.gem.isIgnored(material) &&
+                stack.amount() == TagPrefix.gem.getMaterialAmount(material)) {
+            return TagPrefix.gem;
         }
-        return getDust(materialStack);
+        return dustPrefix(material, stack.amount());
+    }
+
+    public static ItemStack getGem(MaterialStack stack) {
+        TagPrefix prefix = getGemPrefix(stack);
+        return prefix == null ? ItemStack.EMPTY :
+                get(prefix, stack.material(), (int) (stack.amount() / prefix.getMaterialAmount(stack.material())));
     }
 
     public static MaterialEntry getMaterialEntry(ItemLike itemLike) {
@@ -212,7 +211,7 @@ public class ChemicalHelper {
         if (TAG_MATERIAL_ENTRY.isEmpty()) {
             // If the map is empty, resolve all possible tags to their values in an attempt to save time on later
             // lookups.
-            Set<TagKey<Item>> allItemTags = BuiltInRegistries.ITEM.getTagNames().collect(Collectors.toSet());
+            Set<TagKey<Item>> allItemTags = BuiltInRegistries.ITEM.getTags().map(HolderSet.Named::key).collect(Collectors.toSet());
             for (TagPrefix prefix : GTRegistries.TAG_PREFIXES) {
                 for (Material material : GTRegistries.MATERIALS) {
                     prefix.getItemTags(material).stream()
@@ -243,6 +242,12 @@ public class ChemicalHelper {
             }
             return items;
         }).stream().map(Supplier::get).collect(Collectors.toList());
+    }
+
+    /** Loot tables are built before default item components can be used to create stacks. */
+    public static Item getItem(TagPrefix prefix, Material material) {
+        var items = getItems(new MaterialEntry(prefix, material));
+        return items.isEmpty() ? Items.AIR : items.getFirst().asItem();
     }
 
     public static ItemStack get(MaterialEntry materialEntry, int size) {

@@ -27,8 +27,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.level.redstone.Orientation;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -146,8 +146,8 @@ public class BlockBreakerMachine extends TieredEnergyMachine
     }
 
     @Override
-    public void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
-        super.onNeighborChanged(block, fromPos, isMoving);
+    public void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.onNeighborChanged(block, orientation, isMoving);
         updateBreakerSubscription();
     }
 
@@ -178,7 +178,7 @@ public class BlockBreakerMachine extends TieredEnergyMachine
                 if (hardness >= 0.0f && Math.abs(hardness - currentHardness) < .5f) {
                     var drops = tryDestroyBlockAndGetDrops(pos);
                     for (ItemStack drop : drops) {
-                        var remainder = tryFillCache(drop);
+                        var remainder = ItemUtil.insertItemReturnRemaining(cache.storage, drop, false, null);
                         if (!remainder.isEmpty()) {
                             if (autoOutput.getItemOutputDirection() == null) {
                                 Block.popResource(getLevel(), getBlockPos(), remainder);
@@ -212,7 +212,6 @@ public class BlockBreakerMachine extends TieredEnergyMachine
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void clientTick() {
         super.clientTick();
         if (blockBreakProgress > 0) {
@@ -227,15 +226,6 @@ public class BlockBreakerMachine extends TieredEnergyMachine
                 (ServerLevel) getLevel(), pos, null, null, ItemStack.EMPTY);
         getLevel().destroyBlock(pos, false);
         return drops;
-    }
-
-    private ItemStack tryFillCache(ItemStack stack) {
-        for (int i = 0; i < cache.getSlots(); i++) {
-            if (cache.insertItemInternal(i, stack, true).getCount() == stack.getCount())
-                continue;
-            return tryFillCache(cache.insertItemInternal(i, stack, false));
-        }
-        return stack;
     }
 
     public boolean drainEnergy(boolean simulate) {

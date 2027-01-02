@@ -29,9 +29,11 @@ import com.modularmc.gtpm.utils.ResearchManager;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
@@ -48,7 +50,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
                                     IDataInfoProvider, IMonitorComponent {
 
     private final Set<GTRecipeDefinition> recipeDefinitions;
-    private final Reference2ObjectOpenHashMap<GTRecipeType, ObjectOpenHashSet<ResourceLocation>> available = new Reference2ObjectOpenHashMap<>();
+    private final Reference2ObjectOpenHashMap<GTRecipeType, ObjectOpenHashSet<Identifier>> available = new Reference2ObjectOpenHashMap<>();
     @Getter
     private final boolean isCreative;
     @SaveField
@@ -70,23 +72,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
                 super.onContentsChanged();
                 rebuildData(isFormed() && getControllers().first() instanceof DataBankMachine);
             }
-
-            @Override
-            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-                if (acceptsDataItem(stack)) {
-                    return super.insertItem(slot, stack, simulate);
-                }
-                return stack;
-            }
-
-            @Override
-            public void setStackInSlot(int index, ItemStack stack) {
-                if (!stack.isEmpty() && !acceptsDataItem(stack)) {
-                    throw new IllegalArgumentException("Data access hatch received an invalid data item: " + stack);
-                }
-                super.setStackInSlot(index, stack);
-            }
-        };
+        }.setFilter(this::acceptsDataItem);
     }
 
     private boolean acceptsDataItem(ItemStack stack) {
@@ -134,11 +120,11 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
     }
 
     private void rebuildData(boolean isDataBank) {
-        if (isCreative || getLevel() == null || getLevel().isClientSide) return;
+        if (isCreative || getLevel() == null || getLevel().isClientSide()) return;
         recipeDefinitions.clear();
         available.clear();
-        for (int i = 0; i < this.importItems.getSlots(); i++) {
-            ItemStack stack = this.importItems.getStackInSlot(i);
+        for (int i = 0; i < this.importItems.size(); i++) {
+            ItemStack stack = ItemUtil.getStack(this.importItems, i);
             ResearchManager.ResearchItem researchData = stack.get(GTDataComponents.RESEARCH_ITEM);
             boolean isValid = ResearchManager.isStackDataItem(stack, isDataBank);
             if (researchData != null && isValid) {
@@ -158,7 +144,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
     }
 
     @Override
-    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull ResourceLocation recipeId) {
+    public boolean isRecipeAvailable(@NotNull GTRecipeType recipeType, @NotNull Identifier recipeId) {
         var ids = available.get(recipeType);
         return isCreative || ids != null && ids.contains(recipeId);
     }
@@ -196,7 +182,7 @@ public class DataAccessHatchMachine extends MultiblockPartMachine implements ITi
     }
 
     @Override
-    public IItemHandler getDataItems() {
+    public ResourceHandler<ItemResource> getDataItems() {
         return importItems.storage;
     }
 

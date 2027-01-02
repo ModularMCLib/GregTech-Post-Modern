@@ -8,20 +8,15 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.SelectionVolume.Compan
 import com.modularmc.gtpm.client.gui.multiblock.selection.VolumeDrag
 import com.modularmc.gtpm.client.renderer.preview.PreviewRenderer
 
-import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.Minecraft
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.HitResult
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
-import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace
 import it.unimi.dsi.fastutil.longs.LongList
 import org.joml.Vector2f
@@ -33,7 +28,6 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /** Preview-only scene: LDLib camera controls with packed positions and cached geometry. */
-@OnlyIn(Dist.CLIENT)
 class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selection: PreviewSelection, private val selectionChanged: Runnable, private val contextMenu: Consumer<Vector2f>) : GTSceneElement(x, y, width, height) {
 	private var positions: LongList = LongList.of()
 	private val start = Vector2f()
@@ -48,29 +42,36 @@ class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selectio
 
 	init {
 		setTickWorld(false)
-		addEventListener(UIEvents.MOUSE_LEAVE, UIEventListener { event: UIEvent? -> lastHoverPosFace = null })
+		addEventListener(UIEvents.MOUSE_LEAVE) { lastHoverPosFace = null }
 		addEventListener(
 			UIEvents.DRAG_END,
-			UIEventListener { event: UIEvent? ->
-				dragging = false
-				// LDLib sends mouse-up to the element under the pointer, even when the drag began in this scene.
-				if (event!!.relatedTarget !== this) {
-					if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) selectBox()
-					cancelGesture()
-				}
-			},
-		)
+		) { event ->
+			dragging = false
+			// LDLib sends mouse-up to the element under the pointer, even when the drag began in this scene.
+			if (event.relatedTarget !== this) {
+				if (pressed == GLFW.GLFW_MOUSE_BUTTON_LEFT && moved) selectBox()
+				cancelGesture()
+			}
+		}
 	}
 
 	fun setLevel(world: MultiblockPreviewLevel) {
 		releaseRendererResource()
 		dummyWorld = world
 		level = dummyWorld
-		renderer =
-			PreviewRenderer(world, Consumer { renderer: WorldSceneRenderer? -> this.renderBlockOverLay(renderer!!) })
-		renderer!!.useOrtho(useOrtho)
-		renderer!!.setClipBlock(clipBlock)
-		renderer!!.setClipFluid(clipFluid)
+		renderer = PreviewRenderer(world).apply {
+			setLighting(this@PreviewScene.lighting)
+			setOnLookingAt { hit -> lastHoverPosFace = if (isHover() && !dragging) faceOf(hit) else null }
+			setAfterAllDispatch { context ->
+				afterWorldRender?.accept(this@PreviewScene)
+				context.bufferSource().endBatch()
+				// LDLib traces after this pass and only invokes the callback for hits.
+				lastHoverPosFace = null
+			}
+			useOrtho(this@PreviewScene.useOrtho)
+			setClipBlock(this@PreviewScene.clipBlock)
+			setClipFluid(this@PreviewScene.clipFluid)
+		}
 		lastSelectedPosFace = null
 		lastHoverPosFace = lastSelectedPosFace
 		lastClickPosFace = lastHoverPosFace
@@ -107,7 +108,8 @@ class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selectio
 				(maxZ + 1).toDouble(),
 			)
 		}
-		(renderer as PreviewRenderer).setBlocks(positions, bounds, hook)
+		val current = renderer as PreviewRenderer
+		current.setBlocks(positions, bounds, hook)
 		this.positions = positions
 		if (!positions.isEmpty()) {
 			this.bounds = SelectionVolume(
@@ -132,24 +134,13 @@ class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selectio
 				).toFloat()
 		}
 		// setLevel installs a new renderer even when the camera itself should stay put.
-		renderer!!.setCameraOrtho(range * zoom, range * zoom, range * zoom)
-		renderer!!.setCameraLookAt(
+		current.setCameraOrtho(range * zoom, range * zoom, range * zoom)
+		current.setCameraLookAt(
 			center,
 			camZoom().toDouble(),
 			Math.toRadians(rotationYaw.toDouble()),
 			Math.toRadians(rotationPitch.toDouble()),
 		)
-	}
-
-	override fun renderBlockOverLay(renderer: WorldSceneRenderer) {
-		if (afterWorldRender != null) afterWorldRender.accept(this)
-	}
-
-	override fun drawBackgroundAdditional(context: GUIContext) {
-		super.drawBackgroundAdditional(context)
-		// LDLib finishes the trace after drawing the world and its overlays.
-		lastHoverPosFace =
-			if (isHover() && !dragging && renderer != null) faceOf(renderer!!.getLastTraceResult()) else null
 	}
 
 	override fun onMouseDown(event: UIEvent) {
@@ -160,9 +151,9 @@ class PreviewScene(x: Int, y: Int, width: Int, height: Int, private val selectio
 			pressed = event.button
 			moved = false
 			mode =
-				if (Screen.hasControlDown()) {
+				if (Minecraft.getInstance().hasControlDown()) {
 					PreviewSelection.Mode.TOGGLE
-				} else if (Screen.hasShiftDown()) {
+				} else if (Minecraft.getInstance().hasShiftDown()) {
 					PreviewSelection.Mode.ADD
 				} else {
 					PreviewSelection.Mode.REPLACE

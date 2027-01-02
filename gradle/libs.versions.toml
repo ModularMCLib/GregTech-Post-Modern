@@ -1,17 +1,16 @@
 [versions]
-minecraft = "1.21.1"
-neoForge = "21.1.268"
+minecraft = "26.1.2"
+neoForge = "26.1.2.130"
 loader = "4"
-parchment = "2024.11.17" # https://parchmentmc.org/docs/getting-started
 shadow = "9.6.1"
 spotless = "8.12.0"
 ktlintGradle = "15.0.1"
 ktlint = "2.0.0"
-modDevGradle = "2.0.151"
+modDevGradle = "2.0.152"
 lombok = "9.8.3"
 kotlin = "2.5.0"
 jetbrains-annotations = "26.1.0"
-jspecify = "1.0.1"
+jspecify = "1.0.0"
 renderNurse = "0.0.26"
 mixin = "0.8.7"
 

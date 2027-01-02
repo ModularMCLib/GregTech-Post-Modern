@@ -26,31 +26,38 @@ import snownee.jade.api.config.IPluginConfig;
 @VariantZhCN(id = "heating.up", value = "§c加热中§r")
 @VariantEnUS(id = "production.data", value = "§aProducing %s§a mB/t")
 @VariantZhCN(id = "production.data", value = "§a产出速率：%s§a mB/t")
-public class SteamBoilerBlockProvider extends MachineInfoProvider<SteamBoilerMachine, CompoundTag> {
+public class SteamBoilerBlockProvider extends MachineInfoProvider<CompoundTag> {
 
     public SteamBoilerBlockProvider() {
-        super(GTPM.id("steam_boiler_info"), SteamBoilerMachine.class);
+        super(new ServerData(), CompoundTag.class);
     }
 
-    @Override
-    protected CompoundTag write(SteamBoilerMachine machine) {
-        CompoundTag data = new CompoundTag();
-        data.putBoolean("isBurning", machine.getWorkLogic().isWorking());
-        data.putBoolean("hasWater", !machine.isHasNoWater());
-        data.putLong("steamProduction", machine.getTotalSteamOutput());
-        data.putInt("currentTemperature", machine.getCurrentTemperature());
-        data.putInt("maxTemperature", machine.getMaxTemperature());
-        return data;
+    public static final class ServerData extends MachineInfoProvider.Data<SteamBoilerMachine, CompoundTag> {
+
+        public ServerData() {
+            super(GTPM.id("steam_boiler_info"), SteamBoilerMachine.class);
+        }
+
+        @Override
+        protected CompoundTag write(SteamBoilerMachine machine) {
+            CompoundTag data = new CompoundTag();
+            data.putBoolean("isBurning", machine.getWorkLogic().isWorking());
+            data.putBoolean("hasWater", !machine.isHasNoWater());
+            data.putLong("steamProduction", machine.getTotalSteamOutput());
+            data.putInt("currentTemperature", machine.getCurrentTemperature());
+            data.putInt("maxTemperature", machine.getMaxTemperature());
+            return data;
+        }
     }
 
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        boolean isBurning = capData.getBoolean("isBurning");
-        boolean hasWater = capData.getBoolean("hasWater");
-        long production = capData.getLong("steamProduction");
-        int temperature = capData.getInt("currentTemperature");
-        int maxTemperature = capData.getInt("maxTemperature");
+        boolean isBurning = capData.getBooleanOr("isBurning", false);
+        boolean hasWater = capData.getBooleanOr("hasWater", false);
+        long production = capData.getLongOr("steamProduction", 0);
+        int temperature = capData.getIntOr("currentTemperature", 0);
+        int maxTemperature = capData.getIntOr("maxTemperature", 0);
 
         boolean makingSteam = hasWater && temperature >= 100;
 

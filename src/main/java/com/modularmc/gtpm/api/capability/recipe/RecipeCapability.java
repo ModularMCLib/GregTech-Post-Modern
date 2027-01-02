@@ -40,10 +40,10 @@ public abstract class RecipeCapability<T> {
     // spotless:off
     public static final Codec<RecipeCapability<?>> DIRECT_CODEC = GTPM.GTCEU_ID
                     .comapFlatMap(
-                            id -> GTRegistries.RECIPE_CAPABILITIES.getHolder(id)
+                            id -> GTRegistries.RECIPE_CAPABILITIES.get(id)
                                     .map(DataResult::success)
                                     .orElseGet(() -> DataResult.error(() -> "Unknown registry key in " + GTRegistries.RECIPE_CAPABILITY_REGISTRY + ": " + id)),
-                            (Holder.Reference<RecipeCapability<?>> holder) -> holder.key().location()
+                            (Holder.Reference<RecipeCapability<?>> holder) -> holder.key().identifier()
                     )
             .flatComapMap(Holder.Reference::value, cap -> safeReference(GTRegistries.RECIPE_CAPABILITIES.wrapAsHolder(cap)));
     public static final Codec<Reference2ObjectMap<RecipeCapability<?>, List<Content>>> CODEC = new DispatchedMapCodec<>(

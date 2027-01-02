@@ -6,7 +6,7 @@ title: "Icon Sets（图标集）"
 # Icon Sets（图标集）
 
 !!! note "上游示例"
-    本页示例面向 GregTech CEu Modern。GTPM 1.21.1 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
+    本页示例面向 GregTech CEu Modern。GTPM 26.1.2 的数据包和附属模组入口见[整合包制作](../index.md#upstream-kubejs)。
 
 Material 系统使用 Icon Sets 来决定生成方块和物品的贴图。
 

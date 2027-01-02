@@ -17,7 +17,6 @@ import com.modularmc.gtpm.api.sync_system.SyncDataHolder;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
-import com.modularmc.gtpm.api.transfer.item.ItemHandlerDelegate;
 import com.modularmc.gtpm.utils.GTTransferUtils;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
@@ -34,8 +33,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -60,7 +61,7 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
 
     @SaveField
     protected VirtualItemStorage storage = new VirtualItemStorage();
-    protected int itemsLeftToTransferLastSecond;
+    protected long itemsLeftToTransferLastSecond;
     @Getter
     @SaveField
     @SyncToClient
@@ -106,8 +107,8 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
         if (timer % 20 == 0) itemsLeftToTransferLastSecond = TRANSFER_RATE * 20;
     }
 
-    private int doTransferItems(int max) {
-        IItemHandler ownHandler = getOwnItemHandler();
+    private long doTransferItems(long max) {
+        ResourceHandler<ItemResource> ownHandler = getOwnItemHandler();
         if (ownHandler == null) return 0;
         return switch (io) {
             case IN -> GTTransferUtils.transferItemsFiltered(ownHandler, storage.getHandler(),
@@ -118,7 +119,7 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
         };
     }
 
-    public @Nullable IItemHandler getOwnItemHandler() {
+    public @Nullable ResourceHandler<ItemResource> getOwnItemHandler() {
         return coverHolder.getItemHandlerCap(attachedSide, false);
     }
 
@@ -150,20 +151,14 @@ public class EnderItemLinkCover extends AbstractEnderLinkCover<VirtualItemStorag
                                                boolean canClick) {
         UIElement group = new UIElement();
         var initialHandler = ((VirtualItemStorage) entry).getHandler();
-        var channelHandler = new ItemHandlerDelegate(initialHandler) {
-
-            @Override
-            protected IItemHandlerModifiable getDelegate() {
-                return getEntry().getHandler();
-            }
-        };
-        int slots = initialHandler.getSlots();
+        var channelHandler = new DelegatingResourceHandler<>(() -> getEntry().getHandler());
+        int slots = initialHandler.size();
         for (int i = 0; i < slots; i++) {
             GTItemSlotElement slot = (canClick ? new GTItemSlotElement(channelHandler, i) : new GTItemSlotElement())
                     .setCanPutItems(canClick)
                     .setCanTakeItems(canClick)
                     .setBackgroundTexture(GuiTextures.SLOT);
-            if (!canClick) slot.setItem(initialHandler.getStackInSlot(i), false);
+            if (!canClick) slot.setItem(ItemUtil.getStack(initialHandler, i), false);
             group.addChild(UITemplate.setBounds(slot, SLOT_SIZE * i, 0, SLOT_SIZE, SLOT_SIZE));
         }
         int rowWidth = slots * SLOT_SIZE;

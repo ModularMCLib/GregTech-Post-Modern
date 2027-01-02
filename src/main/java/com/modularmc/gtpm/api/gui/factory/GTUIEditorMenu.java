@@ -11,7 +11,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -19,7 +19,7 @@ import net.minecraft.world.entity.player.Player;
 
 public final class GTUIEditorMenu {
 
-    public static final ResourceLocation WINDOW_ID = GTPM.id("gt_ui_editor");
+    public static final Identifier WINDOW_ID = GTPM.id("gt_ui_editor");
 
     private GTUIEditorMenu() {}
 
@@ -54,7 +54,7 @@ public final class GTUIEditorMenu {
 
             @Override
             public ModularUI createUI(Player player) {
-                return player.level().isClientSide ? createClientUI() : createServerUI();
+                return player.level().isClientSide() ? createClientUI() : createServerUI();
             }
         };
     }

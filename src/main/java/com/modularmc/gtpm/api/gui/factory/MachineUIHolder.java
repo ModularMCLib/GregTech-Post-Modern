@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.gui.factory;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +24,7 @@ public interface MachineUIHolder {
     /**
      * Returns the machine definition id captured when the UI opened.
      */
-    ResourceLocation getMachineDefinitionId();
+    Identifier getMachineDefinitionId();
 
     /**
      * Resolves the current machine instance at the opened block position.

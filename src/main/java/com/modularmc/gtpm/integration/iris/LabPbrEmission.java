@@ -2,10 +2,11 @@ package com.modularmc.gtpm.integration.iris;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.client.model.ctm.GTTextureMetadata;
+import com.modularmc.gtpm.client.renderer.normal.BlockNormals;
 
 import com.modularmc.mmclutils.api.data.TriState;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -22,7 +23,7 @@ public final class LabPbrEmission {
 
     private LabPbrEmission() {}
 
-    public static Optional<Resource> derive(ResourceManager resources, ResourceLocation specular) {
+    public static Optional<Resource> derive(ResourceManager resources, Identifier specular) {
         String file = specular.getPath();
         if (!specular.getNamespace().equals(GTPM.MOD_ID) || !file.startsWith("textures/block/") ||
                 !(file.endsWith("_bloom_s.png") || file.endsWith("_bloom_ctm_s.png"))) {
@@ -39,13 +40,13 @@ public final class LabPbrEmission {
         try (var stream = base.open(); var image = NativeImage.read(stream)) {
             for (int y = 0; y < image.getHeight(); ++y) {
                 for (int x = 0; x < image.getWidth(); ++x) {
-                    int coverage = image.getPixelRGBA(x, y) >>> 24;
+                    int coverage = image.getPixel(x, y) >>> 24;
                     // LabPBR 的 255 为保留值。零覆盖仍为零，其他覆盖率映射到 1 至 254。
                     int emission = enabled ? (coverage * 254 + 127) / 255 : 0;
-                    image.setPixelRGBA(x, y, emission << 24);
+                    image.setPixel(x, y, emission << 24);
                 }
             }
-            return new ByteArrayInputStream(image.asByteArray());
+            return new ByteArrayInputStream(BlockNormals.encodePng(image));
         }
     }
 }

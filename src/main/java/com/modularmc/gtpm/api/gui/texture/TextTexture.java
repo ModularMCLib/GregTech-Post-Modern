@@ -1,19 +1,14 @@
 package com.modularmc.gtpm.api.gui.texture;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 import com.lowdragmc.lowdraglib2.utils.LocalizationUtils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import org.joml.Vector4f;
 
 import java.util.Collections;
 import java.util.List;
@@ -116,7 +111,6 @@ public class TextTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void updateTick() {
         if (Minecraft.getInstance().level == null) {
             return;
@@ -131,7 +125,6 @@ public class TextTexture extends TransformTexture {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void rebuildLines() {
         if (!linesDirty) {
             return;
@@ -150,31 +143,27 @@ public class TextTexture extends TransformTexture {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawInternal(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
-                                float height, float partialTicks) {
+    protected void drawInternal(GUIContext context, float x, float y, float width, float height) {
         updateTick();
         rebuildLines();
         if (backgroundColor != 0) {
-            DrawerHelper.drawSolidRect(graphics, x, y, width, height, backgroundColor);
+            DrawerHelperClient.drawSolidRect(context, x, y, width, height, backgroundColor);
         }
         Font font = Minecraft.getInstance().font;
         int textHeight = font.lineHeight;
         if (type == TextType.NORMAL || type == TextType.LEFT || type == TextType.RIGHT) {
-            drawStaticLines(graphics, x, y, width, height, font, textHeight);
+            drawStaticLines(context, x, y, width, height, font, textHeight);
         } else if (type == TextType.HIDE || type == TextType.LEFT_HIDE) {
-            drawHideText(graphics, mouseX, mouseY, x, y, width, height, font, textHeight, type == TextType.LEFT_HIDE);
+            drawHideText(context, x, y, width, height, font, textHeight, type == TextType.LEFT_HIDE);
         } else if (type == TextType.ROLL || type == TextType.ROLL_ALWAYS ||
                 type == TextType.LEFT_ROLL || type == TextType.LEFT_ROLL_ALWAYS) {
                     boolean left = type == TextType.LEFT_ROLL || type == TextType.LEFT_ROLL_ALWAYS;
                     boolean always = type == TextType.ROLL_ALWAYS || type == TextType.LEFT_ROLL_ALWAYS;
-                    drawRollingText(graphics, mouseX, mouseY, x, y, width, height, font, textHeight, left, always);
+                    drawRollingText(context, x, y, width, height, font, textHeight, left, always);
                 }
-        RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private void drawStaticLines(GuiGraphics graphics, float x, float y, float width, float height, Font font,
+    private void drawStaticLines(GUIContext context, float x, float y, float width, float height, Font font,
                                  int textHeight) {
         int totalHeight = textHeight * texts.size();
         for (int i = 0; i < texts.size(); i++) {
@@ -186,70 +175,62 @@ public class TextTexture extends TransformTexture {
                 default -> x + (width - lineWidth) / 2f;
             };
             float drawY = y + (height - totalHeight) / 2f + i * font.lineHeight;
-            graphics.drawString(font, line, (int) drawX, (int) drawY, color, dropShadow);
+            context.graphics.text(font, line, (int) drawX, (int) drawY, color, dropShadow);
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private void drawHideText(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
+    private void drawHideText(GUIContext context, float x, float y, float width,
                               float height, Font font, int textHeight, boolean left) {
-        if (UIElement.isMouseOverRect((int) x, (int) y, (int) width, (int) height, mouseX, mouseY) &&
+        if (UIElement.isMouseOverRect((int) x, (int) y, (int) width, (int) height, context.localMouseX, context.localMouseY) &&
                 texts.size() > 1) {
-            drawRollTextLine(graphics, x, y, width, height, font, textHeight, text);
+            drawRollTextLine(context, x, y, width, height, font, textHeight, text);
             return;
         }
         String line = texts.getFirst() + (texts.size() > 1 ? ".." : "");
         if (left) {
             float drawY = y + (height - textHeight) / 2f;
-            graphics.drawString(font, line, (int) x, (int) drawY, color, dropShadow);
+            context.graphics.text(font, line, (int) x, (int) drawY, color, dropShadow);
         } else {
-            drawTextLine(graphics, x, y, width, height, font, textHeight, line);
+            drawTextLine(context, x, y, width, height, font, textHeight, line);
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private void drawRollingText(GuiGraphics graphics, float mouseX, float mouseY, float x, float y, float width,
+    private void drawRollingText(GUIContext context, float x, float y, float width,
                                  float height, Font font, int textHeight, boolean left, boolean always) {
-        boolean hovered = UIElement.isMouseOverRect((int) x, (int) y, (int) width, (int) height, mouseX, mouseY);
+        boolean hovered = UIElement.isMouseOverRect((int) x, (int) y, (int) width, (int) height, context.localMouseX, context.localMouseY);
         if (texts.size() > 1 && (always || hovered)) {
-            drawRollTextLine(graphics, x, y, width, height, font, textHeight, text);
+            drawRollTextLine(context, x, y, width, height, font, textHeight, text);
             return;
         }
         if (left) {
             float drawY = y + (height - textHeight) / 2f;
-            graphics.drawString(font, texts.getFirst(), (int) x, (int) drawY, color, dropShadow);
+            context.graphics.text(font, texts.getFirst(), (int) x, (int) drawY, color, dropShadow);
         } else {
-            drawTextLine(graphics, x, y, width, height, font, textHeight, texts.getFirst());
+            drawTextLine(context, x, y, width, height, font, textHeight, texts.getFirst());
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private void drawRollTextLine(GuiGraphics graphics, float x, float y, float width, float height, Font font,
+    private void drawRollTextLine(GUIContext context, float x, float y, float width, float height, Font font,
                                   int textHeight, String line) {
         float drawY = y + (height - textHeight) / 2f;
         float textWidth = font.width(line);
         float totalWidth = width + textWidth + 10;
         float from = x + width;
-        var transform = graphics.pose().last().pose();
-        var realPos = transform.transform(new Vector4f(x, y, 0, 1));
-        var realPos2 = transform.transform(new Vector4f(x + width, y + height, 0, 1));
-        graphics.enableScissor((int) realPos.x, (int) realPos.y, (int) realPos2.x, (int) realPos2.y);
+        context.enableScissor(x, y, width, height);
         var time = Math.abs((int) (System.currentTimeMillis() % 1000000));
         var progress = rollSpeed > 0 ? rollSpeed * time / 10 % totalWidth / totalWidth : 0.5f;
-        graphics.drawString(font, line, (int) (from - progress * totalWidth), (int) drawY, color, dropShadow);
-        graphics.disableScissor();
+        context.graphics.text(font, line, (int) (from - progress * totalWidth), (int) drawY, color, dropShadow);
+        context.disableScissor();
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private void drawTextLine(GuiGraphics graphics, float x, float y, float width, float height, Font font,
+    private void drawTextLine(GUIContext context, float x, float y, float width, float height, Font font,
                               int textHeight, String line) {
         int textWidth = font.width(line);
         float drawX = x + (width - textWidth) / 2f;
         float drawY = y + (height - textHeight) / 2f;
-        graphics.drawString(font, line, (int) drawX, (int) drawY, color, dropShadow);
+        context.graphics.text(font, line, (int) drawX, (int) drawY, color, dropShadow);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public int getLines() {
         rebuildLines();
         return texts.size();

@@ -9,7 +9,7 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.mmclutils.utils.StringUtils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
@@ -35,9 +35,9 @@ import java.util.function.Supplier;
 public class GTPM {
 
     public static final String MOD_ID = "gtpm";
-    private static final ResourceLocation TEMPLATE_LOCATION = ResourceLocation.fromNamespaceAndPath(MOD_ID, "");
-    public static final Codec<ResourceLocation> GTCEU_ID = Codec.STRING.comapFlatMap(
-            str -> ResourceLocation.read(appendIdString(str)),
+    private static final Identifier TEMPLATE_LOCATION = Identifier.fromNamespaceAndPath(MOD_ID, "");
+    public static final Codec<Identifier> GTCEU_ID = Codec.STRING.comapFlatMap(
+            str -> Identifier.read(appendIdString(str)),
             s -> s.getNamespace().equals(MOD_ID) ? s.getPath() : s.toString());
 
     public static final String MOD_NAME = "GTPM";
@@ -61,14 +61,14 @@ public class GTPM {
         modBus.addListener(GTNetwork::registerPayloads);
     }
 
-    public static ResourceLocation id(String path) {
+    public static Identifier id(String path) {
         if (path.isBlank()) {
             return TEMPLATE_LOCATION;
         }
 
         int i = path.indexOf(':');
         if (i > 0) {
-            return ResourceLocation.tryParse(path);
+            return Identifier.tryParse(path);
         } else if (i == 0) {
             path = path.substring(i + 1);
         }
@@ -94,7 +94,7 @@ public class GTPM {
      * @return if we're running in a production environment
      */
     public static boolean isProd() {
-        return FMLLoader.isProduction();
+        return FMLLoader.getCurrent().isProduction();
     }
 
     /**
@@ -127,7 +127,7 @@ public class GTPM {
     public static boolean isModLoaded(String modId) {
         ModList modList = ModList.get();
         if (modList != null) return modList.isLoaded(modId);
-        else return FMLLoader.getLoadingModList().getModFileById(modId) != null;
+        else return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
     }
 
     /**
@@ -147,7 +147,7 @@ public class GTPM {
      * @see #isClientThread()
      */
     public static boolean isClientSide() {
-        return FMLEnvironment.dist.isClient();
+        return FMLEnvironment.getDist().isClient();
     }
 
     /** Runs client initialization without resolving its callback on a dedicated server. */
@@ -198,9 +198,7 @@ public class GTPM {
         FTB_TEAMS(GTValues.MODID_FTB_TEAMS),
         FTB_QUESTS(GTValues.MODID_FTB_QUEST),
 
-        HERACLES(GTValues.MODID_HERACLES),
 
-        ARGONAUTS(GTValues.MODID_ARGONAUTS),
 
         GAMESTAGES(GTValues.MODID_GAMESTAGES),
 

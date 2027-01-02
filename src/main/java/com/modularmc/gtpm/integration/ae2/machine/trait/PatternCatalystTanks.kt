@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank
 import net.neoforged.neoforge.fluids.FluidType
 
 /** 在样板槽编辑器显示的独立催化剂槽，不参与普通流体扣料。*/
-class PatternCatalystTanks : NotifiableFluidTank(9, 64 * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE) {
+class PatternCatalystTanks : NotifiableFluidTank(9, 64L * FluidType.BUCKET_VOLUME, IO.IN, IO.NONE) {
 	@SyncToClient
 	private val visibleTanks: Array<CustomFluidTank>
 

@@ -6,8 +6,10 @@ import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 
 import net.minecraft.network.chat.Component
-import net.neoforged.neoforge.fluids.capability.IFluidHandler
-import net.neoforged.neoforge.items.IItemHandler
+import net.neoforged.neoforge.transfer.ResourceHandler
+import net.neoforged.neoforge.transfer.fluid.FluidResource
+import net.neoforged.neoforge.transfer.item.ItemResource
+import net.neoforged.neoforge.transfer.item.ItemUtil
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
@@ -21,7 +23,7 @@ internal fun UIEvent.consume() {
 	hasHandler = true
 }
 
-internal fun UIElement.catalystSlots(items: IItemHandler, tanks: Array<out IFluidHandler>, itemX: Int, fluidX: Int, y: Int, click: (index: Int, fluid: Boolean, shift: Boolean) -> Unit) {
+internal fun UIElement.catalystSlots(items: ResourceHandler<ItemResource>, tanks: Array<out ResourceHandler<FluidResource>>, itemX: Int, fluidX: Int, y: Int, click: (index: Int, fluid: Boolean, shift: Boolean) -> Unit) {
 	val itemHint = MEPatternSlotEditor.label("item_hint")
 	val fluidHint = Component.translatable("gtpm.fluid.click_combined")
 	repeat(9) { index ->
@@ -30,7 +32,7 @@ internal fun UIElement.catalystSlots(items: IItemHandler, tanks: Array<out IFlui
 		place(GTItemSlotElement(), itemX + dx, top, 18, 18) {
 			setCanPutItems(false).setCanTakeItems(false).setBackgroundTexture(GuiTextures.SLOT)
 			getStyle().tooltips(itemHint)
-			addEventListener(UIEvents.TICK) { setItem(items.getStackInSlot(index), false) }
+			addEventListener(UIEvents.TICK) { setItem(ItemUtil.getStack(items, index), false) }
 			addEventListener(UIEvents.MOUSE_DOWN, { event ->
 				if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT) click(index, false, event.isShiftDown)
 				event.consume()

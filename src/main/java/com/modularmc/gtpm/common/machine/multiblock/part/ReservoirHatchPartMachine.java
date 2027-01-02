@@ -6,15 +6,16 @@ import com.modularmc.gtpm.api.machine.trait.NotifiableFluidTank;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
 
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 
 import java.util.Collections;
 
 public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
 
-    protected InfiniteWaterTank waterTank;
+    private InfiniteWaterTank waterTank;
 
     public static final int FLUID_AMOUNT = 2_000_000_000;
 
@@ -31,7 +32,7 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
     //////////////////////////////////
 
     @Override
-    protected NotifiableFluidTank createTank(int initialCapacity, int slots) {
+    protected NotifiableFluidTank createTank(long initialCapacity, int slots) {
         this.waterTank = new InfiniteWaterTank(initialCapacity);
         // allow both importing and exporting from the tank
         return new NotifiableFluidTank(Collections.singletonList(waterTank), io, IO.BOTH);
@@ -67,40 +68,24 @@ public class ReservoirHatchPartMachine extends FluidHatchPartMachine {
         return false;
     }
 
-    protected static class InfiniteWaterTank extends CustomFluidTank {
+    private static final class InfiniteWaterTank extends CustomFluidTank {
 
-        private static final FluidStack WATER = new FluidStack(Fluids.WATER, Integer.MAX_VALUE);
-
-        public InfiniteWaterTank(int capacity) {
-            super(capacity);
-            // start with the full amount
-            setFluid(new FluidStack(Fluids.WATER, capacity));
+        private InfiniteWaterTank(long capacity) {
+            super(capacity, stack -> false);
+            refillWater();
         }
 
-        public void refillWater() {
-            // call super since our overrides don't allow any kind of filling
-            super.fill(WATER, FluidAction.EXECUTE);
+        private void refillWater() {
+            if (!isFull()) set(0, FluidResource.of(Fluids.WATER), capacity);
         }
 
-        public boolean isFull() {
-            return getFluidAmount() >= capacity;
-        }
-
-        @Override
-        public boolean supportsFill(int tank) {
-            // don't allow external callers to fill this tank
-            return false;
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            // don't allow external filling
-            return 0;
+        private boolean isFull() {
+            return getAmountAsLong(0) >= capacity;
         }
 
         @Override
         public Codec<CustomFluidTank> codec() {
-            return Codec.unit(this);
+            return MapCodec.<CustomFluidTank>unit(this).codec();
         }
     }
 }

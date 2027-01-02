@@ -8,19 +8,18 @@ import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+
+import org.jspecify.annotations.NullMarked;
 
 import java.util.function.LongConsumer;
 import java.util.function.LongSupplier;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * Runtime-bound LDLib2 long input facade for GTM pixel-positioned numeric controls.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class GTLongInputElement extends UIElement {
 
     private static final long STEP_REGULAR = 1L;
@@ -53,6 +52,16 @@ public class GTLongInputElement extends UIElement {
         addChild(GTButtonElement.numericStep(buttonWidth + textFieldWidth + 4, buttonWidth, height, "+",
                 this::currentStep, event -> changeValue(1)));
         refreshText(false);
+    }
+
+    public GTLongInputElement useMachineInset() {
+        textField.useMachineInset();
+        return this;
+    }
+
+    public GTLongInputElement setFieldTooltip(Component tooltip) {
+        textField.getStyle().tooltips(tooltip);
+        return this;
     }
 
     public GTLongInputElement setMin(long min) {

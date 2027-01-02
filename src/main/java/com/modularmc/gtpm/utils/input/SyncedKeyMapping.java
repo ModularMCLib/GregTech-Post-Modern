@@ -3,24 +3,28 @@ package com.modularmc.gtpm.utils.input;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.common.network.packets.CPacketKeyDown;
 
+import com.modularmc.registrate.localization.annotation.EnUS;
+import com.modularmc.registrate.localization.annotation.TransKey;
+import com.modularmc.registrate.localization.annotation.ZhCN;
+
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
 import it.unimi.dsi.fastutil.ints.Int2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -31,18 +35,19 @@ import java.util.function.Supplier;
 
 public final class SyncedKeyMapping {
 
+    @TransKey("key.category.gtpm.gtpm")
+    @EnUS("GTPM")
+    @ZhCN("GTPM")
+    private static final Identifier CATEGORY = GTPM.id("gtpm");
+
     private static final Int2ObjectMap<SyncedKeyMapping> KEYMAPPINGS = new Int2ObjectOpenHashMap<>();
     private static int syncIndex = 0;
 
     private final int syncId;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable KeyMapping keyMapping;
-    @OnlyIn(Dist.CLIENT)
     private @Nullable Supplier<Supplier<KeyMapping>> keyMappingGetter;
     private final boolean needsRegister;
-    @OnlyIn(Dist.CLIENT)
     private int keyCode;
-    @OnlyIn(Dist.CLIENT)
     private boolean isKeyDown;
 
     private static final Int2BooleanMap updatingKeyDown = new Int2BooleanOpenHashMap();
@@ -73,9 +78,9 @@ public final class SyncedKeyMapping {
         KEYMAPPINGS.put(syncId, this);
     }
 
-    private SyncedKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode, String category) {
+    private SyncedKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode, Identifier category) {
         if (GTPM.isClientSide() && !GTPM.isDataGen()) {
-            this.keyMapping = (KeyMapping) createKeyMapping(nameKey, ctx, keyCode, category);
+            createKeyMapping(nameKey, ctx, keyCode, category);
         }
         this.needsRegister = true;
         this.syncId = syncIndex++;
@@ -112,7 +117,7 @@ public final class SyncedKeyMapping {
     public static SyncedKeyMapping createConfigurable(String nameKey,
                                                       IKeyConflictContext ctx,
                                                       int keyCode) {
-        return createConfigurable(nameKey, ctx, keyCode, GTPM.MOD_NAME);
+        return createConfigurable(nameKey, ctx, keyCode, CATEGORY);
     }
 
     /**
@@ -126,14 +131,13 @@ public final class SyncedKeyMapping {
      */
     public static SyncedKeyMapping createConfigurable(String nameKey,
                                                       IKeyConflictContext ctx,
-                                                      int keyCode, String category) {
+                                                      int keyCode, Identifier category) {
         return new SyncedKeyMapping(nameKey, ctx, keyCode, category);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    private Object createKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode,
-                                    String category) {
-        return new KeyMapping(nameKey, ctx, InputConstants.Type.KEYSYM, keyCode, category);
+    private void createKeyMapping(String nameKey, IKeyConflictContext ctx, int keyCode, Identifier category) {
+        var group = ClientCategories.BY_ID.computeIfAbsent(category, KeyMapping.Category::new);
+        keyMapping = new KeyMapping(nameKey, ctx, InputConstants.Type.KEYSYM, keyCode, group);
     }
 
     /**
@@ -160,7 +164,7 @@ public final class SyncedKeyMapping {
             return isKeyDownClient();
         }
         Boolean isKeyDown = serverMapping.get((ServerPlayer) player);
-        return isKeyDown != null ? isKeyDown : false;
+        return isKeyDown != null && isKeyDown;
     }
 
     /**
@@ -169,11 +173,15 @@ public final class SyncedKeyMapping {
      * @return if the key is down
      */
     private boolean isKeyDownClient() {
+        // The registration event runs inside Options' constructor, before Minecraft.options is assigned.
+        if (keyMappingGetter != null) {
+            keyMapping = keyMappingGetter.get().get();
+            keyMappingGetter = null;
+        }
         if (keyMapping != null) {
             return keyMapping.isDown();
         }
-        long id = Minecraft.getInstance().getWindow().getWindow();
-        return InputConstants.isKeyDown(id, keyCode);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), keyCode);
     }
 
     /**
@@ -193,11 +201,8 @@ public final class SyncedKeyMapping {
 
     @ApiStatus.Internal
     public static void onRegisterKeyBinds(RegisterKeyMappingsEvent event) {
+        ClientCategories.BY_ID.values().forEach(event::registerCategory);
         for (SyncedKeyMapping value : KEYMAPPINGS.values()) {
-            if (value.keyMappingGetter != null) {
-                value.keyMapping = value.keyMappingGetter.get().get();
-                value.keyMappingGetter = null;
-            }
             if (value.keyMapping != null && value.needsRegister) {
                 event.register(value.keyMapping);
             }
@@ -239,26 +244,21 @@ public final class SyncedKeyMapping {
 
     @ApiStatus.Internal
     @SubscribeEvent
-    @OnlyIn(Dist.CLIENT)
     public static void onClientTick(ClientTickEvent.Pre event) {
+        if (Minecraft.getInstance().getConnection() == null) return;
         updatingKeyDown.clear();
         for (var entry : KEYMAPPINGS.int2ObjectEntrySet()) {
             SyncedKeyMapping keyMapping = entry.getValue();
             boolean previousKeyDown = keyMapping.isKeyDown;
 
-            if (keyMapping.keyMapping != null) {
-                keyMapping.isKeyDown = keyMapping.keyMapping.isDown();
-            } else {
-                long id = Minecraft.getInstance().getWindow().getWindow();
-                keyMapping.isKeyDown = InputConstants.isKeyDown(id, keyMapping.keyCode);
-            }
+            keyMapping.isKeyDown = keyMapping.isKeyDownClient();
 
             if (previousKeyDown != keyMapping.isKeyDown) {
                 updatingKeyDown.put(entry.getIntKey(), keyMapping.isKeyDown);
             }
         }
         if (!updatingKeyDown.isEmpty()) {
-            PacketDistributor.sendToServer(new CPacketKeyDown(updatingKeyDown));
+            ClientPacketDistributor.sendToServer(new CPacketKeyDown(updatingKeyDown));
         }
     }
 
@@ -287,5 +287,12 @@ public final class SyncedKeyMapping {
     @ApiStatus.Internal
     public int getSyncId() {
         return syncId;
+    }
+
+    // Vanilla compares categories by identity when sorting and grouping key bindings.
+    private static final class ClientCategories {
+
+        private static final Object2ObjectOpenHashMap<Identifier, KeyMapping.Category> BY_ID =
+                new Object2ObjectOpenHashMap<>();
     }
 }

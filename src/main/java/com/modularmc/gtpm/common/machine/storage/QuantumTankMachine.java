@@ -1,8 +1,6 @@
 package com.modularmc.gtpm.common.machine.storage;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.IControllable;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement;
@@ -14,60 +12,50 @@ import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.fancy.ConfiguratorPanel;
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget;
 import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
+import com.modularmc.gtpm.api.gui.util.FluidContainerSlotInteraction;
+import com.modularmc.gtpm.api.item.datacomponents.LargeFluidContent;
 import com.modularmc.gtpm.api.machine.MachineDefinition;
-import com.modularmc.gtpm.api.machine.MetaMachine;
-import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
-import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
-import com.modularmc.gtpm.api.machine.trait.MachineTrait;
+import com.modularmc.gtpm.api.machine.trait.ICapabilityTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
-import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
 import com.modularmc.gtpm.api.transfer.fluid.CustomFluidTank;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
+import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
 import com.modularmc.gtpm.utils.FormattingUtil;
-import com.modularmc.gtpm.utils.GTTransferUtils;
 import com.modularmc.gtpm.utils.GTUtil;
-
-import com.modularmc.mmclutils.utils.MathUtils;
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
-import net.minecraft.Util;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.util.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidActionResult;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import it.unimi.dsi.fastutil.objects.Object2LongArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.Objects;
 
-public class QuantumTankMachine extends MetaMachine implements ITieredMachine, IControllable,
-                                IFancyUIMachine {
+public class QuantumTankMachine extends QuantumStorageMachine {
 
     public static Object2LongMap<MachineDefinition> TANK_CAPACITY = Util.make(new Object2LongArrayMap<>(),
             map -> map.defaultReturnValue(-1L));
@@ -75,13 +63,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     private static final int PAGE_WIDTH = 90;
     private static final int PAGE_HEIGHT = 63;
 
-    @SaveField
-    @SyncBoth
-    private boolean isVoiding;
-
-    @Getter
-    private final long maxAmount;
-    protected final FluidCache cache;
+    private final FluidCache cache;
     @SyncToClient
     @SaveField
     private final CustomFluidTank lockedFluid;
@@ -90,40 +72,31 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     @SyncToClient
     @SaveField
     protected FluidStack stored = FluidStack.EMPTY;
-    @Getter
-    @SyncToClient
-    @SaveField
-    protected long storedAmount = 0;
 
     @SaveField
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
     public QuantumTankMachine(BlockEntityCreationInfo info, long maxAmount) {
-        super(info);
-        this.maxAmount = maxAmount;
-        this.cache = attachTrait(createCacheFluidHandler());
+        super(info, maxAmount);
+        this.cache = attachTrait(new FluidCache());
         this.lockedFluid = new CustomFluidTank(1000);
         this.autoOutput = attachTrait(AutoOutputTrait.ofFluids(cache));
     }
 
-    //////////////////////////////////////
-    // ***** Initialization ******//
-    //////////////////////////////////////
-
-    protected FluidCache createCacheFluidHandler() {
-        return new FluidCache();
+    @Override
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
+        super.applyImplicitComponents(componentInput);
+        var storage = componentInput.getOrDefault(GTDataComponents.LARGE_FLUID_CONTENT, LargeFluidContent.EMPTY);
+        stored = storage.stored().copyWithAmount(FluidType.BUCKET_VOLUME);
+        storedAmount = storage.amount();
     }
 
     @Override
-    public void onLoad() {
-        super.onLoad();
-    }
-
-    protected void onFluidChanged() {
-        if (!isRemote()) {
-            syncDataHolder.markClientSyncFieldDirty("storedAmount");
-            syncDataHolder.markClientSyncFieldDirty("stored");
+    public void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!stored.isEmpty()) {
+            components.set(GTDataComponents.LARGE_FLUID_CONTENT, new LargeFluidContent(stored, storedAmount));
         }
     }
 
@@ -132,7 +105,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     //////////////////////////////////////
 
     @Override
-    public @Nullable IItemHandlerModifiable getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public @Nullable ResourceHandler<ItemResource> getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         if (side == getFrontFacing()) {
             return null;
         }
@@ -140,7 +113,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     }
 
     @Override
-    public @Nullable IFluidHandlerModifiable getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public @Nullable ResourceHandler<FluidResource> getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         if (side == getFrontFacing()) {
             return null;
         }
@@ -164,7 +137,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     @Override
     public InteractionResult onUseWithItem(ExtendedUseOnContext context) {
         if (context.getClickedFace() == getFrontFacing() && !isRemote()) {
-            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), cache)) {
+            if (FluidUtil.interactWithFluidHandler(context.getPlayer(), context.getHand(), context.getClickedPos(), cache, null)) {
                 return InteractionResult.SUCCESS;
             }
         }
@@ -178,16 +151,16 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     protected void setLocked(boolean locked) {
         if (!stored.isEmpty() && locked) {
             var copied = stored.copyWithAmount(FluidType.BUCKET_VOLUME);
-            lockedFluid.setFluid(copied);
+            lockedFluid.set(copied);
         } else if (!locked) {
-            lockedFluid.setFluid(FluidStack.EMPTY);
+            lockedFluid.set(FluidStack.EMPTY);
         }
         syncDataHolder.markClientSyncFieldDirty("lockedFluid");
     }
 
     protected void setLocked(FluidStack fluid) {
         if (fluid.isEmpty()) setLocked(false);
-        else if (stored.isEmpty()) lockedFluid.setFluid(fluid);
+        else if (stored.isEmpty()) lockedFluid.set(fluid);
         else if (stored.is(fluid.getFluid())) setLocked(true);
         syncDataHolder.markClientSyncFieldDirty("lockedFluid");
     }
@@ -203,7 +176,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     }
 
     public FluidStack getLockedFluid() {
-        return lockedFluid.getFluid();
+        return FluidUtil.getStack(lockedFluid, 0);
     }
 
     //////////////////////////////////////
@@ -247,7 +220,7 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
                 .setBackgroundTexture(GuiTextures.FLUID_SLOT);
         fluidSlot.addEventListener(UIEvents.MOUSE_DOWN, event -> {
             if (event.button == 0 && player.level().isClientSide() &&
-                    FluidUtil.getFluidHandler(player.containerMenu.getCarried()).isPresent()) {
+                    FluidContainerSlotInteraction.hasFluidContainer(player.containerMenu.getCarried())) {
                 boolean shiftDown = GTUtil.isShiftDown();
                 holder.getMachine().rpcToServer("clickQuantumTankFluidSlot", shiftDown);
                 event.stopImmediatePropagation();
@@ -276,9 +249,8 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
                 return;
             }
             if (event.button == 0 || event.button == 1) {
-                FluidStack fluid = FluidUtil.getFluidContained(player.containerMenu.getCarried())
-                        .map(stack -> stack.copyWithAmount(FluidType.BUCKET_VOLUME))
-                        .orElse(FluidStack.EMPTY);
+                FluidStack fluid = FluidUtil.getFirstStackContained(player.containerMenu.getCarried())
+                        .copyWithAmount(FluidType.BUCKET_VOLUME);
                 slot.setFluid(fluid);
                 event.stopImmediatePropagation();
                 event.hasHandler = true;
@@ -327,113 +299,10 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
     @RPCMethod
     public void clickQuantumTankFluidSlot(RPCSender sender, boolean shiftDown) {
         var player = sender.asPlayer();
-        new FluidClickTarget(cache, true, true).click(player, shiftDown);
+        if (player != null) new FluidContainerSlotInteraction(cache, true, true).click(player, shiftDown);
     }
 
-    private record FluidClickTarget(IFluidHandler fluidTank, boolean allowClickFilled,
-                                    boolean allowClickDrained) {
-
-        private void click(ServerPlayer player, boolean shiftDown) {
-            ItemStack currentStack = player.containerMenu.getCarried();
-            if (FluidUtil.getFluidHandler(currentStack).isEmpty()) {
-                return;
-            }
-            int maxAttempts = shiftDown ? currentStack.getCount() : 1;
-            FluidStack initialFluid = fluidTank.getFluidInTank(0).copy();
-            if (allowClickFilled && initialFluid.getAmount() > 0 && fillContainer(player, currentStack,
-                    maxAttempts, initialFluid)) {
-                return;
-            }
-            if (allowClickDrained) {
-                emptyContainer(player, currentStack, maxAttempts);
-            }
-        }
-
-        private boolean fillContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts,
-                                      FluidStack initialFluid) {
-            boolean performedFill = false;
-            ItemStack filledResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                FluidActionResult result = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryFillContainer(currentStack, fluidTank,
-                        Integer.MAX_VALUE, null, true).getResult();
-                performedFill = true;
-                currentStack.shrink(1);
-                filledResult = mergeOrStoreResult(player, filledResult, remainingStack);
-            }
-            if (!performedFill) {
-                return false;
-            }
-            SoundEvent sound = initialFluid.getFluid().getFluidType().getSound(initialFluid,
-                    SoundActions.BUCKET_FILL);
-            if (sound == null) {
-                sound = SoundEvents.BUCKET_FILL;
-            }
-            player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-            finishContainerClick(player, currentStack, filledResult);
-            return true;
-        }
-
-        private void emptyContainer(ServerPlayer player, ItemStack currentStack, int maxAttempts) {
-            boolean performedEmptying = false;
-            ItemStack drainedResult = ItemStack.EMPTY;
-            for (int i = 0; i < maxAttempts; i++) {
-                int remainingCapacity = fluidTank.getTankCapacity(0) - fluidTank.getFluidInTank(0).getAmount();
-                FluidActionResult result = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, false);
-                if (!result.isSuccess()) {
-                    break;
-                }
-                ItemStack remainingStack = FluidUtil.tryEmptyContainer(currentStack, fluidTank,
-                        remainingCapacity, null, true).getResult();
-                performedEmptying = true;
-                currentStack.shrink(1);
-                drainedResult = mergeOrStoreResult(player, drainedResult, remainingStack);
-            }
-            FluidStack filledFluid = fluidTank.getFluidInTank(0);
-            if (performedEmptying) {
-                SoundEvent sound = filledFluid.getFluid().getFluidType().getSound(filledFluid,
-                        SoundActions.BUCKET_EMPTY);
-                if (sound == null) {
-                    sound = SoundEvents.BUCKET_EMPTY;
-                }
-                player.level().playSound(null, player, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
-                finishContainerClick(player, currentStack, drainedResult);
-            }
-        }
-
-        private ItemStack mergeOrStoreResult(ServerPlayer player, ItemStack storedResult, ItemStack remainingStack) {
-            if (storedResult.isEmpty()) {
-                return remainingStack.copy();
-            }
-            if (ItemStack.isSameItemSameComponents(storedResult, remainingStack)) {
-                if (storedResult.getCount() < storedResult.getMaxStackSize()) {
-                    storedResult.grow(1);
-                } else {
-                    player.getInventory().placeItemBackInInventory(remainingStack);
-                }
-                return storedResult;
-            }
-            player.getInventory().placeItemBackInInventory(storedResult);
-            return remainingStack.copy();
-        }
-
-        private void finishContainerClick(ServerPlayer player, ItemStack currentStack, ItemStack resultStack) {
-            if (currentStack.isEmpty()) {
-                player.containerMenu.setCarried(resultStack);
-            } else {
-                player.containerMenu.setCarried(currentStack);
-                player.getInventory().placeItemBackInInventory(resultStack);
-            }
-            player.containerMenu.broadcastChanges();
-        }
-    }
-
-    protected class FluidCache extends MachineTrait implements IFluidHandler {
+    private final class FluidCache extends Storage<FluidResource> implements ICapabilityTrait.Fluids {
 
         public static final MachineTraitType<FluidCache> TYPE = new MachineTraitType<>(FluidCache.class);
 
@@ -442,76 +311,20 @@ public class QuantumTankMachine extends MetaMachine implements ITieredMachine, I
             return TYPE;
         }
 
-        private final Predicate<FluidStack> filter = f -> !isLocked() ||
-                FluidStack.isSameFluidSameComponents(getLockedFluid(), f);
-
-        public FluidCache() {
-            super();
+        @Override
+        public FluidResource getResource(int index) {
+            Objects.checkIndex(index, 1);
+            return FluidResource.of(stored);
         }
 
         @Override
-        public FluidStack getFluidInTank(int tank) {
-            return stored.copyWithAmount(MathUtils.saturatedCast(storedAmount));
+        protected void setResource(FluidResource resource) {
+            stored = storedAmount == 0 ? FluidStack.EMPTY : resource.toStack(FluidType.BUCKET_VOLUME);
         }
 
         @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            long free = isVoiding ? Long.MAX_VALUE : maxAmount - storedAmount;
-            long canFill = 0;
-            if ((stored.isEmpty() || FluidStack.isSameFluidSameComponents(resource, stored)) && filter.test(resource)) {
-                canFill = Math.min(resource.getAmount(), free);
-            }
-            if (action.execute() && canFill > 0) {
-                if (stored.isEmpty()) stored = resource.copyWithAmount(FluidType.BUCKET_VOLUME);
-                storedAmount = Math.min(maxAmount, storedAmount + canFill);
-                onFluidChanged();
-            }
-            return (int) canFill;
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            if (stored.isEmpty()) return FluidStack.EMPTY;
-            long toDrain = Math.min(storedAmount, maxDrain);
-            var copy = stored.copyWithAmount((int) toDrain);
-            if (action.execute() && toDrain > 0) {
-                storedAmount -= toDrain;
-                if (storedAmount == 0) stored = FluidStack.EMPTY;
-                onFluidChanged();
-            }
-            return copy.isEmpty() ? FluidStack.EMPTY : copy;
-        }
-
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            if (!FluidStack.isSameFluidSameComponents(resource, stored)) return FluidStack.EMPTY;
-            return drain(resource.getAmount(), action);
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return MathUtils.saturatedCast(maxAmount);
-        }
-
-        @Override
-        public int getTanks() {
-            return 1;
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return filter.test(stack);
-        }
-
-        public void exportToNearby(Direction... facings) {
-            if (stored.isEmpty()) return;
-            var level = getMachine().getLevel();
-            var pos = getMachine().getBlockPos();
-            for (Direction facing : facings) {
-                var filter = getMachine().getFluidCapFilter(facing, IO.OUT);
-                GTTransferUtils.getAdjacentFluidHandler(level, pos, facing)
-                        .ifPresent(adj -> GTTransferUtils.transferFluidsFiltered(this, adj, filter));
-            }
+        protected boolean accepts(FluidResource resource) {
+            return !isLocked() || resource.matches(getLockedFluid());
         }
     }
 

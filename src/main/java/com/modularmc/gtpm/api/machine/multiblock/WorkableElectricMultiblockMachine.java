@@ -1,5 +1,6 @@
 package com.modularmc.gtpm.api.machine.multiblock;
 
+import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
@@ -38,7 +39,6 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollDisplay;
 import com.lowdragmc.lowdraglib2.gui.ui.data.ScrollerMode;
 import com.lowdragmc.lowdraglib2.gui.ui.data.Vertical;
-import com.lowdragmc.lowdraglib2.gui.util.ClickData;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -132,7 +132,7 @@ public class WorkableElectricMultiblockMachine extends WorkableMultiblockMachine
         return createDisplayUI(shell, this);
     }
 
-    protected void handleDisplayClick(FancyMachineUIWidget shell, String componentData, ClickData clickData) {
+    protected void handleDisplayClick(FancyMachineUIWidget shell, String componentData, UIEvent clickData) {
         handleDisplayClick(componentData, clickData);
     }
 

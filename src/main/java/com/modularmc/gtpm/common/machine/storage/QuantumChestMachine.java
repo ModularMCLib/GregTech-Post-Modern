@@ -1,8 +1,6 @@
 package com.modularmc.gtpm.common.machine.storage;
 
 import com.modularmc.gtpm.api.blockentity.BlockEntityCreationInfo;
-import com.modularmc.gtpm.api.capability.IControllable;
-import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTButtonElement;
@@ -18,24 +16,17 @@ import com.modularmc.gtpm.api.gui.fancy.IFancyConfiguratorButton;
 import com.modularmc.gtpm.api.item.datacomponents.LargeItemContent;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.GridHighlightTexture;
-import com.modularmc.gtpm.api.machine.MetaMachine;
-import com.modularmc.gtpm.api.machine.feature.IFancyUIMachine;
-import com.modularmc.gtpm.api.machine.feature.ITieredMachine;
-import com.modularmc.gtpm.api.machine.trait.MachineTrait;
+import com.modularmc.gtpm.api.machine.trait.ICapabilityTrait;
 import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
-import com.modularmc.gtpm.api.sync_system.annotations.SyncBoth;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.machine.trait.AutoOutputTrait;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
-import com.modularmc.gtpm.utils.GTTransferUtils;
 
-import com.modularmc.mmclutils.utils.MathUtils;
 import com.modularmc.mmclutils.utils.NumberUtils;
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
@@ -48,6 +39,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -57,22 +49,25 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 @TransKey("gtpm.machine.quantum_chest.items_stored")
 @EnUS("Item Amount:")
 @ZhCN("物品数量：")
-public class QuantumChestMachine extends MetaMachine implements ITieredMachine, IControllable,
-                                 IFancyUIMachine {
+public class QuantumChestMachine extends QuantumStorageMachine {
 
     /**
      * Sourced from FunctionalStorage's
@@ -85,12 +80,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     private static final int PAGE_WIDTH = 109;
     private static final int PAGE_HEIGHT = 63;
 
-    @SaveField
-    @SyncBoth
-    private boolean isVoiding;
-
-    private final long maxAmount;
-    protected final ItemCache cache;
+    private final ItemCache cache;
     @SyncToClient
     @SaveField
     private final CustomItemStackHandler lockedItem;
@@ -99,41 +89,21 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     @SyncToClient
     @SaveField
     protected ItemStack stored = ItemStack.EMPTY;
-    @Getter
-    @SyncToClient
-    @SaveField
-    protected long storedAmount = 0;
 
     @SaveField
     @SyncToClient
     public final AutoOutputTrait autoOutput;
 
     public QuantumChestMachine(BlockEntityCreationInfo info, long maxAmount) {
-        super(info);
-        this.maxAmount = maxAmount;
-        this.cache = attachTrait(createCacheItemHandler());
+        super(info, maxAmount);
+        this.cache = attachTrait(new ItemCache());
         this.lockedItem = new CustomItemStackHandler();
         this.autoOutput = attachTrait(AutoOutputTrait.ofItems(cache));
         lockedItem.setOnContentsChanged(() -> syncDataHolder.markClientSyncFieldDirty("lockedItem"));
     }
 
-    //////////////////////////////////////
-    // ***** Initialization ******//
-    //////////////////////////////////////
-
-    protected ItemCache createCacheItemHandler() {
-        return new ItemCache();
-    }
-
-    protected void onItemChanged() {
-        if (!isRemote()) {
-            syncDataHolder.markClientSyncFieldDirty("storedAmount");
-            syncDataHolder.markClientSyncFieldDirty("stored");
-        }
-    }
-
     @Override
-    protected void applyImplicitComponents(DataComponentInput componentInput) {
+    protected void applyImplicitComponents(DataComponentGetter componentInput) {
         super.applyImplicitComponents(componentInput);
         LargeItemContent storage = componentInput.getOrDefault(GTDataComponents.LARGE_ITEM_CONTENT,
                 LargeItemContent.EMPTY);
@@ -153,7 +123,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     //////////////////////////////////////
 
     @Override
-    public @Nullable IItemHandlerModifiable getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public @Nullable ResourceHandler<ItemResource> getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         if (side == getFrontFacing()) {
             return null;
         }
@@ -161,7 +131,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     }
 
     @Override
-    public @Nullable IFluidHandlerModifiable getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
+    public @Nullable ResourceHandler<FluidResource> getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability) {
         if (side == getFrontFacing()) {
             return null;
         }
@@ -198,15 +168,12 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
             var held = context.getItemInHand();
             var player = context.getPlayer();
 
-            if (cache.canInsert(held)) { // push
-                var remaining = cache.insertItem(0, held, false);
-                player.setItemInHand(InteractionHand.MAIN_HAND, remaining);
+            if (!held.isEmpty() && insertFrom(held, held.getCount()) > 0) {
                 return InteractionResult.SUCCESS;
-            } else if (isDoubleHit(player.getUUID())) {
-                for (var stack : player.getInventory().items) {
-                    if (!stack.isEmpty() && cache.canInsert(stack)) {
-                        stack.setCount(cache.insertItem(0, stack, false).getCount());
-                    }
+            }
+            if (isDoubleHit(player.getUUID())) {
+                for (var stack : player.getInventory().getNonEquipmentItems()) {
+                    if (!stack.isEmpty()) insertFrom(stack, stack.getCount());
                 }
             }
             INTERACTION_LOGGER.put(player.getUUID(), System.currentTimeMillis());
@@ -215,6 +182,24 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         }
 
         return super.onUseWithItem(context);
+    }
+
+    private int insertFrom(ItemStack stack, int count) {
+        try (var transaction = Transaction.openRoot()) {
+            int inserted = cache.insert(0, ItemResource.of(stack), count, transaction);
+            transaction.commit();
+            stack.shrink(inserted);
+            return inserted;
+        }
+    }
+
+    private ItemStack takeItems(int count) {
+        var resource = ItemResource.of(stored);
+        try (var transaction = Transaction.openRoot()) {
+            int extracted = cache.extract(0, resource, count, transaction);
+            transaction.commit();
+            return resource.toStack(extracted);
+        }
     }
 
     private static boolean isDoubleHit(UUID uuid) {
@@ -227,7 +212,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         if (direction == getFrontFacing() && !isRemote()) {
             if (GTToolType.WRENCH.matchTags.stream().anyMatch(player.getItemInHand(hand)::is)) return false;
             if (!stored.isEmpty()) { // pull
-                var drained = cache.extractItem(0, player.isShiftKeyDown() ? stored.getMaxStackSize() : 1, false);
+                var drained = takeItems(player.isShiftKeyDown() ? stored.getMaxStackSize() : 1);
                 if (!drained.isEmpty()) {
                     if (!player.addItem(drained)) {
                         Block.popResourceFromFace(getLevel(), getBlockPos(), getFrontFacing(), drained);
@@ -239,15 +224,15 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     }
 
     public boolean isLocked() {
-        return !lockedItem.getStackInSlot(0).isEmpty();
+        return !lockedItem.isEmpty();
     }
 
     protected void setLocked(boolean locked) {
         if (!stored.isEmpty() && locked) {
             var copied = stored.copyWithCount(1);
-            lockedItem.setStackInSlot(0, copied);
+            lockedItem.set(0, copied);
         } else if (!locked) {
-            lockedItem.setStackInSlot(0, ItemStack.EMPTY);
+            lockedItem.set(0, ItemStack.EMPTY);
         }
     }
 
@@ -255,7 +240,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         if (stack.isEmpty()) {
             setLocked(false);
         } else if (canLockItem(stack)) {
-            lockedItem.setStackInSlot(0, stack.copyWithCount(1));
+            lockedItem.set(0, stack.copyWithCount(1));
         }
     }
 
@@ -268,7 +253,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         if (!canLockItem(stack)) {
             throw new IllegalArgumentException("Quantum chest locked item does not match stored item.");
         }
-        lockedItem.setStackInSlot(0, stack.copyWithCount(1));
+        lockedItem.set(0, stack.copyWithCount(1));
     }
 
     @RPCMethod
@@ -281,7 +266,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     }
 
     public ItemStack getLockedItem() {
-        return lockedItem.getStackInSlot(0);
+        return ItemUtil.getStack(lockedItem, 0);
     }
 
     //////////////////////////////////////
@@ -442,20 +427,14 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     @RPCMethod
     public void clickQuantumChestImportSlot(RPCSender sender, ItemStack requestedItem, boolean rightClick) {
         var player = sender.asPlayer();
+        if (player == null) return;
         ItemStack carried = player.containerMenu.getCarried();
         if (requestedItem.isEmpty() || carried.isEmpty() ||
                 !ItemStack.isSameItemSameComponents(requestedItem, carried)) {
             return;
         }
         int requestedCount = rightClick ? 1 : Math.min(requestedItem.getCount(), carried.getCount());
-        ItemStack item = carried.copyWithCount(requestedCount);
-        if (!cache.canInsert(item)) {
-            return;
-        }
-        ItemStack remainder = cache.insertItem(0, item, false);
-        int inserted = item.getCount() - remainder.getCount();
-        if (inserted > 0) {
-            carried.shrink(inserted);
+        if (insertFrom(carried, requestedCount) > 0) {
             player.containerMenu.setCarried(carried.isEmpty() ? ItemStack.EMPTY : carried);
             player.containerMenu.broadcastChanges();
         }
@@ -464,10 +443,11 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
     @RPCMethod
     public void exportQuantumChestItem(RPCSender sender) {
         var player = sender.asPlayer();
+        if (player == null) return;
         if (stored.isEmpty()) {
             return;
         }
-        ItemStack extracted = cache.extractItem(0, (int) Math.min(storedAmount, stored.getMaxStackSize()), false);
+        ItemStack extracted = takeItems(stored.getMaxStackSize());
         if (extracted.isEmpty()) {
             return;
         }
@@ -490,7 +470,7 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
         return super.sideTips(player, pos, state, toolTypes, held, side);
     }
 
-    protected class ItemCache extends MachineTrait implements IItemHandlerModifiable {
+    private final class ItemCache extends Storage<ItemResource> implements ICapabilityTrait.Items {
 
         public static final MachineTraitType<ItemCache> TYPE = new MachineTraitType<>(ItemCache.class);
 
@@ -499,81 +479,20 @@ public class QuantumChestMachine extends MetaMachine implements ITieredMachine, 
             return TYPE;
         }
 
-        private final Predicate<ItemStack> filter = i -> !isLocked() ||
-                ItemStack.isSameItemSameComponents(i, getLockedItem());
-
-        public ItemCache() {
-            super();
+        @Override
+        public ItemResource getResource(int index) {
+            Objects.checkIndex(index, 1);
+            return ItemResource.of(stored);
         }
 
         @Override
-        public void setStackInSlot(int index, ItemStack stack) {
-            stored = stack.copyWithCount(1);
-            storedAmount = stack.getCount();
-            onItemChanged();
+        protected void setResource(ItemResource resource) {
+            stored = storedAmount == 0 ? ItemStack.EMPTY : resource.toStack(1);
         }
 
         @Override
-        public ItemStack getStackInSlot(int slot) {
-            return stored.copyWithCount(MathUtils.saturatedCast(storedAmount));
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            long free = isVoiding ? Long.MAX_VALUE : maxAmount - storedAmount;
-            long canStore = 0;
-            if ((stored.isEmpty() || ItemStack.isSameItemSameComponents(stored, stack)) && filter.test(stack)) {
-                canStore = Math.min(stack.getCount(), free);
-            }
-            if (!simulate && canStore > 0) {
-                if (stored.isEmpty()) stored = stack.copyWithCount(1);
-                storedAmount = Math.min(maxAmount, storedAmount + canStore);
-                onItemChanged();
-            }
-            return stack.copyWithCount((int) (stack.getCount() - canStore));
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (stored.isEmpty()) return ItemStack.EMPTY;
-            long toExtract = Math.min(storedAmount, amount);
-            var copy = stored.copyWithCount((int) toExtract);
-            if (!simulate && toExtract > 0) {
-                storedAmount -= toExtract;
-                if (storedAmount == 0) stored = ItemStack.EMPTY;
-                onItemChanged();
-            }
-            return copy;
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return MathUtils.saturatedCast(maxAmount);
-        }
-
-        @Override
-        public int getSlots() {
-            return 1;
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return filter.test(stack);
-        }
-
-        public void exportToNearby(Direction... facings) {
-            if (stored.isEmpty()) return;
-            var level = getMachine().getLevel();
-            var pos = getMachine().getBlockPos();
-            for (Direction facing : facings) {
-                var filter = getMachine().getItemCapFilter(facing, IO.OUT);
-                GTTransferUtils.getAdjacentItemHandler(level, pos, facing)
-                        .ifPresent(adj -> GTTransferUtils.transferItemsFiltered(this, adj, filter));
-            }
-        }
-
-        public boolean canInsert(ItemStack stack) {
-            return filter.test(stack) && (insertItem(0, stack, true).getCount() != stack.getCount());
+        protected boolean accepts(ItemResource resource) {
+            return !isLocked() || resource.matches(getLockedItem());
         }
     }
 

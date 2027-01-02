@@ -1,0 +1,6 @@
+{
+    "model": {
+        "type": "gtpm:facade",
+        "model": "gtpm:item/facade_cover"
+    }
+}

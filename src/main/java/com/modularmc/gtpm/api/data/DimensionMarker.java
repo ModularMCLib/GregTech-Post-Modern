@@ -46,7 +46,7 @@ public class DimensionMarker {
         }
 
         public GTRegistryEntryBuilder<DimensionMarker> icon(Supplier<? extends ItemLike> icon) {
-            var id = dimension.location();
+            var id = dimension.identifier();
             var marker = new DimensionMarker(tier, icon,
                     name == null ? DimensionCondition.getDimensionName(dimension) : name);
             return new GTRegistryEntryBuilder<>(registrate, GTRegistries.DIMENSION_MARKERS, id, marker,

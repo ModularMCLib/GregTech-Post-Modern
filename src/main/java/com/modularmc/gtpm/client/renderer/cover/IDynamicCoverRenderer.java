@@ -1,14 +1,14 @@
 package com.modularmc.gtpm.client.renderer.cover;
 
 import com.modularmc.gtpm.api.machine.MetaMachine;
+import com.modularmc.gtpm.client.model.ModelSubmission;
 
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.Direction;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-
+/** A cover whose display varies per frame. Extract on the client before the deferred submission phase. */
+@FunctionalInterface
 public interface IDynamicCoverRenderer {
 
-    void render(MetaMachine machine, Direction face, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
-                int packedLight, int packedOverlay);
+    /** Read the attached cover now and return a draw command that retains no world or machine references. */
+    ModelSubmission extract(MetaMachine machine, Direction face, float partialTick);
 }

@@ -4,49 +4,46 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.api.gui.texture.GuiTextureMetadata;
 import com.modularmc.gtpm.api.gui.texture.IGuiTexture;
-import com.modularmc.gtpm.api.transfer.item.NonMutatingItemCapacity;
-import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
+//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient;
 import com.modularmc.gtpm.integration.jei.gui.JeiIngredient;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRole;
 import com.modularmc.gtpm.integration.xei.GTXEIIngredientRoleAdapter;
 import com.modularmc.gtpm.integration.xei.handlers.item.CycleItemEntryHandler;
 
-import com.lowdragmc.lowdraglib2.gui.slot.ItemHandlerSlot;
+import com.lowdragmc.lowdraglib2.gui.slot.ItemResourceHandlerSlot;
 import com.lowdragmc.lowdraglib2.gui.ui.elements.ItemSlot;
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.gui.ui.style.PropertyRegistry;
 import com.lowdragmc.lowdraglib2.gui.ui.style.StyleOrigin;
 import com.lowdragmc.lowdraglib2.integration.xei.IngredientIO;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib2.utils.XmlUtils;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 /**
  * LDLib2 item slot element for GTM recipe XML metadata.
  */
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @LDLRegister(name = GTPM.MOD_ID + "-item-slot", group = GTPM.MOD_ID, registry = "ldlib2:ui_element")
 public class GTItemSlotElement extends ItemSlot {
 
@@ -68,38 +65,41 @@ public class GTItemSlotElement extends ItemSlot {
         getSlotStyle().hoverOverlay(GuiTextures.HOVER_OVERLAY);
     }
 
-    public GTItemSlotElement(IItemHandlerModifiable itemHandler, int slotIndex) {
+    public GTItemSlotElement(ResourceHandler<ItemResource> itemHandler, int slotIndex) {
         this();
         bind(itemHandler, slotIndex);
     }
 
     @Override
-    public GTItemSlotElement bind(IItemHandlerModifiable itemHandlerModifiable, int index) {
-        var itemHandlerSlot = new CapacityAwareItemHandlerSlot(itemHandlerModifiable, index);
-        configureItemHandlerSlot(itemHandlerSlot, true);
-        super.bind(itemHandlerSlot);
-        if (itemHandlerModifiable instanceof CycleItemEntryHandler handler) {
-            setCycleItemDisplay(handler, index);
-        }
+    public GTItemSlotElement bind(ResourceHandler<ItemResource> handler, int index) {
+        bindResourceSlot(handler, index, () -> true);
+        if (handler instanceof CycleItemEntryHandler cycle) setCycleItemDisplay(cycle, index);
         return this;
+    }
+
+    protected final void bindResourceSlot(ResourceHandler<ItemResource> handler, int index, BooleanSupplier enabled) {
+        bind(new ResourceSlot(handler, index, enabled));
     }
 
     @Override
     public GTItemSlotElement bind(Slot slot) {
         super.bind(slot);
-        if (slot instanceof ItemHandlerSlot itemHandlerSlot) {
-            configureItemHandlerSlot(itemHandlerSlot, true);
+        if (slot instanceof ItemResourceHandlerSlot resourceSlot) {
+            applyItemHandlerSlotOptions();
+            resourceSlot.addChangeListener(this::notifyChangeListeners);
         }
         return this;
     }
 
-    public GTItemSlotElement setHandlerSlot(IItemHandlerModifiable itemHandler, int slotIndex) {
+    public GTItemSlotElement setHandlerSlot(ResourceHandler<ItemResource> itemHandler, int slotIndex) {
         return bind(itemHandler, slotIndex);
     }
 
     public GTItemSlotElement setCycleItemDisplay(CycleItemEntryHandler handler, int slotIndex) {
-        xeiStacks = () -> handler.getEntry(slotIndex).getStacks().stream()
-                .filter(itemStack -> !itemStack.isEmpty());
+        xeiStacks = () -> {
+            var entry = handler.getEntry(slotIndex);
+            return entry == null ? Stream.empty() : entry.getStacks().stream().filter(itemStack -> !itemStack.isEmpty());
+        };
         return this;
     }
 
@@ -201,9 +201,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JeiIngredient.ghostItem(this);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EmiIngredient.ghostItem(this);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EmiIngredient.ghostItem(this);
+//            }
         });
         return this;
     }
@@ -304,22 +304,16 @@ public class GTItemSlotElement extends ItemSlot {
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    protected void drawSlotOverlay(GUIContext guiContext) {
+    protected void drawSlotOverlay(IGUIContext guiContext) {
         var overlay = getSlotStyle().slotOverlay();
         if (overlay == PropertyRegistry.SLOT_OVERLAY.initialValue) return;
-        // LDLib2 shifts item rendering back by 200. Keep the hint on the slot face, above the grid.
-        guiContext.pose.pushPose();
-        guiContext.pose.translate(0, 0, 200);
         guiContext.drawTexture(overlay, 0, 0, 16, 16);
-        guiContext.pose.popPose();
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void drawBackgroundAdditional(GUIContext guiContext) {
+    public void drawBackgroundAdditional(IGUIContext guiContext) {
         super.drawBackgroundAdditional(guiContext);
-        contentOverlay.draw(guiContext, getContentX(), getContentY(), getContentWidth(), getContentHeight());
+        guiContext.drawTexture(contentOverlay, getContentX(), getContentY(), getContentWidth(), getContentHeight());
     }
 
     @Override
@@ -348,17 +342,9 @@ public class GTItemSlotElement extends ItemSlot {
     }
 
     private void applyItemHandlerSlotOptions() {
-        if (getSlot() instanceof ItemHandlerSlot itemHandlerSlot) {
+        if (getSlot() instanceof ItemResourceHandlerSlot itemHandlerSlot) {
             itemHandlerSlot.setCanPlace(canPlace);
             itemHandlerSlot.setCanTake(canTake);
-        }
-    }
-
-    private void configureItemHandlerSlot(ItemHandlerSlot itemHandlerSlot, boolean addChangeListener) {
-        itemHandlerSlot.setCanPlace(canPlace);
-        itemHandlerSlot.setCanTake(canTake);
-        if (addChangeListener) {
-            itemHandlerSlot.addChangeListener(this::notifyChangeListeners);
         }
     }
 
@@ -374,9 +360,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JEISupport.recipeIngredient(this, io, allPossibleItems);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.recipeIngredient(this, io, allPossibleItems);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EMISupport.recipeIngredient(this, io, allPossibleItems);
+//            }
         });
     }
 
@@ -386,9 +372,9 @@ public class GTItemSlotElement extends ItemSlot {
             if (GTPM.MODS.isJEILoaded()) {
                 JEISupport.recipeSlot(this, io, allPossibleItems);
             }
-            if (GTPM.MODS.isEMILoaded()) {
-                EMISupport.recipeSlot(this, chance, amount, allPossibleItems);
-            }
+//            if (GTPM.MODS.isEMILoaded()) {
+//                EMISupport.recipeSlot(this, chance, amount, allPossibleItems);
+//            }
         });
     }
 
@@ -397,22 +383,54 @@ public class GTItemSlotElement extends ItemSlot {
         return itemStack.isEmpty() ? Stream.empty() : Stream.of(itemStack);
     }
 
-    private static final class CapacityAwareItemHandlerSlot extends ItemHandlerSlot {
+    private static final class ResourceSlot extends ItemResourceHandlerSlot {
 
-        private final int slotIndex;
+        private final BooleanSupplier enabled;
 
-        private CapacityAwareItemHandlerSlot(IItemHandlerModifiable itemHandler, int slotIndex) {
-            super(itemHandler, slotIndex);
-            this.slotIndex = slotIndex;
+        private ResourceSlot(ResourceHandler<ItemResource> handler, int index, BooleanSupplier enabled) {
+            super(handler, index);
+            this.enabled = enabled;
+        }
+
+        @Override
+        public boolean isActive() {
+            return enabled.getAsBoolean() && super.isActive();
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return enabled.getAsBoolean() && super.mayPlace(stack);
+        }
+
+        @Override
+        public boolean mayPickup(@Nullable Player player) {
+            return enabled.getAsBoolean() && super.mayPickup(player);
         }
 
         @Override
         public int getMaxStackSize(ItemStack stack) {
-            if (getItemHandler() instanceof NonMutatingItemCapacity itemCapacity &&
-                    itemCapacity.isNonMutatingEmptySlotCapacityQueryEnabled()) {
-                return itemCapacity.getMaxStackSizeForEmptySlot(slotIndex, stack);
+            // LDLib's default probe takes out the occupant. Transfer reports capacity independently of contents.
+            return (int) Math.min(stack.getMaxStackSize(),
+                    getItemHandler().getCapacityAsLong(getContainerSlot(), ItemResource.of(stack)));
+        }
+
+        @Override
+        public ItemStack safeInsert(ItemStack stack, int amount) {
+            if (!mayPlace(stack)) return stack;
+            var handler = getItemHandler();
+            int index = getContainerSlot();
+            long limit = Math.min(Math.min(amount, stack.getCount()),
+                    stack.getMaxStackSize() - handler.getAmountAsLong(index));
+            if (limit <= 0) return stack;
+            int accepted;
+            try (var transaction = Transaction.openRoot()) {
+                accepted = handler.insert(index, ItemResource.of(stack), (int) limit, transaction);
+                if (accepted == 0) return stack;
+                transaction.commit();
             }
-            return super.getMaxStackSize(stack);
+            stack.shrink(accepted);
+            setChanged();
+            return stack;
         }
     }
 }

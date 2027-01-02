@@ -1,9 +1,9 @@
 package com.modularmc.gtpm.common.item;
 
-import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.item.MetaMachineItem;
 import com.modularmc.gtpm.api.misc.forge.QuantumFluidHandlerItemStack;
+import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.machine.storage.QuantumTankMachine;
 
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -20,21 +20,12 @@ public class QuantumTankMachineItem extends MetaMachineItem {
     }
 
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
-        long capacity = 0L;
-
-        if (!QuantumTankMachine.TANK_CAPACITY.containsKey(getDefinition())) {
-            GTPM.LOGGER.error(
-                    "Quantum tank " + getDefinition().getName() +
-                            " does not have a registered TANK_CAPACITY, using capacity 0.");
-        } else {
-            capacity = QuantumTankMachine.TANK_CAPACITY.getLong(getDefinition());
-        }
-
-        final long finalCapacity = capacity;
-
+        long capacity = QuantumTankMachine.TANK_CAPACITY.getLong(getDefinition());
+        if (capacity == -1) return;
         event.registerItem(
-                Capabilities.FluidHandler.ITEM,
-                (stack, ignored) -> new QuantumFluidHandlerItemStack(stack, finalCapacity),
+                Capabilities.Fluid.ITEM,
+                (stack, access) -> new QuantumFluidHandlerItemStack(access,
+                        GTDataComponents.LARGE_FLUID_CONTENT.get(), capacity),
                 this);
     }
 }

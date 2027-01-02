@@ -10,10 +10,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -24,11 +22,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
-@OnlyIn(Dist.CLIENT)
 public class ClientImageCache {
 
     private static final ImageRequestLifecycle REQUESTS = new ImageRequestLifecycle();
@@ -43,7 +39,7 @@ public class ClientImageCache {
                 if (request.outcome() == ImageRequestLifecycle.StartOutcome.STARTED) {
                     GTPM.LOGGER.debug("Requesting image {} with request id {}", url, request.requestId());
                     try {
-                        PacketDistributor.sendToServer(new CPacketImageRequest(url, request.requestId()));
+                        ClientPacketDistributor.sendToServer(new CPacketImageRequest(url, request.requestId()));
                     } catch (RuntimeException exception) {
                         REQUESTS.receiveFailure(url, request.requestId(), ImageRequestResult.Status.INTERNAL_ERROR);
                         GTPM.LOGGER.error("Could not send Central Monitor image request {} for {}",
@@ -54,11 +50,11 @@ public class ClientImageCache {
                 return LOADING_TEXTURE_MARKER;
             }));
 
-    private static @NotNull ResourceLocation getUrlTextureId(String url) {
+    private static @NotNull Identifier getUrlTextureId(String url) {
         return GTPM.id("textures/central_monitor/image_" + url.hashCode());
     }
 
-    public static @Nullable ResourceLocation getOrLoadTexture(@Nullable String url) {
+    public static @Nullable Identifier getOrLoadTexture(@Nullable String url) {
         if (url == null || url.isBlank()) {
             return null;
         }
@@ -110,9 +106,7 @@ public class ClientImageCache {
     }
 
     private static void saveTexture(String url, byte[] imageBytes) throws IOException {
-        ByteBuffer buffer = ByteBuffer.allocateDirect(imageBytes.length);
-        buffer.put(imageBytes).flip();
-        DynamicTexture texture = new DynamicTexture(NativeImage.read(buffer));
+        DynamicTexture texture = new DynamicTexture(() -> "GTPM Central Monitor", NativeImage.read(imageBytes));
 
         Minecraft.getInstance().getTextureManager().register(getUrlTextureId(url), texture);
 

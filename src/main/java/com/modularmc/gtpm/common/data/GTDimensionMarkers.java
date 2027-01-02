@@ -2,11 +2,11 @@ package com.modularmc.gtpm.common.data;
 
 import com.modularmc.gtpm.api.data.DimensionMarker;
 
+import com.modularmc.gtpm.common.data.models.GTModels;
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.MinecraftLocale;
 import com.modularmc.registrate.util.entry.BlockEntry;
 
-import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
@@ -41,15 +41,7 @@ public class GTDimensionMarkers {
     private static BlockEntry<Block> createMarker(String name, Consumer<LocalizationDeclaration.Builder> localization) {
         return REGISTRATE.block("%s_marker".formatted(name), Block::new)
                 .localization(localization)
-                .blockstate(() -> (ctx, prov) -> prov.simpleBlock(ctx.get(), prov.models().cube(ctx.getName(),
-                        prov.modLoc("block/dim_markers/%s/down".formatted(name)),
-                        prov.modLoc("block/dim_markers/%s/up".formatted(name)),
-                        prov.modLoc("block/dim_markers/%s/north".formatted(name)),
-                        prov.modLoc("block/dim_markers/%s/south".formatted(name)),
-                        prov.modLoc("block/dim_markers/%s/east".formatted(name)),
-                        prov.modLoc("block/dim_markers/%s/west".formatted(name)))
-                        .texture("particle", "#north")
-                        .guiLight(BlockModel.GuiLight.FRONT)))
+                .blockstate(() -> GTModels.dimensionMarker(name))
                 .simpleItem()
                 .register();
     }

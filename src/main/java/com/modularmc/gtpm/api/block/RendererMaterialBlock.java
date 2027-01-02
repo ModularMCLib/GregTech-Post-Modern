@@ -7,8 +7,6 @@ import com.lowdragmc.lowdraglib2.client.renderer.IBlockRendererProvider;
 import com.lowdragmc.lowdraglib2.client.renderer.IRenderer;
 
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +22,6 @@ public class RendererMaterialBlock extends MaterialBlock implements IBlockRender
 
     @Nullable
     @Override
-    @OnlyIn(Dist.CLIENT)
     public IRenderer getRenderer(BlockState state) {
         return renderer;
     }

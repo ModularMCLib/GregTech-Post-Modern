@@ -71,32 +71,16 @@ public class TorchPlaceBehavior implements IToolBehavior<TorchPlaceBehavior> {
             return InteractionResult.PASS;
         }
 
-        ItemStack slotStack;
-        if (this.cacheSlotKey) {
-            if (cachedTorchSlot < 0) {
-                slotStack = player.getInventory().offhand.getFirst();
-            } else {
-                slotStack = player.getInventory().items.get(cachedTorchSlot);
-            }
-            if (checkAndPlaceTorch(context, slotStack)) {
-                return InteractionResult.SUCCESS;
-            }
+        var items = player.getInventory().getNonEquipmentItems();
+        if (cacheSlotKey && cachedTorchSlot >= 0 && cachedTorchSlot < items.size() &&
+                checkAndPlaceTorch(context, items.get(cachedTorchSlot))) {
+            return InteractionResult.SUCCESS;
         }
-        for (int i = 0; i < player.getInventory().offhand.size(); i++) {
-            slotStack = player.getInventory().offhand.get(i);
-            if (checkAndPlaceTorch(context, slotStack)) {
-                final int finalI = i;
+        for (int i = 0; i < items.size(); i++) {
+            if (checkAndPlaceTorch(context, items.get(i))) {
+                int slot = i;
                 stack.update(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY,
-                        val -> val.withBehavior(new TorchPlaceBehavior(this.cacheSlotKey, -(finalI + 1))));
-                return InteractionResult.SUCCESS;
-            }
-        }
-        for (int i = 0; i < player.getInventory().items.size(); i++) {
-            slotStack = player.getInventory().items.get(i);
-            if (checkAndPlaceTorch(context, slotStack)) {
-                final int finalI = i;
-                stack.update(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY,
-                        val -> val.withBehavior(new TorchPlaceBehavior(this.cacheSlotKey, finalI)));
+                        val -> val.withBehavior(new TorchPlaceBehavior(true, slot)));
                 return InteractionResult.SUCCESS;
             }
         }

@@ -14,6 +14,7 @@ import com.modularmc.gtpm.api.gui.factory.MachineUIHolder;
 import com.modularmc.gtpm.api.gui.texture.ResourceTexture;
 import com.modularmc.gtpm.api.machine.steam.SteamBoilerMachine;
 import com.modularmc.gtpm.api.machine.trait.NotifiableItemStackHandler;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
@@ -25,22 +26,20 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.data.FillDirection;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import it.unimi.dsi.fastutil.objects.Object2BooleanMap;
 import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 
-import java.util.Arrays;
 import java.util.Collections;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @TransKey("block.gtpm.steam_solid_boiler.bronze")
 @EnUS("Small Steam Solid Boiler")
 @ZhCN("小型蒸汽固体燃料锅炉")
@@ -55,16 +54,16 @@ public class SteamSolidBoilerMachine extends SteamBoilerMachine {
         super(info, isHighPressure);
         this.fuelHandler = attachTrait(new NotifiableItemStackHandler(1, IO.IN, IO.IN));
         fuelHandler.setFilter(itemStack -> {
-            if (FluidUtil.getFluidContained(itemStack).isPresent()) {
+            if (!FluidUtil.getFirstStackContained(itemStack).isEmpty()) {
                 return false;
             }
             return FUEL_CACHE.computeIfAbsent(itemStack.getItem(), item -> {
                 if (isRemote()) return true;
-                return recipeLogic.getRecipeManager().getAllRecipesFor(getRecipeType()).stream().anyMatch(recipe -> {
+                return recipeLogic.getRecipeManager().recipeMap().byType(getRecipeType()).stream().anyMatch(recipe -> {
                     var list = recipe.value().inputs.getOrDefault(ItemRecipeCapability.CAP, Collections.emptyList());
                     if (!list.isEmpty()) {
-                        return Arrays.stream(ItemRecipeCapability.CAP.of(list.getFirst().content).getItems())
-                                .map(ItemStack::getItem).anyMatch(i -> i == item);
+                        return ItemRecipeCapability.CAP.of(list.getFirst().content).ingredient()
+                                .acceptsItem(itemStack.typeHolder());
                     }
                     return false;
                 });
@@ -90,12 +89,11 @@ public class SteamSolidBoilerMachine extends SteamBoilerMachine {
             var inputs = recipeLogic.getLastRecipe().inputs.getOrDefault(ItemRecipeCapability.CAP,
                     Collections.emptyList());
             if (!inputs.isEmpty()) {
-                var input = ItemRecipeCapability.CAP.of(inputs.get(0).content).getItems();
-                if (input.length > 0) {
-                    var remaining = getBurningFuelRemainder(input[0]);
-                    if (!remaining.isEmpty()) {
-                        ashHandler.insertItem(0, remaining, false);
-                    }
+                var ingredient = ItemRecipeCapability.CAP.of(inputs.getFirst().content).ingredient();
+                var fuel = RecipeHelper.itemStacks(ingredient).findFirst().orElse(ItemStack.EMPTY);
+                var remaining = getBurningFuelRemainder(fuel);
+                if (!remaining.isEmpty()) {
+                    ResourceHandlerUtil.insertStacking(ashHandler.storage, ItemResource.of(remaining), remaining.getCount(), null);
                 }
             }
         }

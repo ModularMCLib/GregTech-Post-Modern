@@ -1,12 +1,8 @@
 package com.modularmc.gtpm.api.pipenet;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
-
-import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -22,14 +18,10 @@ public abstract class TickableLevelPipeNet<NodeDataType, T extends PipeNet<NodeD
         super(serverLevel);
     }
 
-    public TickableLevelPipeNet(ServerLevel serverLevel, CompoundTag tag, HolderLookup.Provider provider) {
-        super(serverLevel, tag, provider);
-    }
-
     private boolean isChunkLoaded(ChunkPos chunkPos) {
         var worldServer = getWorld();
         if (worldServer == null) return false;
-        return worldServer.getChunkSource().hasChunk(chunkPos.x, chunkPos.z);
+        return worldServer.getChunkSource().hasChunk(chunkPos.x(), chunkPos.z());
     }
 
     protected abstract int getUpdateRate();
@@ -69,19 +61,6 @@ public abstract class TickableLevelPipeNet<NodeDataType, T extends PipeNet<NodeD
                     removeFromTicking(pipeNet);
                 }
             }
-        }
-    }
-
-    @Override
-    protected void init() {
-        super.init();
-        Map<T, List<ChunkPos>> pipeNetByLoadedChunks = pipeNets.stream()
-                .map(pipeNet -> Pair.of(pipeNet, getPipeNetLoadedChunks(pipeNet)))
-                .filter(pair -> !pair.getRight().isEmpty())
-                .collect(Collectors.toMap(Pair::getLeft, Pair::getRight));
-        if (!pipeNetByLoadedChunks.isEmpty()) {
-            this.tickingPipeNets.addAll(pipeNetByLoadedChunks.keySet());
-            this.loadedChunksByPipeNet.putAll(pipeNetByLoadedChunks);
         }
     }
 

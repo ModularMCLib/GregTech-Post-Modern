@@ -8,7 +8,7 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
@@ -178,7 +178,7 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 			player != null && roleBindings[player]?.teamId == id -> roleBindings.remove(player)
 
 			else -> {
-				val roleKey = ResourceLocation.tryParse("gtpm:role/${id.value}/$first")?.takeIf { it in roles }
+				val roleKey = Identifier.tryParse("gtpm:role/${id.value}/$first")?.takeIf { it in roles }
 					?: return failure(INVALID_ARGUMENT)
 				if (roleBindings.values.any { it.teamId == id && it.role == roleKey }) return failure(CONFLICT)
 				roles.remove(roleKey)
@@ -187,7 +187,7 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 
 		"role" -> {
 			if (first.isBlank()) return failure(INVALID_ARGUMENT)
-			val key = ResourceLocation.tryParse("gtpm:role/${id.value}/$first") ?: return failure(INVALID_ARGUMENT)
+			val key = Identifier.tryParse("gtpm:role/${id.value}/$first") ?: return failure(INVALID_ARGUMENT)
 			val permissions = second?.split(',')?.map { parsePermissionKey(it) ?: return failure(INVALID_ARGUMENT) }
 				?: return failure(INVALID_ARGUMENT)
 			if (permissions.isEmpty() || key in roles) return failure(CONFLICT)
@@ -206,7 +206,7 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 				grants[request] = TeamGrant(request, id, player, key, expiry, true, scope)
 			} else {
 				if (roster.active(player, id) == null) return failure(NOT_MEMBER)
-				val role = ResourceLocation.tryParse("gtpm:role/${id.value}/$second") ?: return failure(INVALID_ARGUMENT)
+				val role = Identifier.tryParse("gtpm:role/${id.value}/$second") ?: return failure(INVALID_ARGUMENT)
 				if (role !in roles) return failure(INVALID_ARGUMENT)
 				roleBindings[request] = RoleBinding(request, id, player, role, scope, expiry, true)
 			}
@@ -217,9 +217,9 @@ internal fun TeamDirectory.authorization(actor: UUID, team: TeamRecord, action: 
 	changed(actor, team, "access/$action", "$request $input", request)
 }
 
-internal fun parsePermissionKey(raw: String): ResourceLocation? {
+internal fun parsePermissionKey(raw: String): Identifier? {
 	if (raw.isBlank() || ':' !in raw) return null
-	val key = ResourceLocation.tryParse(raw) ?: return null
+	val key = Identifier.tryParse(raw) ?: return null
 	if (key.path.isEmpty()) return null
 	if (key.namespace != GTPM.MOD_ID && key !in TeamExtensions.permissions) return null
 	return key

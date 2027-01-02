@@ -89,14 +89,14 @@ public class FancyInvConfigurator implements IFancyConfigurator {
     }
 
     private int getRowSize() {
-        if (inventory.getSlots() == 8) {
+        if (inventory.size() == 8) {
             return 4;
         }
-        return (int) Math.sqrt(inventory.getSlots());
+        return (int) Math.sqrt(inventory.size());
     }
 
     private int getColSize() {
-        if (inventory.getSlots() == 8) {
+        if (inventory.size() == 8) {
             return 2;
         }
         return getRowSize();

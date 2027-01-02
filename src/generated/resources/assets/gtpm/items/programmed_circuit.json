@@ -1,0 +1,240 @@
+{
+    "model": {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/0"
+                },
+                "threshold": 0.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/1"
+                },
+                "threshold": 1.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/2"
+                },
+                "threshold": 2.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/3"
+                },
+                "threshold": 3.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/4"
+                },
+                "threshold": 4.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/5"
+                },
+                "threshold": 5.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/6"
+                },
+                "threshold": 6.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/7"
+                },
+                "threshold": 7.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/8"
+                },
+                "threshold": 8.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/9"
+                },
+                "threshold": 9.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/10"
+                },
+                "threshold": 10.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/11"
+                },
+                "threshold": 11.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/12"
+                },
+                "threshold": 12.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/13"
+                },
+                "threshold": 13.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/14"
+                },
+                "threshold": 14.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/15"
+                },
+                "threshold": 15.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/16"
+                },
+                "threshold": 16.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/17"
+                },
+                "threshold": 17.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/18"
+                },
+                "threshold": 18.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/19"
+                },
+                "threshold": 19.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/20"
+                },
+                "threshold": 20.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/21"
+                },
+                "threshold": 21.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/22"
+                },
+                "threshold": 22.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/23"
+                },
+                "threshold": 23.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/24"
+                },
+                "threshold": 24.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/25"
+                },
+                "threshold": 25.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/26"
+                },
+                "threshold": 26.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/27"
+                },
+                "threshold": 27.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/28"
+                },
+                "threshold": 28.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/29"
+                },
+                "threshold": 29.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/30"
+                },
+                "threshold": 30.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/31"
+                },
+                "threshold": 31.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/programmed_circuit/32"
+                },
+                "threshold": 32.0
+            }
+        ],
+        "id": "gtpm:circuit",
+        "property": "gtpm:item_property"
+    }
+}

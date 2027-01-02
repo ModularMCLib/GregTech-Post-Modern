@@ -750,21 +750,19 @@ public class GTRecipeTypes {
                 if (recipeBuilder.output.containsKey(FluidRecipeCapability.CAP)) {
                     Content inputContent = recipeBuilder.input.get(FluidRecipeCapability.CAP).getFirst();
                     SizedFluidIngredient input = FluidRecipeCapability.CAP.of(inputContent.getContent());
-                    ItemStack[] outputs = recipeBuilder.output.containsKey(ItemRecipeCapability.CAP) ?
-                            ItemRecipeCapability.CAP
-                                    .of(recipeBuilder.output.get(ItemRecipeCapability.CAP).getFirst().getContent())
-                                    .getItems() :
-                            null;
-                    ItemStack outputItem = outputs == null || outputs.length == 0 ? ItemStack.EMPTY : outputs[0];
-                    if (input.ingredient().isEmpty()) return;
+                    ItemStack outputItem = recipeBuilder.output.containsKey(ItemRecipeCapability.CAP) ?
+                            RecipeHelper.itemStacks(ItemRecipeCapability.CAP.of(
+                                    recipeBuilder.output.get(ItemRecipeCapability.CAP).getFirst().getContent()))
+                                    .findFirst().orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+                    if (input.ingredient().fluids().isEmpty()) return;
                     List<Content> contents = recipeBuilder.output.get(FluidRecipeCapability.CAP);
                     for (int i = 0; i < contents.size(); ++i) {
                         Content outputContent = contents.get(i);
                         SizedFluidIngredient output = FluidRecipeCapability.CAP.of(outputContent.getContent());
-                        if (output.ingredient().hasNoFluids()) continue;
+                        if (output.ingredient().fluids().isEmpty()) continue;
                         GTRecipeBuilder builder = DISTILLERY_RECIPES
                                 .recipeBuilder(recipeBuilder.id.getPath() + "_to_" +
-                                        BuiltInRegistries.FLUID.getKey(output.getFluids()[0].getFluid()).getPath())
+                                        BuiltInRegistries.FLUID.getKey(output.ingredient().fluids().getFirst().value()).getPath())
                                 .EUt(Math.max(1, recipeBuilder.EUt() / 4))
                                 .tier(recipeBuilder.tier)
                                 .circuitMeta(i + 1);
@@ -985,7 +983,7 @@ public class GTRecipeTypes {
     }
 
     public @Nullable static GTRecipeType get(String name) {
-        RecipeType<?> type = BuiltInRegistries.RECIPE_TYPE.get(GTPM.id(name));
+        RecipeType<?> type = BuiltInRegistries.RECIPE_TYPE.getValue(GTPM.id(name));
         if (type instanceof GTRecipeType gtType) {
             return gtType;
         }

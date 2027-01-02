@@ -1,0 +1,65 @@
+{
+    "model": {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/0"
+                },
+                "threshold": 0.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/1"
+                },
+                "threshold": 1.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/2"
+                },
+                "threshold": 2.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/3"
+                },
+                "threshold": 3.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/4"
+                },
+                "threshold": 4.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/5"
+                },
+                "threshold": 5.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/6"
+                },
+                "threshold": 6.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/zero_point_module/7"
+                },
+                "threshold": 7.0
+            }
+        ],
+        "id": "gtpm:battery",
+        "property": "gtpm:item_property"
+    }
+}

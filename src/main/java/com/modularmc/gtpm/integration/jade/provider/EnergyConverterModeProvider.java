@@ -21,21 +21,28 @@ import snownee.jade.api.config.IPluginConfig;
 @VariantZhCN(id = "convert_eu", value = "转换模式：§eEU§r ->§cFE§r")
 @VariantEnUS(id = "convert_fe", value = "Converting §cFE§r -> §eEU§r")
 @VariantZhCN(id = "convert_fe", value = "转换模式：§cFE§r ->§eEU§r")
-public class EnergyConverterModeProvider extends MachineInfoProvider<ConverterMachine, ByteTag> {
+public class EnergyConverterModeProvider extends MachineInfoProvider<ByteTag> {
 
     public EnergyConverterModeProvider() {
-        super(GTPM.id("energy_converter_provider"), ConverterMachine.class);
+        super(new ServerData(), ByteTag.class);
     }
 
-    @Override
-    protected ByteTag write(ConverterMachine machine) {
-        return ByteTag.valueOf(machine.isFeToEu());
+    public static final class ServerData extends MachineInfoProvider.Data<ConverterMachine, ByteTag> {
+
+        public ServerData() {
+            super(GTPM.id("energy_converter_provider"), ConverterMachine.class);
+        }
+
+        @Override
+        protected ByteTag write(ConverterMachine machine) {
+            return ByteTag.valueOf(machine.isFeToEu());
+        }
     }
 
     @Override
     protected void addTooltip(ByteTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (data.getAsByte() == 1) {
+        if (data.value() == 1) {
             tooltip.add(Component.translatable("gtpm.top.convert_fe"));
         } else {
             tooltip.add(Component.translatable("gtpm.top.convert_eu"));

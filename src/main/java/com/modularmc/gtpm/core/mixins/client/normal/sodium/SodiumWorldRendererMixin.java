@@ -4,12 +4,13 @@ import com.modularmc.gtpm.client.renderer.normal.NormalAtlas;
 import com.modularmc.gtpm.client.renderer.normal.NormalLighting;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
+import net.caffeinemc.mods.sodium.client.gl.device.RenderDevice;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
-import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
-import net.minecraft.client.renderer.RenderType;
+import net.caffeinemc.mods.sodium.client.util.FogParameters;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.textures.GpuSampler;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,21 +23,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SodiumWorldRendererMixin {
 
     @Shadow
-    private RenderSectionManager renderSectionManager;
+    private FogParameters lastFogParameters;
 
     @Inject(method = "drawChunkLayer", at = @At("RETURN"))
-    private void gtpm$renderNormals(RenderType layer, ChunkRenderMatrices matrices, double x, double y, double z,
-                                    CallbackInfo ci) {
-        if (layer != RenderType.solid() || !NormalAtlas.drawLayers()) return;
-        int texture = NormalAtlas.texture();
-        int unit = GlStateManager._getActiveTexture();
-        int previous = NormalLighting.binding();
-        try {
-            if (texture != 0) NormalLighting.bind(texture, unit);
-            renderSectionManager.renderLayer(matrices, GTSodiumCompat.NORMAL_RENDER_PASS, x, y, z);
-        } finally {
-            if (texture != 0) NormalLighting.bind(previous, unit);
-            else GlStateManager._activeTexture(unit);
+    private void gtpm$renderNormals(ChunkSectionLayerGroup group, ChunkRenderMatrices matrices,
+                                    double x, double y, double z, GpuSampler sampler, CallbackInfo ci) {
+        if (group != ChunkSectionLayerGroup.OPAQUE || !NormalAtlas.drawLayers()) return;
+        var renderer = (SodiumWorldRenderer) (Object) this;
+        try (var commands = RenderDevice.INSTANCE.createCommandList();
+                var binding = NormalAtlas.texture() == 0 ? null : NormalLighting.bind()) {
+            renderer.renderLayer(commands, matrices, GTSodiumCompat.NORMAL_RENDER_PASS, x, y, z,
+                    lastFogParameters, sampler);
         }
     }
 }

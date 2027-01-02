@@ -4,7 +4,7 @@ import com.modularmc.gtpm.api.machine.MachineDefinition
 import com.modularmc.gtpm.api.machine.MetaMachine
 import com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.mojang.serialization.MapCodec
 import it.unimi.dsi.fastutil.objects.ObjectList
@@ -17,7 +17,7 @@ open class PredicateController : PatternPredicate {
 
 	var owner: MachineDefinition? = null
 		private set
-	private var machineId: ResourceLocation? = null
+	private var machineId: Identifier? = null
 
 	constructor(definition: MachineDefinition) : super(PatternPredicate.blocks(definition.get())) {
 		owner = definition
@@ -29,7 +29,7 @@ open class PredicateController : PatternPredicate {
 		machineId = (predicate as? PredicateController)?.machineId
 	}
 
-	constructor(machine: ResourceLocation) : super(BlockPredicate(ObjectList.of(machine))) {
+	constructor(machine: Identifier) : super(BlockPredicate(ObjectList.of(machine))) {
 		machineId = machine
 		common.first().predicate = Predicate { state ->
 			MetaMachine.getMachine(state.world, state.pos)?.definition?.id == machine
@@ -41,6 +41,6 @@ open class PredicateController : PatternPredicate {
 		val TYPE: PredicateType<PredicateController> by lazy {
 			REGISTRATE.predicate("controller").definition(PredicateType(CODEC) { it }).register()
 		}
-		val CODEC: MapCodec<PredicateController> = ResourceLocation.CODEC.fieldOf("machine").xmap(::PredicateController) { it.machineId!! }
+		val CODEC: MapCodec<PredicateController> = Identifier.CODEC.fieldOf("machine").xmap(::PredicateController) { it.machineId!! }
 	}
 }

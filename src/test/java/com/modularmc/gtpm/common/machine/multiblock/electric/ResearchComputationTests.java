@@ -26,15 +26,15 @@ import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -50,8 +50,7 @@ import static com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMach
  * {@code hpca} - a standalone HPCA (4 + 16 = 20 CWU/t) with a Computation Transmitter Hatch.
  * {@code research_computer_and_hpca} - a Research Station drawing computation from a real HPCA over optical pipes.
  */
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class ResearchComputationTests {
 
     private static GTRecipeType RESEARCH_RECIPE_TYPE;
@@ -60,11 +59,11 @@ public class ResearchComputationTests {
     private static final int RECIPE_CWUT = 16;
 
     // BlockPos's for the pipes to force a tick
-    private static final BlockPos[] RESEARCH_COMPUTER_PIPES = { new BlockPos(7, 3, 1) };
-    private static final BlockPos[] RESEARCH_COMPUTER_AND_HPCA_PIPES = { new BlockPos(7, 3, 1), new BlockPos(8, 3, 1) };
+    private static final BlockPos[] RESEARCH_COMPUTER_PIPES = { new BlockPos(7, 2, 1) };
+    private static final BlockPos[] RESEARCH_COMPUTER_AND_HPCA_PIPES = { new BlockPos(7, 2, 1), new BlockPos(8, 2, 1) };
 
-    @BeforeBatch(batch = "ResearchComputation")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         RESEARCH_RECIPE_TYPE = TestUtils.getRecipeType("research_computation_tests");
         var handler = RESEARCH_RECIPE_TYPE.getAdditionHandler();
         handler.beginStaging();
@@ -100,8 +99,7 @@ public class ResearchComputationTests {
     }
 
     private static ResearchStationMachine formResearchStation(GameTestHelper helper) {
-        ResearchStationMachine researchStation = (ResearchStationMachine) helper
-                .getBlockEntity(new BlockPos(4, 4, 1));
+        ResearchStationMachine researchStation = helper.getBlockEntity(new BlockPos(4, 3, 1), ResearchStationMachine.class);
         helper.assertTrue(researchStation != null, "Research Station controller not found");
         TestUtils.formMultiblock(researchStation);
         researchStation.setRecipeType(RESEARCH_RECIPE_TYPE);
@@ -109,7 +107,7 @@ public class ResearchComputationTests {
     }
 
     private static ObjectHolderMachine getObjectHolder(GameTestHelper helper) {
-        ObjectHolderMachine holder = (ObjectHolderMachine) helper.getBlockEntity(new BlockPos(1, 4, 1));
+        ObjectHolderMachine holder = helper.getBlockEntity(new BlockPos(1, 3, 1), ObjectHolderMachine.class);
         helper.assertTrue(holder != null, "Object Holder not found");
         return holder;
     }
@@ -119,16 +117,16 @@ public class ResearchComputationTests {
         var pos = new BlockPos(x, y, 2);
         helper.setBlock(pos, def.getBlock().defaultBlockState()
                 .setValue(def.getRotationState().property, transmitter ? Direction.EAST : Direction.WEST));
-        return (IMultiPart) helper.getBlockEntity(pos);
+        return (IMultiPart) helper.getBlockEntity(pos, BlockEntity.class);
     }
 
     private static DataBankMachine bank(GameTestHelper helper, int x, IMultiPart... ports) {
         var pos = new BlockPos(x, 1, 1);
         helper.setBlock(pos, GTResearchMachines.DATA_BANK.getBlock());
         helper.setBlock(pos.above(), GTMachines.MAINTENANCE_HATCH.getBlock());
-        DataBankMachine bank = helper.getBlockEntity(pos);
+        DataBankMachine bank = helper.getBlockEntity(pos, DataBankMachine.class);
         var parts = new ObjectLinkedOpenHashSet<>(ports);
-        parts.add((IMultiPart) helper.getBlockEntity(pos.above()));
+        parts.add((IMultiPart) helper.getBlockEntity(pos.above(), BlockEntity.class));
         var state = bank.getMultiblockState(DEFAULT_STRUCTURE);
         state.getFacts().set("parts", parts);
         state.setError(null);
@@ -138,20 +136,19 @@ public class ResearchComputationTests {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "ResearchComputation")
+    @GameTest(template = "gtpm:empty_5x5", batch = "ResearchComputation")
     public static void chainedResearchFollowsDirectionAndLosesDisconnectedSources(GameTestHelper helper) {
         var id = GTPM.id("chained_research");
         var data = new BlockPos(4, 1, 3);
         helper.setBlock(data, GTResearchMachines.CREATIVE_DATA_ACCESS_HATCH.getBlock());
         // A -> B over a single cable, B -> C and C -> A via facing hatches.
-        bank(helper, 1, (IMultiPart) helper.getBlockEntity(data),
+        bank(helper, 1, (IMultiPart) helper.getBlockEntity(data, BlockEntity.class),
                 dataPort(helper, 1, 1, true), dataPort(helper, 2, 3, false));
         var middle = bank(helper, 2, dataPort(helper, 3, 1, false), dataPort(helper, 1, 2, true));
         var end = bank(helper, 3, dataPort(helper, 2, 2, false), dataPort(helper, 1, 3, true));
         var pos = new BlockPos(2, 1, 2);
         helper.setBlock(pos, GTBlocks.OPTICAL_PIPES[0].get());
-        OpticalPipeBlockEntity pipe = helper.getBlockEntity(pos);
+        OpticalPipeBlockEntity pipe = helper.getBlockEntity(pos, OpticalPipeBlockEntity.class);
         pipe.setConnection(Direction.WEST, true, false);
         pipe.setConnection(Direction.EAST, true, false);
         formOpticalPipeNet(helper, pos);
@@ -188,13 +185,12 @@ public class ResearchComputationTests {
         });
     }
 
-    @GameTest(template = "research_computer_and_hpca",
-              batch = "ResearchComputation",
-              setupTicks = 40,
+    @TestHolder
+    @GameTest(template = "gtpm:research_computer_and_hpca", batch = "ResearchComputation", setupTicks = 40,
               timeoutTicks = 200)
     public static void ResearchStationAndHPCAWholeSystemResearchCompletesTest(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_AND_HPCA_PIPES);
-        HPCAMachine hpca = (HPCAMachine) helper.getBlockEntity(new BlockPos(13, 2, 2));
+        HPCAMachine hpca = helper.getBlockEntity(new BlockPos(13, 1, 2), HPCAMachine.class);
         helper.assertTrue(hpca != null, "HPCA controller not found");
         TestUtils.formMultiblock(hpca);
 
@@ -205,13 +201,12 @@ public class ResearchComputationTests {
         succeedWhenResearchFinished(helper, holder);
     }
 
-    @GameTest(template = "research_computer_and_hpca",
-              batch = "ResearchComputation",
-              setupTicks = 40,
+    @TestHolder
+    @GameTest(template = "gtpm:research_computer_and_hpca", batch = "ResearchComputation", setupTicks = 40,
               timeoutTicks = 200)
     public static void ResearchStationAndHPCAWholeSystemFailsWithoutHpcaComputationTest(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_AND_HPCA_PIPES);
-        HPCAMachine hpca = (HPCAMachine) helper.getBlockEntity(new BlockPos(13, 2, 2));
+        HPCAMachine hpca = helper.getBlockEntity(new BlockPos(13, 1, 2), HPCAMachine.class);
         helper.assertTrue(hpca != null, "HPCA controller not found");
         TestUtils.formMultiblock(hpca);
         // Turn the HPCA off, so it can no longer provide any computation.
@@ -227,12 +222,11 @@ public class ResearchComputationTests {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "ResearchComputation")
+    @GameTest(template = "gtpm:empty_5x5", batch = "ResearchComputation")
     public static void researchSkipsUnaffordableMinimumAndSharesSurplus(GameTestHelper helper) {
         var source = new BlockPos(1, 1, 3);
         helper.setBlock(source, GTMachines.CREATIVE_COMPUTATION_PROVIDER.getBlock());
-        CreativeComputationProviderMachine creative = helper.getBlockEntity(source);
+        CreativeComputationProviderMachine creative = helper.getBlockEntity(source, CreativeComputationProviderMachine.class);
         creative.setMaxCWUt(6_000_000_000L);
         creative.setActive(true);
         var inputs = new NetworkedComputationContainer[3];
@@ -244,7 +238,7 @@ public class ResearchComputationTests {
         for (int i = 0; i < minimum.length; i++) {
             var pos = new BlockPos(i + 1, 1, 1);
             helper.setBlock(pos, GTResearchMachines.RESEARCH_STATION.getBlock());
-            ResearchStationMachine station = helper.getBlockEntity(pos);
+            ResearchStationMachine station = helper.getBlockEntity(pos, ResearchStationMachine.class);
             inputs[i] = station.getImportComputation();
             ports.add(new DirectComputationPortTrait(station, false, null, inputs[i]));
             var recipe = RESEARCH_RECIPE_TYPE.recipeBuilder("computation_budget")
@@ -256,7 +250,7 @@ public class ResearchComputationTests {
         helper.assertTrue(network.getTotalOfferedCWUt() == 6_000_000_000L, "Duplicate ports multiplied supply");
         helper.assertTrue(inputs[0].getReceivedCWUt() == 0 && inputs[1].getReceivedCWUt() == 4_000_000_000L &&
                 inputs[2].getReceivedCWUt() == 2_000_000_000L, "Minimum grants must precede research acceleration");
-        ResearchStationMachine station = helper.getBlockEntity(new BlockPos(2, 1, 1));
+        ResearchStationMachine station = helper.getBlockEntity(new BlockPos(2, 1, 1), ResearchStationMachine.class);
         var job = station.getRecipeLogic().thread(0);
         helper.assertTrue(job.useComputation(minimum[1], false), "Missing research grant");
         job.advance();
@@ -266,12 +260,13 @@ public class ResearchComputationTests {
         helper.succeed();
     }
 
-    @GameTest(template = "research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    @TestHolder
+    @GameTest(template = "gtpm:research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void opticalPortAndPipeShareLongComputationBudget(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_PIPES);
         var level = helper.getLevel();
-        var source = new BlockPos(8, 3, 1);
-        CreativeComputationProviderMachine creative = helper.getBlockEntity(source);
+        var source = new BlockPos(8, 2, 1);
+        CreativeComputationProviderMachine creative = helper.getBlockEntity(source, CreativeComputationProviderMachine.class);
         creative.setMaxCWUt(5_000_000_000L);
         creative.setActive(true);
         helper.runAfterDelay(4, () -> {
@@ -288,7 +283,8 @@ public class ResearchComputationTests {
         });
     }
 
-    @GameTest(template = "research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    @TestHolder
+    @GameTest(template = "gtpm:research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void ResearchStationConsumesCreativeComputationTest(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_PIPES);
         formResearchStation(helper);
@@ -298,11 +294,11 @@ public class ResearchComputationTests {
         succeedWhenResearchFinished(helper, holder);
     }
 
-    @GameTest(template = "research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    @TestHolder
+    @GameTest(template = "gtpm:research_computer", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void ResearchStationFailsWithoutCreativeComputationTest(GameTestHelper helper) {
         formOpticalPipeNet(helper, RESEARCH_COMPUTER_PIPES);
-        CreativeComputationProviderMachine creative = (CreativeComputationProviderMachine) helper
-                .getBlockEntity(new BlockPos(8, 3, 1));
+        CreativeComputationProviderMachine creative = helper.getBlockEntity(new BlockPos(8, 2, 1), CreativeComputationProviderMachine.class);
         helper.assertTrue(creative != null, "Creative Computation Provider not found");
         creative.setActive(false);
 
@@ -315,9 +311,10 @@ public class ResearchComputationTests {
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    @TestHolder
+    @GameTest(template = "gtpm:hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void HPCAProvidesComputationTest(GameTestHelper helper) {
-        HPCAMachine hpca = (HPCAMachine) helper.getBlockEntity(new BlockPos(5, 1, 1));
+        HPCAMachine hpca = helper.getBlockEntity(new BlockPos(5, 0, 1), HPCAMachine.class);
         helper.assertTrue(hpca != null, "HPCA controller not found");
         TestUtils.formMultiblock(hpca);
 
@@ -328,9 +325,10 @@ public class ResearchComputationTests {
         });
     }
 
-    @GameTest(template = "hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
+    @TestHolder
+    @GameTest(template = "gtpm:hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 200)
     public static void HPCAProvidesNoComputationWhenDisabledTest(GameTestHelper helper) {
-        HPCAMachine hpca = (HPCAMachine) helper.getBlockEntity(new BlockPos(5, 1, 1));
+        HPCAMachine hpca = helper.getBlockEntity(new BlockPos(5, 0, 1), HPCAMachine.class);
         helper.assertTrue(hpca != null, "HPCA controller not found");
         TestUtils.formMultiblock(hpca);
         hpca.setWorkingEnabled(false);
@@ -342,15 +340,16 @@ public class ResearchComputationTests {
         TestUtils.succeedAfterTest(helper);
     }
 
-    @GameTest(template = "hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 3000)
+    @TestHolder
+    @GameTest(template = "gtpm:hpca", batch = "ResearchComputation", setupTicks = 40, timeoutTicks = 3000)
     public static void HPCAOverheatsWithInsufficientCoolingTest(GameTestHelper helper) {
         // Replace a heat sink in the 3x3 component grid with a basic computation component before forming.
         // This makes 1x16 + 2x4 = 24 CWU, with 1x4 + 2x2 = 8 cooling required, but only 6 coolers.
         var component = GTResearchMachines.HPCA_COMPUTATION_COMPONENT;
-        helper.setBlock(new BlockPos(2, 2, 1), component.getBlock().defaultBlockState()
+        helper.setBlock(new BlockPos(2, 1, 1), component.getBlock().defaultBlockState()
                 .setValue(component.getRotationState().property, Direction.SOUTH));
 
-        HPCAMachine hpca = (HPCAMachine) helper.getBlockEntity(new BlockPos(5, 1, 1));
+        HPCAMachine hpca = helper.getBlockEntity(new BlockPos(5, 0, 1), HPCAMachine.class);
         helper.assertTrue(hpca != null, "HPCA controller not found");
         TestUtils.formMultiblock(hpca);
 

@@ -8,34 +8,32 @@ import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.map.ftbchunks.FTBChunksOptions;
 import com.modularmc.gtpm.integration.map.layer.builtin.OreRenderLayer;
 
-import com.modularmc.mmclutils.utils.ColorUtils;
 import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.ftb.mods.ftbchunks.api.FTBChunksAPI;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
-import dev.ftb.mods.ftbchunks.client.gui.LargeMapScreen;
-import dev.ftb.mods.ftbchunks.client.map.MapManager;
-import dev.ftb.mods.ftbchunks.client.map.WaypointImpl;
+import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
 import dev.ftb.mods.ftbchunks.client.map.WaypointType;
+import dev.ftb.mods.ftblibrary.client.gui.input.Key;
+import dev.ftb.mods.ftblibrary.client.gui.input.MouseButton;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BaseScreen;
+import dev.ftb.mods.ftblibrary.client.gui.widget.ContextMenuItem;
 import dev.ftb.mods.ftblibrary.icon.Color4I;
 import dev.ftb.mods.ftblibrary.icon.Icons;
-import dev.ftb.mods.ftblibrary.ui.BaseScreen;
-import dev.ftb.mods.ftblibrary.ui.ContextMenuItem;
-import dev.ftb.mods.ftblibrary.ui.input.Key;
-import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -70,7 +68,7 @@ public class OreVeinIcon implements MapIcon {
         return name == null ? name = OreRenderLayer.getName(veinMetadata).getString() : name;
     }
 
-    public @NotNull Material getMaterial() {
+    public @NonNull Material getMaterial() {
         return OreRenderLayer.getMaterial(veinMetadata);
     }
 
@@ -118,23 +116,14 @@ public class OreVeinIcon implements MapIcon {
     }
 
     public void toggleWaypoint(LargeMapScreen screen) {
-        var dimension = screen.currentDimension();
-        var mapManager = MapManager.getInstance().orElse(null);
-        var waypointManager = FTBChunksAPI.clientApi().getWaypointManager(dimension)
-                .orElse(null);
-        if (mapManager == null || waypointManager == null) return;
-        var waypoint = new WaypointImpl(WaypointType.DEFAULT, mapManager.getDimension(dimension),
-                veinMetadata.center());
-        if (waypointManager.getAllWaypoints().contains(waypoint)) {
-            waypointManager.removeWaypoint(waypoint);
-        } else {
-            var material = getMaterial();
-            var color = material.isNull() ? 0xFFFFFFFF : material.getMaterialARGB();
-            waypointManager.addWaypointAt(veinMetadata.center(), getName())
-                    .setColor(color)
-                    .setHidden(false);
-        }
-        screen.refreshWidgets();
+        FTBChunksAPI.clientApi().getWaypointManager(screen.currentDimension()).ifPresent(manager -> {
+            if (!manager.removeWaypointAt(veinMetadata.center())) {
+                var material = getMaterial();
+                var color = material.isNull() ? 0xFFFFFFFF : material.getMaterialARGB();
+                manager.addWaypointAt(veinMetadata.center(), getName()).setColor(color).setHidden(false);
+            }
+            screen.refreshWidgets();
+        });
     }
 
     @Override
@@ -160,7 +149,7 @@ public class OreVeinIcon implements MapIcon {
     }
 
     @Override
-    public void draw(MapType mapType, GuiGraphics graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
+    public void draw(MapType mapType, GuiGraphicsExtractor graphics, int x, int y, int w, int h, boolean outsideVisibleArea,
                      int iconAlpha) {
         if (outsideVisibleArea || !isEnabled()) {
             return;
@@ -169,36 +158,36 @@ public class OreVeinIcon implements MapIcon {
         var iconSize = GTPMConfigHolder.INSTANCE.compat.minimap.oreIconSize;
         var material = getMaterial();
         var color = material.isNull() ? 0xFFFFFFFF : material.getMaterialARGB();
-        var colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(veinMetadata, color));
-        RenderSystem.setShaderColor(1, 1, 1, 1);
-
         var iconSet = material.isNull() ? MaterialIconSet.METALLIC : material.getMaterialIconSet();
-        var oreTexture = MaterialIconType.rawOre.getItemTexturePath(iconSet,
-                true);
+        var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+        var oreTexture = MaterialIconType.rawOre.getItemTexturePath(iconSet, true);
         if (oreTexture != null) {
-            var oreSprite = Minecraft.getInstance()
-                    .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(oreTexture);
-            graphics.blit(x, y, 0, w, h, oreSprite, colors[0], colors[1], colors[2], 1);
+            int tint = ARGB.color(iconAlpha, OreRenderLayer.applyDepletionTint(veinMetadata, color));
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, atlas.getSprite(oreTexture), x, y, w, h, tint);
         }
-        oreTexture = MaterialIconType.rawOre.getItemTexturePath(iconSet, "secondary", true);
-        if (oreTexture != null) {
-            var materialSecondaryARGB = material.isNull() ? 0xFFFFFFFF : material.getMaterialSecondaryARGB();
-            colors = ColorUtils.rgb(OreRenderLayer.applyDepletionTint(veinMetadata, materialSecondaryARGB));
-            var oreSprite = Minecraft.getInstance()
-                    .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(oreTexture);
-            graphics.blit(x, y, 0, w, h, oreSprite, colors[0], colors[1], colors[2], 1);
+        var secondary = MaterialIconType.rawOre.getItemTexturePath(iconSet, "secondary", true);
+        if (secondary != null) {
+            var secondaryColor = material.isNull() ? 0xFFFFFFFF : material.getMaterialSecondaryARGB();
+            int tint = ARGB.color(iconAlpha, OreRenderLayer.applyDepletionTint(veinMetadata, secondaryColor));
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, atlas.getSprite(secondary), x, y, w, h, tint);
         }
 
-        RenderSystem.setShaderColor(1, 1, 1, 1);
         var borderColor = GTPMConfigHolder.INSTANCE.compat.minimap.getBorderColor(color | 0xFF000000);
         if ((borderColor & 0xFF000000) != 0) {
+            // FTB draws minimap icons in a unit square. Express their border in the configured pixel grid.
+            if (mapType.isMinimap()) {
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(x, y);
+                graphics.pose().scale((float) w / iconSize, (float) h / iconSize);
+                x = y = 0;
+                w = h = iconSize;
+            }
             var thickness = iconSize / 16;
-            graphics.fill(x, y, x + w, y + h + thickness, borderColor);
-            graphics.fill(x, y - thickness, x + w, y + h + thickness, borderColor);
-            graphics.fill(x, y, x + w + thickness, y + h, borderColor);
-            graphics.fill(x - thickness, y, x + w + thickness, y + h, borderColor);
+            graphics.fill(x, y + h, x + w, y + h + thickness, borderColor);
+            graphics.fill(x, y - thickness, x + w, y, borderColor);
+            graphics.fill(x + w, y, x + w + thickness, y + h, borderColor);
+            graphics.fill(x - thickness, y, x, y + h, borderColor);
+            if (mapType.isMinimap()) graphics.pose().popMatrix();
         }
     }
 }

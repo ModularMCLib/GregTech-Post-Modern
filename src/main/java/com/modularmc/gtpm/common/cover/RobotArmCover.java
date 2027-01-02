@@ -31,7 +31,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -67,7 +71,7 @@ public class RobotArmCover extends ConveyorCover {
     @SyncToClient
     @Getter
     protected int globalTransferLimit;
-    protected int itemsTransferBuffered;
+    private int itemsTransferBuffered;
 
     private @Nullable GTIntInputElement stackSizeInput;
 
@@ -82,7 +86,7 @@ public class RobotArmCover extends ConveyorCover {
     }
 
     @Override
-    protected int doTransferItems(IItemHandler itemHandler, IItemHandler myItemHandler, int maxTransferAmount) {
+    protected int doTransferItems(ResourceHandler<ItemResource> itemHandler, ResourceHandler<ItemResource> myItemHandler, int maxTransferAmount) {
         if (io == IO.OUT && itemHandler instanceof ItemNetHandler && transferMode == TransferMode.KEEP_EXACT) {
             return 0;
         }
@@ -96,7 +100,7 @@ public class RobotArmCover extends ConveyorCover {
         };
     }
 
-    protected int doTransferExact(IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
+    protected int doTransferExact(ResourceHandler<ItemResource> sourceInventory, ResourceHandler<ItemResource> targetInventory, int maxTransferAmount) {
         int remaining = maxTransferAmount;
         for (var item : countInventoryItemsByType(sourceInventory).values()) {
             int batch = getFilteredItemAmount(item.itemStack);
@@ -110,8 +114,7 @@ public class RobotArmCover extends ConveyorCover {
                 return maxTransferAmount;
             }
 
-            item.totalCount = batch;
-            if (!moveInventoryItemsExact(sourceInventory, targetInventory, item)) continue;
+            if (!moveInventoryItemsExact(sourceInventory, targetInventory, item, batch)) continue;
             itemsTransferBuffered -= buffered;
             remaining -= needed;
             if (remaining == 0) break;
@@ -119,7 +122,7 @@ public class RobotArmCover extends ConveyorCover {
         return maxTransferAmount - remaining;
     }
 
-    protected int doKeepExact(IItemHandler sourceInventory, IItemHandler targetInventory, int maxTransferAmount) {
+    protected int doKeepExact(ResourceHandler<ItemResource> sourceInventory, ResourceHandler<ItemResource> targetInventory, int maxTransferAmount) {
         Map<ItemStack, GroupItemInfo> targetItemAmounts = countInventoryItemsByMatchSlot(targetInventory);
         Map<ItemStack, GroupItemInfo> sourceItemAmounts = countInventoryItemsByMatchSlot(sourceInventory);
 
@@ -129,7 +132,7 @@ public class RobotArmCover extends ConveyorCover {
             GroupItemInfo sourceInfo = sourceItemAmounts.get(filteredItem);
             int itemToKeepAmount = getFilteredItemAmount(sourceInfo.itemStack);
 
-            int itemAmount = 0;
+            long itemAmount = 0;
             if (targetItemAmounts.containsKey(filteredItem)) {
                 GroupItemInfo destItemInfo = targetItemAmounts.get(filteredItem);
                 itemAmount = destItemInfo.totalCount;
@@ -152,16 +155,33 @@ public class RobotArmCover extends ConveyorCover {
         return filter.supportsAmounts() ? filter.testItemCount(itemStack) : globalTransferLimit;
     }
 
-    public int getBuffer() {
-        return itemsTransferBuffered;
-    }
-
-    public void buffer(int amount) {
-        itemsTransferBuffered += amount;
-    }
-
-    public void clearBuffer() {
-        itemsTransferBuffered = 0;
+    /** Routed transfers spend the pipe's allowance independently of this cover's active transfer budget. */
+    public int insertFromPipe(ResourceHandler<ItemResource> handler, ItemResource resource, int amount,
+                              int allowance, TransactionContext transaction) {
+        int batch = getFilteredItemAmount(resource.toStack(amount));
+        return switch (transferMode) {
+            case TRANSFER_ANY -> ResourceHandlerUtil.insertStacking(handler, resource, allowance, transaction);
+            case KEEP_EXACT -> {
+                var filter = filterHandler.getFilter();
+                boolean ignoreComponents = filter instanceof SimpleItemFilter simple && simple.isIgnoreNbt();
+                long remaining = batch;
+                for (int i = 0; i < handler.size() && remaining > 0; i++) {
+                    var stored = handler.getResource(i);
+                    if (stored.isEmpty() || !(ignoreComponents ? stored.is(resource.getItem()) : stored.equals(resource))) continue;
+                    if (stored.test(filter)) remaining -= handler.getAmountAsLong(i);
+                }
+                yield remaining > 0 ? ResourceHandlerUtil.insertStacking(handler, resource,
+                        (int) Math.min(remaining, allowance), transaction) : 0;
+            }
+            case TRANSFER_EXACT -> {
+                if (batch <= 0 || allowance < batch) yield 0;
+                try (var offer = Transaction.open(transaction)) {
+                    if (ResourceHandlerUtil.insertStacking(handler, resource, batch, offer) != batch) yield 0;
+                    offer.commit();
+                    yield batch;
+                }
+            }
+        };
     }
 
     public void setGlobalTransferLimit(int globalTransferLimit) {

@@ -1,27 +1,25 @@
 package com.modularmc.gtpm.client.util;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.model.data.ModelData;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class FacadeBlockAndTintGetter implements BlockAndTintGetter {
 
     public final BlockAndTintGetter parent;
     public final BlockPos pos;
     public final BlockState blockState;
-    public final BlockEntity blockEntity;
+    public final @Nullable BlockEntity blockEntity;
 
     public FacadeBlockAndTintGetter(BlockAndTintGetter parent,
                                     BlockPos pos, BlockState blockState, @Nullable BlockEntity blockEntity) {
@@ -32,8 +30,8 @@ public class FacadeBlockAndTintGetter implements BlockAndTintGetter {
     }
 
     @Override
-    public float getShade(Direction direction, boolean shade) {
-        return parent.getShade(direction, shade);
+    public CardinalLighting cardinalLighting() {
+        return parent.cardinalLighting();
     }
 
     @Override
@@ -44,6 +42,11 @@ public class FacadeBlockAndTintGetter implements BlockAndTintGetter {
     @Override
     public int getBlockTint(BlockPos blockPos, ColorResolver colorResolver) {
         return parent.getBlockTint(blockPos, colorResolver);
+    }
+
+    @Override
+    public ModelData getModelData(BlockPos pos) {
+        return pos.equals(this.pos) ? ModelData.EMPTY : parent.getModelData(pos);
     }
 
     @Override
@@ -67,7 +70,7 @@ public class FacadeBlockAndTintGetter implements BlockAndTintGetter {
     }
 
     @Override
-    public int getMinBuildHeight() {
-        return parent.getMinBuildHeight();
+    public int getMinY() {
+        return parent.getMinY();
     }
 }

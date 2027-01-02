@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.machine.MultiblockMachineDefinition
 import com.modularmc.gtpm.api.multiblock.pattern.match.MultiBlockPattern
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import org.jetbrains.annotations.ApiStatus
 
@@ -48,15 +48,15 @@ object StructurePatternRegistry {
 
 	@ApiStatus.Internal
 	@JvmStatic
-	fun reloadAllPatternsAsync(): CompletableFuture<Int> = runReloadTasksAsync(null, null as ResourceLocation?)
+	fun reloadAllPatternsAsync(): CompletableFuture<Int> = runReloadTasksAsync(null, null as Identifier?)
 
 	@ApiStatus.Internal
 	@JvmStatic
-	fun reloadTypePatternsAsync(type: StructureDefinitionType): CompletableFuture<Int> = runReloadTasksAsync(StructureDefinitionSource.fromDefinitionType(type), null as ResourceLocation?)
+	fun reloadTypePatternsAsync(type: StructureDefinitionType): CompletableFuture<Int> = runReloadTasksAsync(StructureDefinitionSource.fromDefinitionType(type), null as Identifier?)
 
 	@ApiStatus.Internal
 	@JvmStatic
-	fun reloadPatternAsync(machineId: ResourceLocation): CompletableFuture<Int> = runReloadTasksAsync(machineId)
+	fun reloadPatternAsync(machineId: Identifier): CompletableFuture<Int> = runReloadTasksAsync(machineId)
 
 	@ApiStatus.Internal
 	@JvmStatic
@@ -64,13 +64,13 @@ object StructurePatternRegistry {
 
 	@ApiStatus.Internal
 	@JvmStatic
-	fun reloadPatternAsync(type: StructureDefinitionType, machineId: ResourceLocation): CompletableFuture<Int> = runReloadTasksAsync(StructureDefinitionSource.fromDefinitionType(type), machineId)
+	fun reloadPatternAsync(type: StructureDefinitionType, machineId: Identifier): CompletableFuture<Int> = runReloadTasksAsync(StructureDefinitionSource.fromDefinitionType(type), machineId)
 
 	@ApiStatus.Internal
 	@JvmStatic
 	fun reloadPatternAsync(type: StructureDefinitionType, key: StructurePatternKey): CompletableFuture<Int> = runReloadTasksAsync(StructureDefinitionSource.fromDefinitionType(type), key)
 
-	private fun runReloadTasksAsync(source: StructureDefinitionSource?, machineId: ResourceLocation?): CompletableFuture<Int> {
+	private fun runReloadTasksAsync(source: StructureDefinitionSource?, machineId: Identifier?): CompletableFuture<Int> {
 		val tasks = javaDefinitions.values.asSequence()
 			.filter { machineId == null || it.key.machineId == machineId }
 			.filter { matchesSource(it, source) }
@@ -91,7 +91,7 @@ object StructurePatternRegistry {
 			.thenApply(::notifyReloadListeners)
 	}
 
-	private fun runReloadTasksAsync(machineId: ResourceLocation?): CompletableFuture<Int> {
+	private fun runReloadTasksAsync(machineId: Identifier?): CompletableFuture<Int> {
 		val tasks = javaDefinitions.values.asSequence()
 			.filter { machineId == null || it.key.machineId == machineId }
 			.map { definition ->

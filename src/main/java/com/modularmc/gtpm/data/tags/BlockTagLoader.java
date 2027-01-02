@@ -8,7 +8,7 @@ import com.modularmc.gtpm.data.recipe.CustomTags;
 
 import com.modularmc.registrate.providers.RegistrateTagsProvider;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
@@ -72,13 +72,13 @@ public class BlockTagLoader {
         provider.tag(CustomTags.MINEABLE_WITH_WIRE_CUTTER)
                 .addTag(CustomTags.MINEABLE_WITH_CONFIG_VALID_PICKAXE_WIRE_CUTTER);
 
-        provider.tag(CustomTags.CLEANROOM_FLOORS)
-                .addOptionalTag(ResourceLocation.fromNamespaceAndPath("elevatorid", "elevators"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("enderio", "travel_anchor"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_receiver"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "dialing_device"))
-                .addOptional(ResourceLocation.fromNamespaceAndPath("travelanchors", "travel_anchor"));
+        provider.rawBuilder(CustomTags.CLEANROOM_FLOORS)
+                .addOptionalTag(Identifier.fromNamespaceAndPath("elevatorid", "elevators"))
+                .addOptionalElement(Identifier.fromNamespaceAndPath("enderio", "travel_anchor"))
+                .addOptionalElement(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"))
+                .addOptionalElement(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_receiver"))
+                .addOptionalElement(Identifier.fromNamespaceAndPath("rftoolsutility", "dialing_device"))
+                .addOptionalElement(Identifier.fromNamespaceAndPath("travelanchors", "travel_anchor"));
 
         provider.tag(CustomTags.CHARCOAL_PILE_IGNITER_WALLS)
                 .addTag(BlockTags.DIRT) // any dirt blocks

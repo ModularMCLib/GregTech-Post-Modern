@@ -1,50 +1,26 @@
 package com.modularmc.gtpm.client.model.machine;
 
-import com.modularmc.gtpm.api.machine.MachineDefinition;
 import com.modularmc.gtpm.api.machine.feature.IMachineFeature;
+import com.modularmc.gtpm.client.model.ModelSubmission;
 
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.List;
-
+/** A dynamic machine layer. Read machine and level data only during client-side extraction. */
 public interface IMachineRendererModel<T extends IMachineFeature> {
 
-    MachineDefinition getDefinition();
+    /** Snapshot this layer for the current frame, or return null when it is hidden. */
+    @Nullable ModelSubmission extract(T machine, float partialTick);
 
-    @OnlyIn(Dist.CLIENT)
-    default @NotNull List<BakedQuad> getRenderQuads(@Nullable T machine, @Nullable BlockAndTintGetter level,
-                                                    @Nullable BlockPos pos, @Nullable BlockState blockState,
-                                                    @Nullable Direction side, RandomSource rand,
-                                                    @NotNull ModelData modelData, @Nullable RenderType renderType) {
-        return Collections.emptyList();
+    /** Snapshot the optional item effect. The ordinary model is supplied separately. */
+    default @Nullable ModelSubmission extractItem(ItemStack stack, ItemDisplayContext displayContext) {
+        return null;
     }
-
-    @OnlyIn(Dist.CLIENT)
-    void render(T machine, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
-                int packedLight, int packedOverlay);
-
-    @OnlyIn(Dist.CLIENT)
-    default void renderByItem(ItemStack stack, ItemDisplayContext displayContext,
-                              PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {}
 
     default boolean shouldRenderOffScreen(T machine) {
         return false;
@@ -61,9 +37,5 @@ public interface IMachineRendererModel<T extends IMachineFeature> {
     default AABB getRenderBoundingBox(T machine) {
         BlockPos pos = machine.self().getBlockPos();
         return AABB.encapsulatingFullBlocks(pos.offset(-1, -1, -1), pos.offset(1, 1, 1));
-    }
-
-    default boolean isBlockEntityRenderer() {
-        return false;
     }
 }

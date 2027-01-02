@@ -4,9 +4,9 @@ import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
 import com.modularmc.gtpm.api.gui.element.GTFluidSlotElement
-import com.modularmc.gtpm.api.gui.element.GTIntInputElement
 import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement
 import com.modularmc.gtpm.api.gui.element.GTPhantomItemSlotElement
 import com.modularmc.gtpm.api.gui.fancy.FancyMachineUIWidget
 import com.modularmc.gtpm.core.mixins.FluidStackAccessor
@@ -24,9 +24,11 @@ import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.material.Fluids
+import net.neoforged.neoforge.capabilities.Capabilities
 import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.FluidType
-import net.neoforged.neoforge.fluids.FluidUtil
+import net.neoforged.neoforge.transfer.access.ItemAccess
+import net.neoforged.neoforge.transfer.fluid.FluidUtil
 
 import appeng.api.stacks.AEFluidKey
 import appeng.api.stacks.AEItemKey
@@ -91,8 +93,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		if (machine.isFluid()) title.append(" (mB)")
 		val width = machine.getPageWidth()
 		editor.addChild(
-			GTIntInputElement((width - 128) / 2, 4, 128, 17, {
-				MathUtils.saturatedCast(machine.slot(index).getConfig()?.amount() ?: 1L)
+			GTLongInputElement((width - 128) / 2, 4, 128, 17, {
+				machine.slot(index).getConfig()?.amount() ?: 1L
 			}) { requestAmount(index, config, it) }.setMin(1).useMachineInset().setFieldTooltip(title),
 		)
 		if (request) {
@@ -170,7 +172,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		event.consume()
 	}
 
-	private fun requestAmount(index: Int, config: GenericStack, amount: Int) {
+	private fun requestAmount(index: Int, config: GenericStack, amount: Long) {
 		if (amount < 1 || machine.isStocking() || machine.isAutoPull()) return
 		machine.setMEConfigAmount(index, config.what(), amount)
 		machine.rpcToServer("setMEConfigAmount", index, config.what(), amount)
@@ -195,18 +197,16 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		if (!machine.isRemote || machine.isStocking() || machine.isAutoPull() || event.deltaY == 0f) return
 		val config = machine.slot(index).getConfig() ?: return
 		val current = config.amount()
-		val amount = if (event.isCtrlDown) {
-			if (event.deltaY > 0) current * 2 else current / 2
-		} else {
-			current + if (event.deltaY > 0) 1 else -1
+		val amount = when {
+			event.deltaY < 0 -> (if (event.isCtrlDown) current / 2 else current - 1).coerceAtLeast(1L)
+			event.isCtrlDown -> MathUtils.saturatedMultiplyNonNegative(current, 2L)
+			else -> MathUtils.saturatedAddNonNegative(current, 1L)
 		}
-		if (amount in 1L..Int.MAX_VALUE.toLong()) {
-			requestAmount(index, config, amount.toInt())
-			event.consume()
-		}
+		if (amount != current) requestAmount(index, config, amount)
+		event.consume()
 	}
 
-	private fun appendConfigTooltips(index: Int, lines: MutableList<Component>) {
+	private fun appendConfigTooltips(index: Int, lines: MutableList<in Component>) {
 		lines.add(Component.translatable("gtpm.gui.config_slot"))
 		val config = machine.slot(index).getConfig()
 		if (machine.isAutoPull()) {
@@ -218,6 +218,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		}
 		lines.add(Component.translatable(if (machine.isStocking()) "gtpm.gui.config_slot.set_only" else "gtpm.gui.config_slot.set"))
 		if (!machine.isStocking() && config != null) {
+			val amount = NumberUtils.formatGrouped(config.amount())
+			lines.add(Component.literal(if (machine.isFluid()) "$amount mB" else amount))
 			lines.add(Component.translatable("gtpm.gui.me_input.edit_amount"))
 			lines.add(Component.translatable("gtpm.gui.config_slot.scroll"))
 		}
@@ -234,6 +236,27 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		setAllowHitTest(false)
 	}
 
+	// AE amounts are long. The native stacks below are only used for the slot icons.
+	private fun UIElement.addAmounts(index: Int) {
+		val kind = if (machine.isFluid()) "fluid" else "item"
+		fun formatted(stack: GenericStack?): Component {
+			val amount = stack?.amount() ?: return Component.empty()
+			val text = if (machine.isFluid()) {
+				FormattingUtil.formatNumberReadable(amount.toDouble(), true, FormattingUtil.DECIMAL_FORMAT_0F, "B")
+			} else {
+				FormattingUtil.formatNumberReadable(amount)
+			}
+			return Component.literal(text)
+		}
+		addChildren(
+			amountLabel(7) { formatted(machine.slot(index).getConfig()) }.apply {
+				setId("me_${kind}_config_amount_$index")
+				setVisible(!machine.isStocking())
+			},
+			amountLabel(25) { formatted(machine.slot(index).getStock()) }.setId("me_${kind}_stock_amount_$index"),
+		)
+	}
+
 	inner class ItemConfigSlot(val index: Int, x: Int, y: Int) : UIElement() {
 		private val configElement = ConfigItemElement()
 		private val stockElement = StockItemElement()
@@ -242,23 +265,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			UITemplate.setBounds(this, x, y, 18, 36)
 			place(configElement, 0, 0, 18, 18) { setId("me_item_config_$index") }
 			place(stockElement, 0, 18, 18, 18) { setId("me_item_stock_$index") }
-			addChildren(
-				amountLabel(7) {
-					val config = machine.slot(index).getConfig()
-					if (config == null || machine.isStocking()) {
-						Component.empty()
-					} else {
-						Component.literal(FormattingUtil.formatNumberReadable(config.amount(), false))
-					}
-				}.apply {
-					setId("me_item_config_amount_$index")
-					setVisible(!machine.isStocking())
-				},
-				amountLabel(25) {
-					val stock = machine.slot(index).getStock()
-					if (stock == null) Component.empty() else Component.literal(FormattingUtil.formatNumberReadable(stock.amount(), false))
-				}.setId("me_item_stock_amount_$index"),
-			)
+			addAmounts(index)
 		}
 
 		fun getConfigElement(): GTPhantomItemSlotElement = configElement
@@ -309,9 +316,9 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 
 			override fun onHoverTooltips(event: UIEvent) {
 				if (value.isEmpty) {
-					val lines = ObjectArrayList<Component>(5)
+					val lines = ObjectArrayList<Any>(5)
 					appendConfigTooltips(index, lines)
-					event.hoverTooltips = HoverTooltips(lines, null, null, null)
+					event.hoverTooltips = HoverTooltips(lines, null, null, null, null)
 				} else {
 					super.onHoverTooltips(event)
 				}
@@ -351,23 +358,14 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 			UITemplate.setBounds(this, x, y, 18, 36)
 			place(configElement, 0, 0, 18, 18) { setId("me_fluid_config_$index") }
 			place(stockElement, 0, 18, 18, 18) { setId("me_fluid_stock_$index") }
-			addChild(
-				amountLabel(25) {
-					val stock = machine.slot(index).getStock()
-					if (stock == null) {
-						Component.empty()
-					} else {
-						Component.literal(FormattingUtil.formatNumberReadable(stock.amount().toDouble(), true, FormattingUtil.DECIMAL_FORMAT_0F, "B"))
-					}
-				},
-			)
+			addAmounts(index)
 		}
 
 		fun getConfigElement(): GTFluidSlotElement = configElement
 
 		fun getStockElement(): GTFluidSlotElement = stockElement
 
-		private fun displayFluid(stack: GenericStack?): FluidStack = stack?.let { (it.what() as AEFluidKey).toStack(MathUtils.saturatedCast(it.amount())) } ?: FluidStack.EMPTY
+		private fun displayFluid(stack: GenericStack?): FluidStack = stack?.let { (it.what() as AEFluidKey).toStack(FluidType.BUCKET_VOLUME) } ?: FluidStack.EMPTY
 
 		private fun sendSetConfig(fluid: FluidStack) {
 			if (!machine.isRemote || machine.isAutoPull()) return
@@ -379,7 +377,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 		private fun normalizeGhostFluid(fluid: FluidStack): FluidStack {
 			if (fluid === FluidStack.EMPTY) return FluidStack.EMPTY
 			val withAccessor: Any = fluid
-			val rawFluid = (withAccessor as FluidStackAccessor).rawFluid
+			val rawFluid = (withAccessor as FluidStackAccessor).rawFluid?.value() ?: return FluidStack.EMPTY
 			if (rawFluid === Fluids.EMPTY) return FluidStack.EMPTY
 			if (fluid.amount > 0) return fluid.copy()
 			return FluidStack(rawFluid, FluidType.BUCKET_VOLUME).apply { applyComponents(fluid.components) }
@@ -391,8 +389,8 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				setOnAddedTooltips { _, lines -> appendConfigTooltips(index, lines) }
 				addEventListener(UIEvents.MOUSE_DOWN) { event ->
 					configClick(index, event, { sendSetConfig(FluidStack.EMPTY) }) {
-						val fluid = FluidUtil.getFluidContained(player.containerMenu.carried).orElse(null)
-						if (fluid == null) {
+						val fluid = FluidUtil.getFirstStackContained(player.containerMenu.carried)
+						if (fluid.isEmpty) {
 							false
 						} else {
 							sendSetConfig(fluid)
@@ -411,7 +409,6 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 
 			private fun refresh() {
 				setBackgroundTexture(configBackground)
-				setShowAmount(!machine.isStocking())
 				super.setFluid(displayFluid(machine.slot(index).getConfig()))
 			}
 
@@ -429,7 +426,7 @@ class MEInputPage(private val machine: MENormalInputPartMachine, private val she
 				}
 				addEventListener(UIEvents.MOUSE_DOWN) { event ->
 					if (event.button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !machine.isStocking() && machine.isRemote &&
-						machine.slot(index).getStock() != null && FluidUtil.getFluidHandler(player.containerMenu.carried).isPresent
+						machine.slot(index).getStock() != null && ItemAccess.forPlayerCursor(player, player.containerMenu).getCapability(Capabilities.Fluid.ITEM) != null
 					) {
 						machine.rpcToServer("clickFluidHatchSlot", index, event.isShiftDown)
 						event.consume()

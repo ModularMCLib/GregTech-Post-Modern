@@ -23,7 +23,9 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -118,16 +120,12 @@ public class MonitorGroup implements ISyncManaged {
     public static CustomItemStackHandler createModuleHandler() {
         CustomItemStackHandler customItemStackHandler = new CustomItemStackHandler(1);
         customItemStackHandler.setFilter(MonitorGroup::isModule);
-        customItemStackHandler.setNonMutatingEmptySlotCapacityQueryEnabled(true);
         return customItemStackHandler;
     }
 
     /** Creates the fixed placeholder inventory used by new and codec-restored groups. */
     public static CustomItemStackHandler createPlaceholderHandler() {
-        CustomItemStackHandler placeholderHandler = new CustomItemStackHandler(
-                CentralMonitorGroupItemHandler.PLACEHOLDER_SLOT_COUNT);
-        placeholderHandler.setNonMutatingEmptySlotCapacityQueryEnabled(true);
-        return placeholderHandler;
+        return new CustomItemStackHandler(CentralMonitorGroupItemHandler.PLACEHOLDER_SLOT_COUNT);
     }
 
     public MonitorGroup(String name) {
@@ -206,7 +204,10 @@ public class MonitorGroup implements ISyncManaged {
      */
     public void applyTextConfiguration(TextLineList configuration) {
         long nextRevision = Math.incrementExact(textConfigurationRevision);
-        itemStackHandler.getStackInSlot(0).set(GTDataComponents.FORMAT_STRING_LIST.get(), configuration);
+        var module = ItemUtil.getStack(itemStackHandler, 0);
+        module.set(GTDataComponents.FORMAT_STRING_LIST, configuration);
+        module.update(GTDataComponents.TEXT_LINE_LIST, TextLineList.EMPTY, lines -> lines.withScale(configuration.scale()));
+        itemStackHandler.setComponents(0, module.getComponentsPatch());
         textConfigurationRevision = nextRevision;
     }
 
@@ -286,13 +287,13 @@ public class MonitorGroup implements ISyncManaged {
         return context == null ? level : context.level();
     }
 
-    public @Nullable IItemHandler getTargetDataItems(Level monitorLevel) {
+    public @Nullable ResourceHandler<ItemResource> getTargetDataItems(Level monitorLevel) {
         BlockPos pos = target;
         if (pos == null || !monitorLevel.isLoaded(pos)) return null;
         return getDataItemsAt(monitorLevel, pos);
     }
 
-    private static @Nullable IItemHandler getDataItemsAt(Level level, BlockPos pos) {
+    private static @Nullable ResourceHandler<ItemResource> getDataItemsAt(Level level, BlockPos pos) {
         IMonitorComponent component = GTCapabilityHelper.getMonitorComponent(level, pos, null);
         return component == null ? null : component.getDataItems();
     }
@@ -307,10 +308,10 @@ public class MonitorGroup implements ISyncManaged {
 
         Level targetLevel = monitorLevel;
         Direction side = targetCoverSide;
-        IItemHandler dataItems = getDataItemsAt(monitorLevel, pos);
+        ResourceHandler<ItemResource> dataItems = getDataItemsAt(monitorLevel, pos);
         if (dataItems != null) {
-            if (dataSlot < 0 || dataSlot >= dataItems.getSlots()) return null;
-            GlobalPosWithRot link = dataItems.getStackInSlot(dataSlot).get(GTDataComponents.MONITOR_TARGET);
+            if (dataSlot < 0 || dataSlot >= dataItems.size()) return null;
+            GlobalPosWithRot link = ItemUtil.getStack(dataItems, dataSlot).get(GTDataComponents.MONITOR_TARGET);
             if (link == null) return null;
             if (!link.dimension().equals(monitorLevel.dimension())) {
                 MinecraftServer server = monitorLevel.getServer();

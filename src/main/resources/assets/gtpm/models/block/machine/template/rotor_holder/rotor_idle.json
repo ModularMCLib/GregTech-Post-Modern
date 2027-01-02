@@ -1,6 +1,7 @@
 {
 	"parent": "block/block",
 	"textures": {
+		"particle": "#rotor",
 		"rotor": "gtpm:block/multiblock/large_turbine/rotor_idle"
 	},
 	"elements": [

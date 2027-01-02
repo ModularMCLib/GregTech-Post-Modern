@@ -28,8 +28,11 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.crafting.display.SlotDisplayContext
 import net.neoforged.neoforge.common.crafting.SizedIngredient
+import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient
+import net.neoforged.neoforge.fluids.crafting.display.ForFluidStacks
 
 import appeng.api.stacks.AEFluidKey
 import appeng.api.stacks.AEItemKey
@@ -103,7 +106,8 @@ abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreati
 		override fun outputKey(resource: SizedIngredient): AEItemKey? {
 			val ingredient = resource.ingredient()
 			val source = (ingredient.customIngredient as? IntProviderIngredient)?.inner ?: ingredient
-			return source.items.firstOrNull()?.takeUnless { it.isEmpty }?.let { AEItemKey.of(it) }
+			val context = SlotDisplayContext.fromLevel(this@MEOutputPartMachine.level ?: return null)
+			return source.display().resolveForFirstStack(context).takeUnless { it.isEmpty }?.let { AEItemKey.of(it) }
 		}
 	}
 
@@ -115,7 +119,9 @@ abstract class MEOutputPartMachine protected constructor(info: BlockEntityCreati
 		override fun outputKey(resource: SizedFluidIngredient): AEFluidKey? {
 			val ingredient = resource.ingredient()
 			val source = (ingredient as? IntProviderFluidIngredient)?.inner ?: ingredient
-			return source.stacks.firstOrNull()?.takeUnless { it.isEmpty }?.let { AEFluidKey.of(it) }
+			val context = SlotDisplayContext.fromLevel(this@MEOutputPartMachine.level ?: return null)
+			val stack = source.display().resolve(context, ForFluidStacks<FluidStack> { it }).findFirst().orElse(null)
+			return stack?.takeUnless { it.isEmpty }?.let { AEFluidKey.of(it) }
 		}
 	}
 

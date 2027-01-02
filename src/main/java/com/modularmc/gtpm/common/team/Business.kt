@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM
 import com.modularmc.gtpm.api.team.*
 import com.modularmc.gtpm.api.team.TeamErrorCode.*
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 
@@ -43,7 +43,7 @@ internal fun TeamDirectory.readableResearch(actor: UUID): Set<OwnerRef> = with(d
 	result.toSet()
 }
 
-internal fun TeamDirectory.completeResearch(id: TeamId, key: UUID, participants: Set<UUID>, result: ResourceLocation): TeamResult<Set<UUID>> {
+internal fun TeamDirectory.completeResearch(id: TeamId, key: UUID, participants: Set<UUID>, result: Identifier): TeamResult<Set<UUID>> {
 	if (id in isolated) return failure(TEAM_NOT_FOUND)
 	val team = data.teams[id] ?: return failure(TEAM_NOT_FOUND)
 	val signature = "${id.asString()}|$result"
@@ -76,7 +76,7 @@ internal fun TeamDirectory.operation(actor: UUID, team: TeamRecord, action: Stri
 		data.researchPolicy[team.id] = mode
 		return changed(actor, team, "research/policy", input)
 	}
-	val type = ResourceLocation.tryParse(input.substringBefore(' ')) ?: return failure(INVALID_ARGUMENT)
+	val type = Identifier.tryParse(input.substringBefore(' ')) ?: return failure(INVALID_ARGUMENT)
 	val operation = TeamExtensions.operations[type] ?: return failure(PROVIDER_UNAVAILABLE)
 	if (!permitted(actor, team, operation.permission, allowReviewed = true)) return failure(ACCESS_DENIED)
 	val request = BusinessRequest(key, team.id, actor, team.revision, input.substringAfter(' ', ""))

@@ -102,14 +102,14 @@ internal object FieldNetwork {
 		}
 		val stream = if (map) {
 			val second = nullable(element(args[1]) ?: return null)
-			ByteBufCodecs.map<RegistryFriendlyByteBuf, Any?, Any?, MutableMap<Any?, Any?>>(
-				{ factory.create() as MutableMap<Any?, Any?> },
+			ByteBufCodecs.map<RegistryFriendlyByteBuf, Any, Any, MutableMap<Any, Any>>(
+				{ factory.create() as MutableMap<Any, Any> },
 				first,
 				second,
 			)
 		} else {
-			ByteBufCodecs.collection<RegistryFriendlyByteBuf, Any?, MutableCollection<Any?>>(
-				{ factory.create() as MutableCollection<Any?> },
+			ByteBufCodecs.collection<RegistryFriendlyByteBuf, Any, MutableCollection<Any>>(
+				{ factory.create() as MutableCollection<Any> },
 				first,
 			)
 		}

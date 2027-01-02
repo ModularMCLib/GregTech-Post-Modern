@@ -88,7 +88,7 @@ abstract class MEStockingInputPartMachine protected constructor(info: BlockEntit
 			checkNotNull(context.player)
 				.sendSystemMessage(Component.translatable(if (autoPull) "gtpm.machine.me.stocking_auto_pull_enabled" else "gtpm.machine.me.stocking_auto_pull_disabled"))
 		}
-		return InteractionResult.sidedSuccess(isRemote)
+		return if (isRemote) InteractionResult.SUCCESS else InteractionResult.CONSUME
 	}
 
 	override fun attachConfigurators(panel: ConfiguratorPanel) {

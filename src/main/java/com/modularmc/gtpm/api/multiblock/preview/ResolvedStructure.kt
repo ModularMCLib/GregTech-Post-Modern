@@ -17,7 +17,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.block.Blocks
@@ -29,7 +29,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Immutable result of resolving a structure. Only bound results include actual stock and installed block states. */
 @JvmRecord
-data class ResolvedStructure(val definitionId: ResourceLocation, val fingerprint: String, val availabilityKnown: Boolean, val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>) {
+data class ResolvedStructure(val definitionId: Identifier, val fingerprint: String, val availabilityKnown: Boolean, val structures: ObjectList<Structure>, val cells: ObjectList<Cell>, val materials: ObjectList<Material>) {
 	fun verticalBounds(): IntArray {
 		if (cells.isEmpty()) return intArrayOf(0, 0)
 		var low = Int.MAX_VALUE
@@ -107,7 +107,9 @@ data class ResolvedStructure(val definitionId: ResourceLocation, val fingerprint
 	data class StructureAmount(val structureName: String, val required: Long)
 
 	companion object {
-		private val conflictMarker = RenderInfo(PlannedBlockInfo.from(Blocks.WHITE_STAINED_GLASS.defaultBlockState()))
+		private val conflictMarker by lazy(LazyThreadSafetyMode.PUBLICATION) {
+			RenderInfo(PlannedBlockInfo.from(Blocks.WHITE_STAINED_GLASS.defaultBlockState()))
+		}
 
 		@JvmField
 		val STREAM_CODEC: StreamCodec<RegistryFriendlyByteBuf, ResolvedStructure> = PreviewStreamCodec
@@ -123,8 +125,8 @@ data class ResolvedStructure(val definitionId: ResourceLocation, val fingerprint
 			FieldCodecs.registerContextual(ResolvedStructure::class.java, CODEC)
 		}
 
-		fun canonical(definitionId: ResourceLocation, plan: BatchPlan) = PreviewProjection.create(definitionId, plan, null)
+		fun canonical(definitionId: Identifier, plan: BatchPlan) = PreviewProjection.create(definitionId, plan, null)
 
-		fun bound(definitionId: ResourceLocation, resolved: BatchResolution) = PreviewProjection.create(definitionId, resolved.plan, resolved)
+		fun bound(definitionId: Identifier, resolved: BatchResolution) = PreviewProjection.create(definitionId, resolved.plan, resolved)
 	}
 }

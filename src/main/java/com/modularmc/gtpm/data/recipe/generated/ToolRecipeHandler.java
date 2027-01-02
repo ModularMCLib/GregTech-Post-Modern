@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialEntry;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.ToolHelper;
+import com.modularmc.gtpm.api.recipe.RecipeHelper;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMaterialItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
@@ -23,12 +24,12 @@ import com.modularmc.registrate.util.entry.ItemEntry;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.block.Blocks;
 
 import it.unimi.dsi.fastutil.ints.Int2ReferenceArrayMap;
@@ -148,16 +149,16 @@ public final class ToolRecipeHandler {
                     "PhP", " P ", " P ",
                     'P', plate);
 
-            addArmorRecipe(provider, material, ArmorItem.Type.HELMET,
+            addArmorRecipe(provider, material, ArmorType.HELMET,
                     "PPP", "PhP",
                     'P', plate);
-            addArmorRecipe(provider, material, ArmorItem.Type.CHESTPLATE,
+            addArmorRecipe(provider, material, ArmorType.CHESTPLATE,
                     "PhP", "PPP", "PPP",
                     'P', plate);
-            addArmorRecipe(provider, material, ArmorItem.Type.LEGGINGS,
+            addArmorRecipe(provider, material, ArmorType.LEGGINGS,
                     "PPP", "PhP", "P P",
                     'P', plate);
-            addArmorRecipe(provider, material, ArmorItem.Type.BOOTS,
+            addArmorRecipe(provider, material, ArmorType.BOOTS,
                     "P P", "PhP",
                     'P', plate);
         } else {
@@ -336,7 +337,7 @@ public final class ToolRecipeHandler {
             VanillaRecipeHelper.addShapedEnergyTransferRecipe(provider,
                     true, true, true,
                     String.format("%s_%s", material.getName(), toolType.name),
-                    Ingredient.of(powerUnitStack),
+                    RecipeHelper.makeItemIngredient(powerUnitStack),
                     tool,
                     "wHd", " U ",
                     'H', new MaterialEntry(toolHead, material),
@@ -363,7 +364,7 @@ public final class ToolRecipeHandler {
     }
 
     public static void addArmorRecipe(RecipeOutput provider, @NotNull Material material,
-                                      @NotNull ArmorItem.Type armor, Object... recipe) {
+                                      @NotNull ArmorType armor, Object... recipe) {
         ItemStack armorStack = ToolHelper.getArmor(armor, material);
         if (armorStack.isEmpty()) return;
         VanillaRecipeHelper.addShapedRecipe(provider, String.format("%s_%s", armor.getName(), material.getName()),
@@ -377,8 +378,11 @@ public final class ToolRecipeHandler {
                                             @NotNull GTToolType tool, boolean mirrored, Object... recipe) {
         ItemStack toolStack = ToolHelper.get(tool, material);
         if (toolStack.isEmpty()) return;
+        toolStack.set(DataComponents.TOOLTIP_DISPLAY,
+                toolStack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT)
+                        .withHidden(DataComponents.DYED_COLOR, true));
         for (var color : MarkerMaterials.Color.COLORS.entrySet()) {
-            toolStack.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getKey().getTextColor(), false));
+            toolStack.set(DataComponents.DYED_COLOR, new DyedItemColor(color.getKey().getTextColor()));
             Object[] recipeWithDye = ArrayUtils.addAll(recipe, 'D',
                     new MaterialEntry(TagPrefix.dye, color.getValue()));
 

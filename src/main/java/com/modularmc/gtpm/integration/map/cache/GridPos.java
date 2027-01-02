@@ -18,8 +18,8 @@ public class GridPos {
     }
 
     public GridPos(ChunkPos chunk) {
-        this.x = Math.floorDiv(chunk.x, GTPMConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
-        this.z = Math.floorDiv(chunk.z, GTPMConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
+        this.x = Math.floorDiv(chunk.x(), GTPMConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
+        this.z = Math.floorDiv(chunk.z(), GTPMConfigHolder.INSTANCE.worldgen.oreVeins.oreVeinGridSize);
     }
 
     public GridPos(BlockPos block) {

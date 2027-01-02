@@ -16,12 +16,12 @@ title: Material 创建
             .register();
     ```
 
-材料流体可用 `FluidBuilder` 指定注册与渲染参数。显式纹理优先于材料生成的默认纹理。 [Material 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/api/data/chemical/material/Material.java) · [FluidBuilder 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/1.21/src/main/java/com/modularmclib/gtpm/api/fluids/FluidBuilder.java)
+材料流体可用 `FluidBuilder` 指定注册与渲染参数。显式纹理优先于材料生成的默认纹理。 [Material 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/data/chemical/material/Material.java) · [FluidBuilder 源码](https://github.com/ModularMCLib/GregTech-Post-Modern/blob/26.1/src/main/java/com/modularmc/gtpm/api/fluids/FluidBuilder.java)
 
 
 ## 上游材料脚本
 
-以下示例使用 GregTech CEu Modern 的 KubeJS API。 [GTPM 迁移指南](../Changes/1.21-Migration.md)
+以下示例使用 GregTech CEu Modern 的 KubeJS API。 [GTPM 迁移指南](../Changes/26.1-Migration.md)
 
 Materials 是游戏内物品或流体。它们可以是 dusts、ingots、gems、fluids 及其所有派生形态。
 !!! note

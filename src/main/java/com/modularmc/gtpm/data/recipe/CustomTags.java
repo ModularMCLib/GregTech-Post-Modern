@@ -14,7 +14,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -339,7 +339,7 @@ public class CustomTags {
             .build();
 
     @ApiStatus.Internal
-    public static ResourceLocation chemicalBathTag(Material washFluid) {
+    public static Identifier chemicalBathTag(Material washFluid) {
         return CHEM_BATH_WASHABLE.location().withSuffix("/" + washFluid.getName());
     }
 

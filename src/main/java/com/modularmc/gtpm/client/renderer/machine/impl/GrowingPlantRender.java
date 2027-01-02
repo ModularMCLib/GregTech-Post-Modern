@@ -1,58 +1,59 @@
 package com.modularmc.gtpm.client.renderer.machine.impl;
 
 import com.modularmc.gtpm.api.capability.recipe.ItemRecipeCapability;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.IRecipeLogicMachine;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.recipe.content.Content;
+import com.modularmc.gtpm.client.model.GTModelProperties;
+import com.modularmc.gtpm.client.model.ModelSubmission;
+import com.modularmc.gtpm.client.model.machine.IMachineRendererModel;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRender;
 import com.modularmc.gtpm.client.renderer.machine.DynamicRenderType;
-import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.core.mixins.GrowingPlantBlockAccessor;
-import com.modularmc.gtpm.core.mixins.IntegerPropertyAccessor;
 import com.modularmc.gtpm.core.mixins.StemBlockAccessor;
 import com.modularmc.gtpm.data.recipe.CustomTags;
 
 import com.modularmc.mmclutils.api.function.Memoization;
 import com.modularmc.mmclutils.utils.MathUtils;
 
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.*;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.apache.commons.lang3.function.TriFunction;
-import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, GrowingPlantRender> {
+public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, GrowingPlantRender>
+        implements IMachineRendererModel<IRecipeLogicMachine> {
 
     // spotless:off
     public static final MapCodec<GrowingPlantRender> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -63,10 +64,10 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
     public static final DynamicRenderType<IRecipeLogicMachine, GrowingPlantRender> TYPE = new DynamicRenderType<>(GrowingPlantRender.CODEC);
     // spotless:on
 
-    private static final float EPSILON = 1e-25f;
+    private static final BlockDisplayContext DISPLAY = BlockDisplayContext.create();
 
     @Getter
-    private final List<Vector3f> offsets;
+    private final List<Vector3fc> offsets;
     @Getter
     private final Optional<Block> growingBlock;
     @Getter
@@ -76,8 +77,8 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
         this(offsets, Optional.empty(), Optional.empty());
     }
 
-    public GrowingPlantRender(List<Vector3f> offsets, Optional<Block> growingBlock, Optional<GrowthMode> growthMode) {
-        this.offsets = offsets;
+    public GrowingPlantRender(List<? extends Vector3fc> offsets, Optional<Block> growingBlock, Optional<GrowthMode> growthMode) {
+        this.offsets = List.copyOf(offsets);
         this.growingBlock = growingBlock;
         this.growthMode = growthMode;
     }
@@ -94,28 +95,28 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
 
     @Override
     public AABB getRenderBoundingBox(IRecipeLogicMachine machine) {
-        final BlockPos pos = machine.self().getBlockPos();
-
-        List<BlockPos> positions = new ArrayList<>();
-        Collections.addAll(positions, pos.offset(-1, 0, -1), pos.offset(2, 2, 2));
-        for (Vector3f offset : this.offsets) {
-            positions.add(BlockPos.containing(offset.x(), offset.y(), offset.z()));
+        var block = machine.self();
+        var center = block.getBlockPos();
+        var bounds = IMachineRendererModel.super.getRenderBoundingBox(machine);
+        for (var offset : offsets) {
+            var at = rotate(offset, block.getFrontFacing().getRotation());
+            bounds = bounds.minmax(new AABB(center).move(at.x(), at.y(), at.z()).expandTowards(0, 1, 0));
         }
+        return bounds;
+    }
 
-        return BoundingBox.encapsulatingPositions(positions).map(AABB::of)
-                .orElseGet(() -> super.getRenderBoundingBox(machine));
+    private static Vector3f rotate(Vector3fc offset, Quaternionfc rotation) {
+        return rotation.transform(new Vector3f(offset).rotateX(-Mth.HALF_PI));
     }
 
     @Override
-    public void render(IRecipeLogicMachine rlm, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource,
-                       int packedLight, int packedOverlay) {
-        if (!GTPMConfigHolder.INSTANCE.client.renderer.renderGrowingPlants) return;
-        if (!rlm.isActive()) return;
+    public @Nullable ModelSubmission extract(IRecipeLogicMachine rlm, float partialTick) {
+        if (!GTPMConfigHolder.INSTANCE.client.renderer.renderGrowingPlants || !rlm.isActive()) return null;
         final RecipeLogic recipeLogic = rlm.getRecipeLogic();
 
         Optional<Block> currentBlock = this.growingBlock
                 .or(() -> Optional.ofNullable(recipeLogic.getLastRecipe()).flatMap(this::findGrowing));
-        if (currentBlock.isEmpty()) return;
+        if (currentBlock.isEmpty()) return null;
         Block growing = currentBlock.get();
         BlockState state = growing.defaultBlockState();
 
@@ -126,8 +127,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
         if (this.growthMode.isPresent() && !mode.predicate().test(growing)) {
             if (mode == GrowthMode.GROWING_PLANT && GrowthMode.DOUBLE_TRANSLATE.predicate.test(growing)) {
                 mode = GrowthMode.DOUBLE_TRANSLATE;
-            }
-            if (mode == GrowthMode.AGE_4 && GrowthMode.PICKLES.predicate().test(growing)) {
+            } else if (mode == GrowthMode.AGE_4 && GrowthMode.PICKLES.predicate().test(growing)) {
                 // special case the pickles property to work if using age_4
                 mode = GrowthMode.PICKLES;
             } else if (mode == GrowthMode.AGE_4 && GrowthMode.FLOWER_AMOUNT.predicate().test(growing)) {
@@ -142,58 +142,43 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
             }
         }
 
-        MetaMachine machine = rlm.self();
-        Level level = machine.getLevel();
-        assert level != null;
-        BlockPos machinePos = machine.getBlockPos();
-
-        var statesToDraw = mode.renderFunction().configureState(level, state, progress);
-
-        for (Vector3fc offset : this.getOffsets()) {
-            poseStack.pushPose();
-
-            Vector3f rotated = new Vector3f(offset);
-            rotated.rotateX(-Mth.HALF_PI);
-            machine.getFrontFacing().getRotation().transform(rotated);
-            poseStack.translate(rotated.x(), rotated.y() + EPSILON, rotated.z());
-
-            BlockPos pos = machinePos.offset(BlockPos.containing(rotated.x(), rotated.y(), rotated.z()));
-            for (StateWithOffset toDraw : statesToDraw) {
-                poseStack.pushPose();
-                Vector3fc translation = toDraw.offset;
-                poseStack.translate(translation.x(), translation.y(), translation.z());
-
-                mode.renderFunction().renderGrowingBlock(level, pos, rotated, toDraw.state,
-                        progress, bufferSource, poseStack);
-
-                poseStack.popPose();
+        var machine = rlm.self();
+        var level = GTModelProperties.view(machine.getLevel());
+        var resolver = Minecraft.getInstance().getBlockModelResolver();
+        var rotation = machine.getFrontFacing().getRotation();
+        var states = mode.renderFunction().configureState(state, progress);
+        if (states.isEmpty()) return null;
+        var plants = new ObjectArrayList<ModelSubmission>(offsets.size() * states.size());
+        var growth = mode == GrowthMode.GROWING_PLANT ?
+                ((GrowingPlantBlockAccessor) growing).gtceu$getGrowthDirection().getRotation() : null;
+        float scale = mode == GrowthMode.SCALE ? (float) progress : 1;
+        for (var offset : offsets) {
+            var rotated = rotate(offset, rotation);
+            var pos = machine.getBlockPos().offset(BlockPos.containing(rotated.x(), rotated.y(), rotated.z()));
+            for (var part : states) {
+                var at = new Vector3f(rotated).add(part.offset);
+                var model = new BlockModelRenderState();
+                resolver.update(model, part.state, DISPLAY);
+                model.tintLayers().clear();
+                for (var tint : Minecraft.getInstance().getBlockColors().getTintSources(part.state)) {
+                    model.tintLayers().add(tint.colorInWorld(part.state, level, pos));
+                }
+                int light = LevelRenderer.getLightCoords(LevelRenderer.BrightnessGetter.DEFAULT, level, part.state, pos);
+                plants.add((pose, collector, packedLight, overlay) -> {
+                    pose.pushPose();
+                    pose.translate(at.x(), at.y(), at.z());
+                    if (growth != null) pose.rotateAround(growth, .5f, .5f, .5f);
+                    if (scale != 1) {
+                        pose.translate(.5f, 0, .5f);
+                        pose.scale(scale, scale, scale);
+                        pose.translate(-.5f, 0, -.5f);
+                    }
+                    model.submitMultiLayer(pose, collector, light, overlay, 0);
+                    pose.popPose();
+                });
             }
-
-            poseStack.popPose();
         }
-    }
-
-    public void drawBlocks(BlockAndTintGetter level, BlockPos machinePos, Direction frontFacing,
-                           double progress, GrowthMode mode, BlockState state,
-                           PoseStack poseStack, MultiBufferSource bufferSource) {
-        for (final Vector3fc offset : getOffsets()) {
-            poseStack.pushPose();
-
-            Vector3f rotated = new Vector3f(offset);
-            rotated.rotateX(-Mth.HALF_PI);
-            frontFacing.getRotation().transform(rotated);
-            poseStack.translate(rotated.x(), rotated.y(), rotated.z());
-
-            poseStack.translate(0, 1 + EPSILON, 0);
-            poseStack.translate(0.0, (progress * 2) % (1 + EPSILON) - 1, 0.0);
-            if (mode == GrowthMode.GROWING_PLANT && state.getBlock() instanceof GrowingPlantBlock gp) {
-                poseStack.last().pose().rotateAround(
-                        ((GrowingPlantBlockAccessor) gp).gtceu$getGrowthDirection().getRotation(), 0.5f, 0.5f, 0.5f);
-            }
-            RenderUtil.drawBlock(level, machinePos, state, bufferSource, poseStack);
-
-            poseStack.popPose();
-        }
+        return ModelSubmission.sequence(plants);
     }
 
     protected Optional<Block> findGrowing(GTRecipe recipe) {
@@ -202,15 +187,15 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
 
     private static final Function<GTRecipe, Optional<Block>> RECIPE_BLOCK_CACHE = Memoization
             .memoizeFunctionWeakIdent(recipe -> {
-                List<Content> allItemContents = new ArrayList<>();
+                List<Content> allItemContents = new ObjectArrayList<>();
                 allItemContents.addAll(recipe.getInputContents(ItemRecipeCapability.CAP));
                 allItemContents.addAll(recipe.getTickInputContents(ItemRecipeCapability.CAP));
                 allItemContents.addAll(recipe.getOutputContents(ItemRecipeCapability.CAP));
                 allItemContents.addAll(recipe.getTickOutputContents(ItemRecipeCapability.CAP));
                 return allItemContents.stream()
-                        .map(Content::getContent).map(ItemRecipeCapability.CAP::of)
-                        .map(SizedIngredient::getItems).flatMap(Arrays::stream)
-                        .map(ItemStack::getItem)
+                        .map(content -> ItemRecipeCapability.CAP.of(content.content))
+                        .map(SizedIngredient::ingredient).flatMap(ingredient -> ingredient.items())
+                        .map(Holder::value)
                         .filter(BlockItem.class::isInstance)
                         .findFirst()
                         .map(BlockItem.class::cast)
@@ -258,8 +243,8 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                              Predicate<Block> predicate,
                              RenderFunction renderFunction) {
 
-        public static final Map<String, GrowthMode> VALUES = new HashMap<>();
-        public static final Map<IntegerProperty, GrowthMode> MODE_BY_PROPERTY = new HashMap<>();
+        public static final Map<String, GrowthMode> VALUES = new Object2ObjectOpenHashMap<>();
+        public static final Map<IntegerProperty, GrowthMode> MODE_BY_PROPERTY = new Object2ObjectOpenHashMap<>();
 
         public static final GrowthMode NONE = new GrowthMode("none", RenderFunction.NO_OP);
         public static final GrowthMode SCALE = new GrowthMode("scale", RenderFunction.SCALE);
@@ -323,32 +308,23 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
         }
     }
 
+    /** Determines the visible growth stages on the client thread, without drawing into a live buffer. */
     @FunctionalInterface
     public interface RenderFunction {
 
-        void renderGrowingBlock(BlockAndTintGetter level, BlockPos pos, Vector3f offset, BlockState state,
-                                double progress, MultiBufferSource bufferSource, PoseStack poseStack);
+        /** Return the blocks and local offsets at this recipe progress, or an empty list before sprouting. */
+        List<StateWithOffset> configureState(BlockState state, double progress);
 
-        default Collection<StateWithOffset> configureState(BlockAndTintGetter level, BlockState state,
-                                                           double progress) {
-            return Collections.singleton(new StateWithOffset(state));
-        }
+        RenderFunction NO_OP = (state, progress) -> List.of();
 
-        RenderFunction NO_OP = (level, pos, offset, state, progress, bufferSource, poseStack) -> {};
+        RenderFunction SCALE = (state, progress) -> List.of(new StateWithOffset(state));
 
-        RenderFunction SCALE = (level, pos, offset, state, progress, bufferSource, poseStack) -> {
-            poseStack.last().pose().scaleAround((float) progress, 0.5f, 0.0f, 0.5f);
-            poseStack.last().normal().scale((float) progress);
-
-            RenderUtil.drawBlock(level, pos, state, bufferSource, poseStack);
-        };
-
-        RenderFunction.ConfigureOnly TRANSLATE = (level, state, progress) -> {
+        RenderFunction TRANSLATE = (state, progress) -> {
             Vector3fc translation = new Vector3f(0, (float) (progress - 1), 0);
-            return Collections.singleton(new StateWithOffset(state, translation));
+            return List.of(new StateWithOffset(state, translation));
         };
 
-        RenderFunction.ConfigureOnly DOUBLE_BLOCK = (level, state, progress) -> {
+        RenderFunction DOUBLE_BLOCK = (state, progress) -> {
             Vector3fc translation = new Vector3f(0, (float) (progress * 2 - 1), 0);
 
             if (progress > 0.5) {
@@ -370,89 +346,50 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                     state = state.trySetValue(BlockStateProperties.HALF, Half.TOP);
                 }
 
-                return Collections.singleton(new StateWithOffset(state, translation));
+                return List.of(new StateWithOffset(state, translation));
             }
         };
 
-        RenderFunction GROWING_PLANT = new RenderFunction() {
-
-            @Override
-            public void renderGrowingBlock(BlockAndTintGetter level, BlockPos pos, Vector3f offset, BlockState state,
-                                           double progress, MultiBufferSource bufferSource, PoseStack poseStack) {
-                GrowingPlantBlockAccessor accessor = (GrowingPlantBlockAccessor) state.getBlock();
-                poseStack.rotateAround(accessor.gtceu$getGrowthDirection().getRotation(), 0.5f, 0.5f, 0.5f);
-
-                RenderUtil.drawBlock(level, pos, state, bufferSource, poseStack);
+        RenderFunction GROWING_PLANT = (state, progress) -> {
+            var plant = (GrowingPlantBlockAccessor) state.getBlock();
+            var translation = new Vector3f(0, (float) (progress * 2 - 1), 0);
+            var head = plant.gtceu$getHeadBlock().defaultBlockState();
+            var age = findAgeProperty(head.getProperties());
+            if (age != null) {
+                int max = age.getPossibleValues().getLast();
+                int stage = progress < .5 ? MathUtils.lerpInt(progress, age.getPossibleValues().getFirst(), max + 1) : max;
+                head = head.trySetValue(age, stage);
             }
+            if (progress >= .25) head = head.trySetValue(CaveVines.BERRIES, true);
+            var tip = new StateWithOffset(head, translation);
+            if (progress < .5) return List.of(tip);
 
-            @Override
-            public Collection<StateWithOffset> configureState(BlockAndTintGetter level, BlockState state,
-                                                              double progress) {
-                GrowingPlantBlockAccessor accessor = (GrowingPlantBlockAccessor) state.getBlock();
-
-                Vector3fc translation = new Vector3f(0, (float) (progress * 2 - 1), 0);
-
-                if (progress < 0.5) {
-                    BlockState headState = accessor.gtceu$getHeadBlock().defaultBlockState();
-                    IntegerProperty ageProp = findAgeProperty(headState.getProperties());
-                    if (ageProp != null) {
-                        IntegerPropertyAccessor prop = (IntegerPropertyAccessor) ageProp;
-                        int minValue = prop.gtceu$getMin();
-                        int maxValue = prop.gtceu$getMax();
-
-                        int stage = MathUtils.lerpInt(progress, minValue, maxValue + 1);
-                        headState = headState.trySetValue(ageProp, Math.min(stage, maxValue));
-                    }
-
-                    if (progress >= 0.25 && headState.hasProperty(BlockStateProperties.BERRIES)) {
-                        headState = headState.trySetValue(CaveVines.BERRIES, true);
-                    }
-
-                    return Collections.singleton(new StateWithOffset(headState, translation));
-                } else {
-                    BlockState headState = accessor.gtceu$getHeadBlock().defaultBlockState();
-                    IntegerProperty ageProp = findAgeProperty(headState.getProperties());
-                    if (ageProp != null) {
-                        headState = headState.trySetValue(ageProp, ((IntegerPropertyAccessor) ageProp).gtceu$getMax());
-                    }
-                    if (headState.hasProperty(BlockStateProperties.BERRIES)) {
-                        headState = headState.trySetValue(CaveVines.BERRIES, true);
-                    }
-
-                    BlockState bodyState = accessor.gtceu$getBodyBlock().defaultBlockState();
-                    if (progress >= 0.75 && bodyState.hasProperty(BlockStateProperties.BERRIES)) {
-                        bodyState = bodyState.trySetValue(CaveVines.BERRIES, true);
-                    }
-                    Vector3fc bodyTranslation = new Vector3f(translation.x(), translation.y() - 1, translation.z());
-
-                    return Arrays.asList(new StateWithOffset(bodyState, bodyTranslation),
-                            new StateWithOffset(headState, translation));
-                }
-            }
+            var body = plant.gtceu$getBodyBlock().defaultBlockState();
+            if (progress >= .75) body = body.trySetValue(CaveVines.BERRIES, true);
+            return List.of(new StateWithOffset(body, new Vector3f(translation).sub(0, 1, 0)), tip);
         };
 
-        RenderFunction.ConfigureOnly STEM = (level, state, progress) -> {
-            final StemBlock block = (StemBlock) state.getBlock();
-            final int growthStage = MathUtils.lerpInt(progress, 0, StemBlock.MAX_AGE + 2);
-            if (growthStage > StemBlock.MAX_AGE)
-                return List.of(new StateWithOffset(((StemBlockAccessor) block).gtceu$getFruit().defaultBlockState()));
-            state = state.trySetValue(StemBlock.AGE, growthStage);
-            return List.of(new StateWithOffset(state));
+        RenderFunction STEM = (state, progress) -> {
+            int stage = MathUtils.lerpInt(progress, 0, StemBlock.MAX_AGE + 2);
+            if (stage > StemBlock.MAX_AGE) {
+                var fruit = ((StemBlockAccessor) state.getBlock()).gtceu$getFruit();
+                return List.of(new StateWithOffset(BuiltInRegistries.BLOCK.getValueOrThrow(fruit).defaultBlockState()));
+            }
+            return List.of(new StateWithOffset(state.trySetValue(StemBlock.AGE, stage)));
         };
 
-        TriFunction<IntegerProperty, OptionalInt, OptionalInt, ConfigureOnly> PROPERTY_FUNCTION_CACHE = Memoization
+        TriFunction<IntegerProperty, OptionalInt, OptionalInt, RenderFunction> PROPERTY_FUNCTION_CACHE = Memoization
                 .memoize((property, setMin, setMax) -> {
-                    IntegerPropertyAccessor accessor = (IntegerPropertyAccessor) property;
-                    final int presumedMinValue = accessor.gtceu$getMin();
-                    final int presumedMaxValue = accessor.gtceu$getMax();
-                    return (level, state, progress) -> {
+                    final int presumedMinValue = property.getPossibleValues().getFirst();
+                    final int presumedMaxValue = property.getPossibleValues().getLast();
+                    return (state, progress) -> {
                         final int min = setMin.orElse(presumedMinValue);
                         final int betterMaxValue = state.getBlock() instanceof CropBlock crop ?
                                 Math.max(presumedMaxValue, crop.getMaxAge()) : presumedMaxValue;
                         final int max = setMax.orElse(betterMaxValue);
                         int growthStage = MathUtils.lerpInt(progress, min, max + 1);
                         if (growthStage < presumedMinValue) {
-                            return Collections.emptySet();
+                            return List.of();
                         }
                         if (state.getBlock() instanceof CropBlock crop) {
                             state = crop.getStateForAge(Math.min(growthStage, betterMaxValue));
@@ -475,23 +412,11 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                     };
                 });
 
-        static RenderFunction.ConfigureOnly byIntegerProperty(IntegerProperty property, OptionalInt min,
+        static RenderFunction byIntegerProperty(IntegerProperty property, OptionalInt min,
                                                               OptionalInt max) {
             return PROPERTY_FUNCTION_CACHE.apply(property, min, max);
         }
 
-        @FunctionalInterface
-        interface ConfigureOnly extends RenderFunction {
-
-            @Override
-            default void renderGrowingBlock(BlockAndTintGetter level, BlockPos pos, Vector3f offset, BlockState state,
-                                            double progress, MultiBufferSource bufferSource, PoseStack poseStack) {
-                RenderUtil.drawBlock(level, pos, state, bufferSource, poseStack);
-            }
-
-            @Override
-            Collection<StateWithOffset> configureState(BlockAndTintGetter level, BlockState state, double progress);
-        }
     }
 
     public record StateWithOffset(BlockState state, Vector3fc offset) {

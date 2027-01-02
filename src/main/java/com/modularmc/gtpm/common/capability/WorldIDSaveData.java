@@ -1,42 +1,28 @@
 package com.modularmc.gtpm.common.capability;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.saveddata.SavedData;
+import com.modularmc.gtpm.GTPM;
+import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
+import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import java.util.UUID;
 
-public class WorldIDSaveData extends SavedData {
+public class WorldIDSaveData extends ManagedSavedData {
 
     private static WorldIDSaveData instance;
-    private static final String DATA_NAME = "gtceu_world_id";
+    private static final SavedDataType<WorldIDSaveData> TYPE = levelType(GTPM.id("world_id"), WorldIDSaveData::new);
 
+    @SaveField
     private String worldID;
 
-    @SuppressWarnings("unused")
-    public WorldIDSaveData(ServerLevel level) {
+    private WorldIDSaveData(ServerLevel level) {
         worldID = level.getServer().getWorldData().getLevelName() + "_" + UUID.randomUUID();
-        this.setDirty();
-    }
-
-    public WorldIDSaveData(CompoundTag tag) {
-        this.worldID = tag.getString("id");
-    }
-
-    @Override
-    public @NotNull CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
-        compoundTag.putString("id", worldID);
-        return compoundTag;
     }
 
     public static void init(ServerLevel level) {
-        instance = level.getDataStorage()
-                .computeIfAbsent(new SavedData.Factory<>(() -> new WorldIDSaveData(level),
-                        (tag, provider) -> new WorldIDSaveData(tag)),
-                        DATA_NAME);
+        instance = level.getDataStorage().computeIfAbsent(TYPE);
     }
 
     public static String getWorldID() {

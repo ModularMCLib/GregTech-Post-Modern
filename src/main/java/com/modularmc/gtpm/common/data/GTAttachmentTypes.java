@@ -1,19 +1,19 @@
 package com.modularmc.gtpm.common.data;
 
+import com.modularmc.gtpm.api.multiblock.MultiblockWorldSavedData;
 import com.modularmc.gtpm.common.capability.MedicalConditionTracker;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
-import org.jetbrains.annotations.Nullable;
+import com.mojang.serialization.MapCodec;
 
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
@@ -26,6 +26,12 @@ public class GTAttachmentTypes {
                             .build())
             .register();
 
+    // Formed structures rebuild their spatial indexes from the loaded controllers in each level.
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<MultiblockWorldSavedData>> MULTIBLOCKS = REGISTRATE
+            .generic("multiblocks", NeoForgeRegistries.Keys.ATTACHMENT_TYPES,
+                    () -> AttachmentType.builder(MultiblockWorldSavedData::new).build())
+            .register();
+
     public static void init() {}
 
     private static MedicalConditionTracker newMedicalConditionTracker(IAttachmentHolder holder) {
@@ -35,27 +41,23 @@ public class GTAttachmentTypes {
         throw new IllegalArgumentException("Medical condition tracker attachment requires a player holder");
     }
 
-    private static class MedicalConditionTrackerSerializer implements
-                                                           IAttachmentSerializer<Tag, MedicalConditionTracker> {
+    private static class MedicalConditionTrackerSerializer implements IAttachmentSerializer<MedicalConditionTracker> {
+
+        private static final MapCodec<DataComponentMap> COMPONENTS = DataComponentMap.CODEC.fieldOf("components");
 
         @Override
-        public MedicalConditionTracker read(IAttachmentHolder holder, Tag tag, HolderLookup.Provider provider) {
-            MedicalConditionTracker tracker = newMedicalConditionTracker(holder);
-            tracker.importComponents(DataComponentMap.CODEC
-                    .parse(provider.createSerializationContext(NbtOps.INSTANCE), tag)
-                    .getOrThrow());
+        public MedicalConditionTracker read(IAttachmentHolder holder, ValueInput input) {
+            var tracker = newMedicalConditionTracker(holder);
+            tracker.importComponents(input.read(COMPONENTS).orElseThrow());
             return tracker;
         }
 
         @Override
-        public @Nullable Tag write(MedicalConditionTracker attachment, HolderLookup.Provider provider) {
-            DataComponentMap components = attachment.exportComponents();
-            if (components.isEmpty()) {
-                return null;
-            }
-            return DataComponentMap.CODEC
-                    .encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), components)
-                    .getOrThrow();
+        public boolean write(MedicalConditionTracker attachment, ValueOutput output) {
+            var components = attachment.exportComponents();
+            if (components.isEmpty()) return false;
+            output.store(COMPONENTS, components);
+            return true;
         }
     }
 }

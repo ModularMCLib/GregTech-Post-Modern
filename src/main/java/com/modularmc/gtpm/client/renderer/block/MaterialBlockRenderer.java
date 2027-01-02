@@ -2,20 +2,19 @@ package com.modularmc.gtpm.client.renderer.block;
 
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconSet;
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconType;
-import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
+import com.modularmc.gtpm.utils.data.RuntimeBlockstateProvider;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.models.BlockModelGenerators;
-import net.minecraft.data.models.model.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
-import java.util.HashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
 import java.util.Set;
 
 public class MaterialBlockRenderer {
 
-    private static final Set<MaterialBlockRenderer> MODELS = new HashSet<>();
+    private static final Set<MaterialBlockRenderer> MODELS = new ReferenceOpenHashSet<>();
 
     public static void create(Block block, MaterialIconType type, MaterialIconSet iconSet) {
         MODELS.add(new MaterialBlockRenderer(block, type, iconSet));
@@ -23,12 +22,10 @@ public class MaterialBlockRenderer {
 
     public static void reinitModels() {
         for (MaterialBlockRenderer model : MODELS) {
-            ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(model.block);
-            ResourceLocation modelId = model.type.getBlockModelPath(model.iconSet, true);
+            Identifier modelId = model.type.getBlockModelPath(model.iconSet, true);
 
-            GTDynamicResourcePack.addBlockState(blockId, BlockModelGenerators.createSimpleBlock(model.block, modelId));
-            GTDynamicResourcePack.addItemModel(BuiltInRegistries.ITEM.getKey(model.block.asItem()),
-                    new DelegatedModel(modelId));
+            RuntimeBlockstateProvider.INSTANCE.materialBlock(BlockModelGenerators.createSimpleBlock(
+                    model.block, BlockModelGenerators.plainVariant(modelId)), modelId);
         }
     }
 

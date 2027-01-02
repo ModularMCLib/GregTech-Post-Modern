@@ -52,54 +52,61 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<RecipeLogic, CompoundTag> {
 
     public RecipeLogicProvider() {
-        super(GTPM.id("recipe_logic_provider"), RecipeLogic.TYPE, CompoundTag.class);
+        super(new ServerData());
     }
 
-    @Override
-    protected CompoundTag write(RecipeLogic capability) {
-        var data = new CompoundTag();
-        data.putBoolean("Working", capability.isWorking());
-        var recipeInfo = new CompoundTag();
-        var recipe = capability.getLastRecipe();
-        if (recipe != null) {
-            long EUt = RecipeHelper.getRealEUtWithIO(recipe);
-            if (capability.hasMultipleThreads()) {
-                EUt = 0;
-                for (long i = 0, count = capability.allocatedThreads(); i < count; i++) {
-                    var job = capability.thread(i);
-                    var running = job.getLastRecipe();
-                    if (job.isWorking() && running != null) {
-                        EUt = MathUtils.saturatedAddNonNegative(EUt, running.getInputEUt());
+    public static final class ServerData extends MachineTraitProvider.Data<RecipeLogic, CompoundTag> {
+
+        public ServerData() {
+            super(GTPM.id("recipe_logic_provider"), RecipeLogic.TYPE, CompoundTag.class);
+        }
+
+        @Override
+        protected CompoundTag write(RecipeLogic capability) {
+            var data = new CompoundTag();
+            data.putBoolean("Working", capability.isWorking());
+            var recipeInfo = new CompoundTag();
+            var recipe = capability.getLastRecipe();
+            if (recipe != null) {
+                long EUt = RecipeHelper.getRealEUtWithIO(recipe);
+                if (capability.hasMultipleThreads()) {
+                    EUt = 0;
+                    for (long i = 0, count = capability.allocatedThreads(); i < count; i++) {
+                        var job = capability.thread(i);
+                        var running = job.getLastRecipe();
+                        if (job.isWorking() && running != null) {
+                            EUt = MathUtils.saturatedAddNonNegative(EUt, running.getInputEUt());
+                        }
                     }
                 }
+
+                recipeInfo.putLong("EUt", Math.abs(EUt));
+                recipeInfo.putLong("voltage", getVoltage(capability));
+                recipeInfo.putBoolean("isInput", EUt > 0);
             }
 
-            recipeInfo.putLong("EUt", Math.abs(EUt));
-            recipeInfo.putLong("voltage", getVoltage(capability));
-            recipeInfo.putBoolean("isInput", EUt > 0);
+            if (!recipeInfo.isEmpty()) {
+                data.put("Recipe", recipeInfo);
+            }
+            return data;
         }
 
-        if (!recipeInfo.isEmpty()) {
-            data.put("Recipe", recipeInfo);
+        public static long getVoltage(RecipeLogic capability) {
+            long voltage = capability.getRLMachine().getDisplayRecipeVoltage();
+
+            // default display as LV, this shouldn't happen because a machine is either electric or steam
+            return voltage == -1 ? GTValues.V[GTValues.LV] : voltage;
         }
-        return data;
-    }
-
-    public static long getVoltage(RecipeLogic capability) {
-        long voltage = capability.getRLMachine().getDisplayRecipeVoltage();
-
-        // default display as LV, this shouldn't happen because a machine is either electric or steam
-        return voltage == -1 ? GTValues.V[GTValues.LV] : voltage;
     }
 
     @Override
     protected void addTooltip(CompoundTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        if (capData.getBoolean("Working")) {
-            var recipeInfo = capData.getCompound("Recipe");
+        if (capData.getBooleanOr("Working", false)) {
+            var recipeInfo = capData.getCompoundOrEmpty("Recipe");
             if (!recipeInfo.isEmpty()) {
-                var EUt = recipeInfo.getLong("EUt");
-                var isInput = recipeInfo.getBoolean("isInput");
+                var EUt = recipeInfo.getLongOr("EUt", 0);
+                var isInput = recipeInfo.getBooleanOr("isInput", false);
                 boolean isSteam = false;
 
                 if (EUt > 0) {
@@ -117,7 +124,7 @@ public class RecipeLogicProvider extends MachineTraitProvider.WithServerData<Rec
                         text = Component.translatable("gtpm.jade.fluid_use", NumberUtils.formatGrouped(EUt))
                                 .withStyle(ChatFormatting.GREEN);
                     } else {
-                        var voltage = recipeInfo.getLong("voltage");
+                        var voltage = recipeInfo.getLongOr("voltage", 0);
                         var tier = GTUtil.getTierByVoltage(voltage);
                         float minAmperage = (float) EUt / voltage;
 

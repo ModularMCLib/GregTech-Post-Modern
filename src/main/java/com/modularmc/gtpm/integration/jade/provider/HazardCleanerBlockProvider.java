@@ -23,18 +23,25 @@ public class HazardCleanerBlockProvider extends
                                         MachineTraitProvider.WithServerData<EnvironmentalHazardCleanerTrait, FloatTag> {
 
     public HazardCleanerBlockProvider() {
-        super(GTPM.id("hazard_cleaner_provider"), EnvironmentalHazardCleanerTrait.TYPE, FloatTag.class);
+        super(new ServerData());
     }
 
-    @Override
-    protected FloatTag write(EnvironmentalHazardCleanerTrait capability) {
-        return FloatTag.valueOf(capability.getRemovedLastSecond());
+    public static final class ServerData extends MachineTraitProvider.Data<EnvironmentalHazardCleanerTrait, FloatTag> {
+
+        public ServerData() {
+            super(GTPM.id("hazard_cleaner_provider"), EnvironmentalHazardCleanerTrait.TYPE, FloatTag.class);
+        }
+
+        @Override
+        protected FloatTag write(EnvironmentalHazardCleanerTrait capability) {
+            return FloatTag.valueOf(capability.getRemovedLastSecond());
+        }
     }
 
     @Override
     protected void addTooltip(FloatTag capData, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        float cleaned = capData.getAsFloat();
+        float cleaned = capData.value();
         if (cleaned > 0) {
             tooltip.add(Component.translatable("gtpm.jade.cleaned_this_second", cleaned));
         }

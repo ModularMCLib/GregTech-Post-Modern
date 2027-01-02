@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.data.tag;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.utils.TagUtil;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 

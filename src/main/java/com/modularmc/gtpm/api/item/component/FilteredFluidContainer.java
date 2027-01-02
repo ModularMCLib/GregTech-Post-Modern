@@ -12,18 +12,18 @@ import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 import java.util.List;
 import java.util.function.Predicate;
 
 public class FilteredFluidContainer implements IItemComponent, IComponentCapability, IAddInformation {
 
-    public final int capacity;
+    public final long capacity;
     public final boolean allowPartialFill;
     public Predicate<FluidStack> filter;
 
-    public FilteredFluidContainer(int capacity, boolean allowPartialFill, Predicate<FluidStack> filter) {
+    public FilteredFluidContainer(long capacity, boolean allowPartialFill, Predicate<FluidStack> filter) {
         this.allowPartialFill = allowPartialFill;
         this.capacity = capacity;
         this.filter = filter;
@@ -32,17 +32,16 @@ public class FilteredFluidContainer implements IItemComponent, IComponentCapabil
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents,
                                 TooltipFlag isAdvanced) {
-        FluidStack tank = FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
-        if (!tank.isEmpty()) {
-            tooltipComponents.add(GTTooltips.FLUID_STORED.component(tank.getHoverName(),
-                    NumberUtils.formatGrouped(tank.getAmount())));
+        var handler = ItemAccess.forStack(stack).oneByOne().getCapability(Capabilities.Fluid.ITEM);
+        if (handler != null && !handler.getResource(0).isEmpty()) {
+            tooltipComponents.add(GTTooltips.FLUID_STORED.component(handler.getResource(0).getHoverName(),
+                    NumberUtils.formatGrouped(handler.getAmountAsLong(0))));
         }
     }
 
     @Override
     public void attachCapabilities(RegisterCapabilitiesEvent event, Item item) {
-        event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> {
-            return new FilteredFluidHandlerItemStack(stack, capacity, filter);
-        }, item);
+        event.registerItem(Capabilities.Fluid.ITEM, (stack, access) ->
+                new FilteredFluidHandlerItemStack(access, capacity, allowPartialFill, filter), item);
     }
 }

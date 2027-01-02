@@ -65,7 +65,7 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -723,14 +723,14 @@ public class GTMachineUtils {
     //////////////////////////////////////
     // multi register helpers
 
-    static final ResourceLocation MULTIBLOCK_TANK_OVERLAY = GTPM.id("block/multiblock/multiblock_tank");
-    static final ResourceLocation TANK_VALVE_OVERLAY = GTPM.id("block/multiblock/tank_valve");
+    static final Identifier MULTIBLOCK_TANK_OVERLAY = GTPM.id("block/multiblock/multiblock_tank");
+    static final Identifier TANK_VALVE_OVERLAY = GTPM.id("block/multiblock/tank_valve");
 
     public static MultiblockMachineDefinition registerMultiblockTank(String name, String displayName, int capacity,
                                                                      Supplier<Block> casing,
                                                                      Supplier<MetaMachineBlock> valve,
                                                                      @Nullable PropertyFluidFilter filter,
-                                                                     BiConsumer<MultiblockMachineBuilder<?, ?>, ResourceLocation> rendererSetup) {
+                                                                     BiConsumer<MultiblockMachineBuilder<?, ?>, Identifier> rendererSetup) {
         return registerMultiblockTank(REGISTRATE, name, displayName, capacity, casing, valve, filter, rendererSetup);
     }
 
@@ -739,7 +739,7 @@ public class GTMachineUtils {
                                                                      Supplier<Block> casing,
                                                                      Supplier<MetaMachineBlock> valve,
                                                                      @Nullable PropertyFluidFilter filter,
-                                                                     BiConsumer<MultiblockMachineBuilder<?, ?>, ResourceLocation> rendererSetup) {
+                                                                     BiConsumer<MultiblockMachineBuilder<?, ?>, Identifier> rendererSetup) {
         var builder = multiblockTank(registrate, name, capacity, casing, filter).langValue(displayName);
         rendererSetup.accept(builder, MULTIBLOCK_TANK_OVERLAY);
         return builder.register();
@@ -773,13 +773,13 @@ public class GTMachineUtils {
     }
 
     public static MachineDefinition registerTankValve(String name, String displayName, boolean isMetal,
-                                                      BiConsumer<MachineBuilder<?, ?>, ResourceLocation> rendererSetup) {
+                                                      BiConsumer<MachineBuilder<?, ?>, Identifier> rendererSetup) {
         return registerTankValve(REGISTRATE, name, displayName, isMetal, rendererSetup);
     }
 
     public static MachineDefinition registerTankValve(GTRegistrate registrate, String name, String displayName,
                                                       boolean isMetal,
-                                                      BiConsumer<MachineBuilder<?, ?>, ResourceLocation> rendererSetup) {
+                                                      BiConsumer<MachineBuilder<?, ?>, Identifier> rendererSetup) {
         var builder = tankValve(registrate, name, isMetal).langValue(displayName);
         rendererSetup.accept(builder, TANK_VALVE_OVERLAY);
         return builder.register();
@@ -816,7 +816,7 @@ public class GTMachineUtils {
     public static MultiblockMachineDefinition registerLargeBoiler(String name, Supplier<? extends Block> casing,
                                                                   Supplier<? extends Block> pipe,
                                                                   Supplier<? extends Block> fireBox,
-                                                                  ResourceLocation texture, BoilerFireboxType firebox,
+                                                                  Identifier texture, BoilerFireboxType firebox,
                                                                   int maxTemperature, int heatSpeed) {
         return registerLargeBoiler(REGISTRATE, name, casing, pipe, fireBox, texture, firebox, maxTemperature,
                 heatSpeed);
@@ -826,7 +826,7 @@ public class GTMachineUtils {
                                                                   Supplier<? extends Block> casing,
                                                                   Supplier<? extends Block> pipe,
                                                                   Supplier<? extends Block> fireBox,
-                                                                  ResourceLocation texture, BoilerFireboxType firebox,
+                                                                  Identifier texture, BoilerFireboxType firebox,
                                                                   int maxTemperature, int heatSpeed) {
         return largeBoiler(registrate, name, casing, fireBox, texture, firebox, maxTemperature, heatSpeed)
                 .langValue("Large %s Boiler".formatted(FormattingUtil.toEnglishName(name)))
@@ -848,7 +848,7 @@ public class GTMachineUtils {
     static MultiblockMachineBuilder<?, ?> largeBoiler(GTRegistrate registrate, String name,
                                                       Supplier<? extends Block> casing,
                                                       Supplier<? extends Block> fireBox,
-                                                      ResourceLocation texture, BoilerFireboxType firebox,
+                                                      Identifier texture, BoilerFireboxType firebox,
                                                       int maxTemperature, int heatSpeed) {
         // spotless:off
         return registrate
@@ -884,8 +884,8 @@ public class GTMachineUtils {
                                                                             Supplier<? extends Block> casing,
                                                                             Supplier<? extends Block> gear,
                                                                             Supplier<? extends Block> intake,
-                                                                            ResourceLocation casingTexture,
-                                                                            ResourceLocation overlayModel) {
+                                                                            Identifier casingTexture,
+                                                                            Identifier overlayModel) {
         return registerLargeCombustionEngine(REGISTRATE, name, tier, casing, gear, intake, casingTexture, overlayModel);
     }
 
@@ -894,8 +894,8 @@ public class GTMachineUtils {
                                                                             Supplier<? extends Block> casing,
                                                                             Supplier<? extends Block> gear,
                                                                             Supplier<? extends Block> intake,
-                                                                            ResourceLocation casingTexture,
-                                                                            ResourceLocation overlayModel) {
+                                                                            Identifier casingTexture,
+                                                                            Identifier overlayModel) {
         return largeCombustionEngine(registrate, name, tier, casing, casingTexture, overlayModel).register();
     }
 
@@ -913,8 +913,8 @@ public class GTMachineUtils {
 
     static MultiblockMachineBuilder<?, ?> largeCombustionEngine(GTRegistrate registrate, String name, int tier,
                                                                 Supplier<? extends Block> casing,
-                                                                ResourceLocation casingTexture,
-                                                                ResourceLocation overlayModel) {
+                                                                Identifier casingTexture,
+                                                                Identifier overlayModel) {
         return registrate.multiblock(name, LargeCombustionEngineMachine::new)
                 .tier(tier)
                 .rotationState(RotationState.ALL)
@@ -941,8 +941,8 @@ public class GTMachineUtils {
     public static MultiblockMachineDefinition registerLargeTurbine(String name, int tier, GTRecipeType recipeType,
                                                                    Supplier<? extends Block> casing,
                                                                    Supplier<? extends Block> gear,
-                                                                   ResourceLocation casingTexture,
-                                                                   ResourceLocation overlayModel) {
+                                                                   Identifier casingTexture,
+                                                                   Identifier overlayModel) {
         return registerLargeTurbine(REGISTRATE, name, tier, recipeType, casing, gear, casingTexture, overlayModel);
     }
 
@@ -950,8 +950,8 @@ public class GTMachineUtils {
                                                                    String name, int tier, GTRecipeType recipeType,
                                                                    Supplier<? extends Block> casing,
                                                                    Supplier<? extends Block> gear,
-                                                                   ResourceLocation casingTexture,
-                                                                   ResourceLocation overlayModel) {
+                                                                   Identifier casingTexture,
+                                                                   Identifier overlayModel) {
         return registerLargeTurbine(registrate, name, tier, recipeType, casing, gear, casingTexture, overlayModel,
                 true);
     }
@@ -959,8 +959,8 @@ public class GTMachineUtils {
     public static MultiblockMachineDefinition registerLargeTurbine(String name, int tier, GTRecipeType recipeType,
                                                                    Supplier<? extends Block> casing,
                                                                    Supplier<? extends Block> gear,
-                                                                   ResourceLocation casingTexture,
-                                                                   ResourceLocation overlayModel,
+                                                                   Identifier casingTexture,
+                                                                   Identifier overlayModel,
                                                                    boolean needsMuffler) {
         return registerLargeTurbine(REGISTRATE, name, tier, recipeType, casing, gear, casingTexture, overlayModel,
                 needsMuffler);
@@ -970,8 +970,8 @@ public class GTMachineUtils {
                                                                    String name, int tier, GTRecipeType recipeType,
                                                                    Supplier<? extends Block> casing,
                                                                    Supplier<? extends Block> gear,
-                                                                   ResourceLocation casingTexture,
-                                                                   ResourceLocation overlayModel,
+                                                                   Identifier casingTexture,
+                                                                   Identifier overlayModel,
                                                                    boolean needsMuffler) {
         return registerLargeTurbine(registrate, name, tier, recipeType, casing, gear, casingTexture, overlayModel,
                 needsMuffler, null);
@@ -986,8 +986,8 @@ public class GTMachineUtils {
                                                                    GTRecipeType recipeType,
                                                                    Supplier<? extends Block> casing,
                                                                    Supplier<? extends Block> gear,
-                                                                   ResourceLocation casingTexture,
-                                                                   ResourceLocation overlayModel, boolean needsMuffler,
+                                                                   Identifier casingTexture,
+                                                                   Identifier overlayModel, boolean needsMuffler,
                                                                    @Nullable Consumer<LocalizationDeclaration.Builder> localization) {
         var builder = registrate.multiblock(name, LargeTurbineMachine::new).tier(tier);
         if (localization != null) {

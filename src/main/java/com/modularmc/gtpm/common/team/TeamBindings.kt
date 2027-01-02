@@ -8,7 +8,7 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.neoforged.neoforge.server.ServerLifecycleHooks
 
@@ -78,7 +78,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		}
 	}
 
-	private fun read(server: MinecraftServer, key: ResourceLocation, externalId: String): ExternalRoster? {
+	private fun read(server: MinecraftServer, key: Identifier, externalId: String): ExternalRoster? {
 		val source = TeamProviderRegistry[key] ?: return null
 		val snapshot = try {
 			source.snapshot(server, externalId)
@@ -209,7 +209,7 @@ internal class TeamBindings(private val directory: TeamDirectory) {
 		}
 		if (team.leader.orElse(null) != actor) return failure(LEADER_REQUIRED)
 		if (action == "bind") {
-			val provider = ResourceLocation.tryParse(args[0]) ?: return failure(INVALID_ARGUMENT)
+			val provider = Identifier.tryParse(args[0]) ?: return failure(INVALID_ARGUMENT)
 			val external = args.getOrNull(1) ?: return failure(INVALID_ARGUMENT)
 			if (external.isBlank() || provider == TeamId.NATIVE_PROVIDER) return failure(INVALID_ARGUMENT)
 			if (binding?.key == "$provider|$external") return TeamResult.Success(binding.key, team.revision)

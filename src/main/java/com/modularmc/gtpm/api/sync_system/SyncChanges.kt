@@ -5,10 +5,10 @@ import com.modularmc.gtpm.api.sync_system.serialization.CollectionDelta
 import com.modularmc.gtpm.api.sync_system.serialization.FieldNetwork
 import com.modularmc.gtpm.api.sync_system.serialization.FieldStream
 
-import net.minecraft.Util
+import net.minecraft.util.Util
 import net.minecraft.core.BlockPos
 import net.minecraft.core.RegistryAccess
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.ItemStack
 import net.neoforged.neoforge.fluids.FluidStack
 
@@ -38,7 +38,7 @@ import java.util.concurrent.RejectedExecutionException
 
 /** A detached update tree. No holder, player, registry lookup or world escapes into the worker. */
 internal class SyncChanges {
-	private class Field(val key: ResourceLocation, val previous: Any?, val value: Any?, val stream: FieldStream?, val force: Boolean)
+	private class Field(val key: Identifier, val previous: Any?, val value: Any?, val stream: FieldStream?, val force: Boolean)
 
 	private val fields = ObjectArrayList<Field>(2)
 
@@ -50,7 +50,7 @@ internal class SyncChanges {
 	var failed = false
 		private set
 
-	fun add(key: ResourceLocation, previous: Any?, value: Any?, stream: FieldStream?, force: Boolean) {
+	fun add(key: Identifier, previous: Any?, value: Any?, stream: FieldStream?, force: Boolean) {
 		fields.add(Field(key, previous, value, stream, force))
 	}
 
@@ -61,7 +61,7 @@ internal class SyncChanges {
 
 	fun encode(): SyncFieldData {
 		var changes: PackedFields? = null
-		var patches: ObjectOpenHashSet<ResourceLocation>? = null
+		var patches: ObjectOpenHashSet<Identifier>? = null
 		for (field in fields) {
 			val value = field.value
 			val encoded = when {
@@ -85,7 +85,7 @@ internal class SyncChanges {
 				else -> value
 			}
 			val bytes = if (encoded is CollectionDelta.Patch) {
-				(patches ?: ObjectOpenHashSet<ResourceLocation>().also { patches = it }).add(field.key)
+				(patches ?: ObjectOpenHashSet<Identifier>().also { patches = it }).add(field.key)
 				encoded.bytes
 			} else {
 				encoded as ByteArray?
@@ -163,7 +163,7 @@ internal class SyncChanges {
 
 			is Map<*, *> -> {
 				val copy: Object2ObjectMap<Any?, Any?> = if (value is SequencedMap<*, *>) Object2ObjectLinkedOpenHashMap(value.size) else Object2ObjectOpenHashMap(value.size)
-				for ((key, element) in value) copy[detach(key)] = detach(element)
+				for ([key, element] in value) copy[detach(key)] = detach(element)
 				copy
 			}
 
@@ -235,7 +235,7 @@ internal class SyncChanges {
 
 		fun flush(executor: Executor) {
 			val work = batch.get()
-			if (work.isEmpty()) return
+			if (work.isEmpty) return
 			batch.remove()
 			var start = 0
 			while (start < work.size) {

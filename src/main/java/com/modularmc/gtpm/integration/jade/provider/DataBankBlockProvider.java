@@ -16,21 +16,28 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
-public class DataBankBlockProvider extends MachineInfoProvider<DataBankMachine, LongTag> {
+public class DataBankBlockProvider extends MachineInfoProvider<LongTag> {
 
     public DataBankBlockProvider() {
-        super(GTPM.id("data_bank"), DataBankMachine.class);
+        super(new ServerData(), LongTag.class);
     }
 
-    @Override
-    protected LongTag write(DataBankMachine machine) {
-        return LongTag.valueOf(machine.getEnergyUsage());
+    public static final class ServerData extends MachineInfoProvider.Data<DataBankMachine, LongTag> {
+
+        public ServerData() {
+            super(GTPM.id("data_bank"), DataBankMachine.class);
+        }
+
+        @Override
+        protected LongTag write(DataBankMachine machine) {
+            return LongTag.valueOf(machine.getEnergyUsage());
+        }
     }
 
     @Override
     protected void addTooltip(LongTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        long energyUsage = data.getAsLong();
+        long energyUsage = data.value();
         String energyFormatted = NumberUtils.formatGrouped(energyUsage);
         Component voltageName = Component.literal(GTValues.VNF[GTUtil.getTierByVoltage(energyUsage)]);
         Component text = Component.translatable(

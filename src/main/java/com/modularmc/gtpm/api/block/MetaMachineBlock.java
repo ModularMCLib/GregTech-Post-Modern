@@ -19,42 +19,41 @@ import com.modularmc.gtpm.api.misc.EnergyInfoProviderList;
 import com.modularmc.gtpm.api.misc.LaserContainerList;
 import com.modularmc.gtpm.api.sync_system.managed.ManagedSyncEntityBlock;
 import com.modularmc.gtpm.api.team.MachineAction;
-import com.modularmc.gtpm.api.tooltip.TipSpec;
+import com.modularmc.gtpm.client.model.GTModelProperties;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.team.MachinePort;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.registrate.localization.annotation.EnUS;
 import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
@@ -63,24 +62,22 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
 import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
 @TransKey("gtpm.multiblock.dimension")
 @EnUS("§eDimensions: §r%sx%sx%s")
 @ZhCN("§e尺寸：§r%sx%sx%s")
-@MethodsReturnNonnullByDefault
-@ParametersAreNonnullByDefault
+@NullMarked
 public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
 
     @Getter
@@ -139,7 +136,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     @Override
     public void setPlacedBy(Level pLevel, BlockPos pPos, BlockState pState, @Nullable LivingEntity player,
                             ItemStack pStack) {
-        if (!pLevel.isClientSide) {
+        if (!pLevel.isClientSide()) {
             var machine = MetaMachine.getMachine(pLevel, pPos);
             if (machine != null) {
                 machine.onMachinePlaced(player, pStack);
@@ -191,12 +188,6 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Item.TooltipContext level, List<Component> tooltip,
-                                TooltipFlag flag) {
-        definition.appendTooltips(new TipSpec.Context(stack, null, GTUtil.isShiftDown()), tooltip);
-    }
-
-    @Override
     public boolean triggerEvent(BlockState pState, Level pLevel, BlockPos pPos, int pId, int pParam) {
         BlockEntity tile = pLevel.getBlockEntity(pPos);
         if (tile != null) {
@@ -223,7 +214,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             machine.modifyDrops(drops);
             for (ItemStack drop : drops) {
                 if (drop.getItem() instanceof MetaMachineItem item && item.getBlock() == this) {
-                    machine.saveToItem(drop, be.getLevel().registryAccess());
+                    drop.applyComponents(machine.collectComponents());
                     // break here to not dupe contents if a machine drops multiple of itself for whatever reason.
                     break;
                 }
@@ -233,48 +224,41 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState pState, Level pLevel, BlockPos pPos, BlockState pNewState, boolean pIsMoving) {
-        if (pState.hasBlockEntity()) {
-            if (!pState.is(pNewState.getBlock())) { // new block
-                MetaMachine machine = MetaMachine.getMachine(pLevel, pPos);
-                if (machine != null) {
-                    machine.onMachineDestroyed();
-                }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        level.updateNeighbourForOutputSignal(pos, this);
+    }
 
-                pLevel.updateNeighbourForOutputSignal(pPos, this);
-                pLevel.removeBlockEntity(pPos);
-            } else if (getRotationState() != RotationState.NONE) { // old block different facing
-                var oldFacing = pState.getValue(getRotationState().property);
-                var newFacing = pNewState.getValue(getRotationState().property);
-                if (newFacing != oldFacing) {
-                    var machine = MetaMachine.getMachine(pLevel, pPos);
-                    if (machine != null) {
-                        machine.onRotated(oldFacing, newFacing);
-                    }
-                }
-            }
+    @Override
+    public void onBlockStateChange(LevelReader level, BlockPos pos, BlockState oldState, BlockState newState) {
+        var rotation = getRotationState();
+        if (!oldState.is(this) || rotation == RotationState.NONE) return;
+        var previous = oldState.getValue(rotation.property);
+        var facing = newState.getValue(rotation.property);
+        if (previous != facing && level.getBlockEntity(pos) instanceof MetaMachine machine) {
+            machine.onRotated(previous, facing);
         }
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null || !MachineInteractions.allowed(player, machine, MachineAction.VIEW)) {
-            return ItemInteractionResult.FAIL;
+            return InteractionResult.FAIL;
         }
         var context = new ExtendedUseOnContext(player, hand, hit);
         boolean shouldOpenUi = true;
 
         if (MachineInteractions.canUseMachine(player, machine, context)) {
             var result = stack.isEmpty() ? machine.onUse(context) : machine.onUseWithItem(context);
-            if (result != InteractionResult.PASS) return getFromInteractionResult(result);
+            if (result != InteractionResult.PASS) return result;
         } else if (!context.getToolType().isEmpty() || context.isSecondaryUseActive()) {
-            return ItemInteractionResult.FAIL;
+            return InteractionResult.FAIL;
         }
 
         if (stack.is(GTItems.PORTABLE_SCANNER.get())) {
-            return getFromInteractionResult(stack.getItem().use(level, player, hand).getResult());
+            var result = stack.getItem().use(level, player, hand);
+            return result == InteractionResult.PASS ? InteractionResult.TRY_WITH_EMPTY_HAND : result;
         }
 
         if (stack.getItem() instanceof IGTTool gtToolItem) {
@@ -285,9 +269,9 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             if (player instanceof ServerPlayer serverPlayer) {
                 MachineUIHelper.open(machine, serverPlayer);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        return shouldOpenUi ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.CONSUME;
+        return shouldOpenUi ? InteractionResult.TRY_WITH_EMPTY_HAND : InteractionResult.CONSUME;
     }
 
     @Override
@@ -334,7 +318,7 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine == null) return 0;
         return machine.getAnalogOutputSignal();
@@ -343,44 +327,26 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
     /////////
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos,
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation,
                                 boolean isMoving) {
         var machine = MetaMachine.getMachine(level, pos);
         if (machine != null) {
-            machine.onNeighborChanged(block, fromPos, isMoving);
+            machine.onNeighborChanged(block, orientation, isMoving);
         }
-        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
-    }
-
-    public static int colorTinted(BlockState blockState, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos,
-                                  int index) {
-        if (level != null && pos != null) {
-            var machine = MetaMachine.getMachine(level, pos);
-            if (machine != null) {
-                return machine.tintColor(index);
-            }
-        }
-        return -1;
+        super.neighborChanged(state, level, pos, block, orientation, isMoving);
     }
 
     @Override
-    public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    public BlockState getAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                     @Nullable BlockState sourceState, @Nullable BlockPos sourcePos) {
+        if (GTPM.isClientSide() && level instanceof BlockAndTintGetter) {
+            return GTModelProperties.appearance(state, level, pos, side);
+        }
         var machine = MetaMachine.getMachine(level, pos);
         if (machine != null) {
             return machine.getBlockAppearance(state, level, pos, side, sourceState, sourcePos);
         }
         return super.getAppearance(state, level, pos, side, sourceState, sourcePos);
-    }
-
-    public static ItemInteractionResult getFromInteractionResult(InteractionResult result) {
-        return switch (result) {
-            case SUCCESS, SUCCESS_NO_ITEM_USED -> ItemInteractionResult.SUCCESS;
-            case CONSUME -> ItemInteractionResult.CONSUME;
-            case CONSUME_PARTIAL -> ItemInteractionResult.CONSUME_PARTIAL;
-            case PASS -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            case FAIL -> ItemInteractionResult.FAIL;
-        };
     }
 
     public RotationState getRotationState() {
@@ -460,25 +426,25 @@ public class MetaMachineBlock extends Block implements ManagedSyncEntityBlock {
             }
             return null;
         }, this);
-        event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Item.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 return new MachinePort(machine, side, "item").items(machine.getItemHandlerCap(side, true));
             }
             return null;
         }, this);
-        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Fluid.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
                 return new MachinePort(machine, side, "fluid").fluids(machine.getFluidHandlerCap(side, true));
             }
             return null;
         }, this);
-        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, blockEntity, side) -> {
+        event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof MetaMachine machine) {
-                if (machine instanceof IEnergyStorage energyStorage) {
+                if (machine instanceof EnergyHandler energyStorage) {
                     return new MachinePort(machine, side, "energy").forge(energyStorage);
                 }
                 var list = getCapabilitiesFromTraits(machine.getTraitHolder().getAllTraits(), side,
-                        IEnergyStorage.class);
+                        EnergyHandler.class);
                 if (!list.isEmpty()) {
                     return new MachinePort(machine, side, "energy").forge(
                             list.size() == 1 ? list.getFirst() : new EnergyStorageList(list));

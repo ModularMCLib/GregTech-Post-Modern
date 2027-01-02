@@ -1,22 +1,16 @@
 package com.modularmc.gtpm.api.item.component;
 
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
-public interface IEdibleItem {
+/**
+ * Installs a food's nutrition and use behavior while the item is being registered.
+ * Attach the same component to show its consumption effects in the item tooltip.
+ */
+@NullMarked
+public interface IEdibleItem extends IAddInformation {
 
-    FoodProperties getFoodProperties(ItemStack stack, @Nullable LivingEntity entity);
-
-    default SoundEvent getEatingSound() {
-        return SoundEvents.GENERIC_EAT;
-    }
-
-    default SoundEvent getDrinkingSound() {
-        return SoundEvents.GENERIC_DRINK;
-    }
+    /** Configures the supplied properties before construction and returns them for chaining. */
+    Item.Properties apply(Item.Properties properties);
 }

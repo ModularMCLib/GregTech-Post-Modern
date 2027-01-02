@@ -15,18 +15,21 @@ import com.modularmc.gtpm.common.data.GTRecipeTypes;
 import com.modularmc.gtpm.common.data.machines.GCYMMachines;
 import com.modularmc.gtpm.common.machine.multiblock.part.HyperthreadHatchPartMachine;
 import com.modularmc.gtpm.gametest.util.TestUtils;
+import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 import net.neoforged.testframework.annotation.TestHolder;
-import net.neoforged.testframework.gametest.EmptyTemplate;
+import net.neoforged.testframework.gametest.GameTest;
 
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 
@@ -34,15 +37,14 @@ import java.util.List;
 
 import static com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE;
 
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class RecipeThreadTest {
 
     private static final BlockPos HOST = new BlockPos(1, 1, 1);
 
     private static BlockEntityCreationInfo placeMachine(GameTestHelper helper) {
         helper.setBlock(HOST, GCYMMachines.LARGE_CENTRIFUGE.getBlock());
-        var block = helper.getBlockEntity(HOST);
+        var block = helper.getBlockEntity(HOST, BlockEntity.class);
         return new BlockEntityCreationInfo(block.getType(), block.getBlockPos(), block.getBlockState());
     }
 
@@ -59,13 +61,12 @@ public class RecipeThreadTest {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void hatchWakesIdleMachineAndCombinesWithStructure(GameTestHelper helper) {
         var info = placeMachine(helper);
-        WorkableElectricMultiblockMachine host = helper.getBlockEntity(HOST);
+        WorkableElectricMultiblockMachine host = helper.getBlockEntity(HOST, WorkableElectricMultiblockMachine.class);
         helper.setBlock(HOST.east(), GCYMMachines.HYPERTHREAD_HATCH[GTValues.UV].getBlock());
-        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east());
+        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east(), HyperthreadHatchPartMachine.class);
         form(host, hatch);
         var logic = host.getRecipeLogic();
         helper.assertTrue(logic.threadCount() == 4 && logic.allocatedThreads() == 1, "Idle hatch allocated jobs");
@@ -85,8 +86,7 @@ public class RecipeThreadTest {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void growingAndShrinkingPreservesFirstJobAndSyncsOnlyAllocatedSlots(GameTestHelper helper) {
         var info = placeMachine(helper);
         var host = new TestMachine(helper, info);
@@ -98,7 +98,7 @@ public class RecipeThreadTest {
         var storage = logic.getSyncDataHolder();
         var first = logic.thread(0);
         var recipe = recipe(4);
-        host.input.setStackInSlot(0, new ItemStack(Items.COAL, 2));
+        host.input.storage.set(0, new ItemStack(Items.COAL, 2));
         helper.assertTrue(logic.threadCount() == 1 && logic.allocatedThreads() == 1, "Unexpected default limit");
         logic.setupRecipe(recipe);
         logic.serverTick();
@@ -115,35 +115,34 @@ public class RecipeThreadTest {
 
         host.setSections(1);
         for (int tick = 0; tick < 3; tick++) logic.serverTick();
-        host.input.setStackInSlot(0, new ItemStack(Items.COAL));
+        host.input.storage.set(0, new ItemStack(Items.COAL));
         logic.setupRecipe(recipe);
-        helper.assertTrue(!host.input.getStackInSlot(0).isEmpty(), "Draining job did not count against the new limit");
+        helper.assertTrue(!ItemUtil.getStack(host.input, 0).isEmpty(), "Draining job did not count against the new limit");
         logic.serverTick();
         helper.assertTrue(storage.scanAndMarkChanges(lookup), "Removal did not trigger a delta");
         mirror.getSyncDataHolder().applyClientNetworkUpdate(lookup, storage.collectClientNetworkChanges(lookup, false));
         helper.assertTrue(!logic.hasMultipleThreads() && !mirror.hasMultipleThreads(), "Stale extra jobs");
-        helper.assertTrue(host.output.getStackInSlot(0).getCount() == 32, "Lost a paid job during downgrade");
+        helper.assertTrue(ItemUtil.getStack(host.output, 0).getCount() == 32, "Lost a paid job during downgrade");
         helper.succeed();
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void duplicatePolicyAndPowerBudgetApplyBeforeConsumingInputs(GameTestHelper helper) {
         var machine = new TestMachine(helper, placeMachine(helper));
         helper.setBlock(HOST.east(), GCYMMachines.HYPERTHREAD_HATCH[GTValues.UV].getBlock());
-        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east());
+        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east(), HyperthreadHatchPartMachine.class);
         form(machine, hatch);
         var logic = machine.getRecipeLogic();
-        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 4));
+        machine.input.storage.set(0, new ItemStack(Items.COAL, 4));
         var recipe = recipe(3);
         logic.setupRecipe(recipe);
         logic.setupRecipe(recipe.copy());
-        helper.assertTrue(machine.input.getStackInSlot(0).getCount() == 3, "Duplicate consumed a second input");
+        helper.assertTrue(ItemUtil.getStack(machine.input, 0).getCount() == 3, "Duplicate consumed a second input");
         hatch.setAllowDuplicates(true);
         logic.setupRecipe(recipe);
         logic.setupRecipe(recipe);
-        helper.assertTrue(logic.allocatedThreads() == 2 && machine.input.getStackInSlot(0).getCount() == 2,
+        helper.assertTrue(logic.allocatedThreads() == 2 && ItemUtil.getStack(machine.input, 0).getCount() == 2,
                 "Exceeded the shared 4 EU/t budget");
         logic.serverTick();
         helper.assertTrue(machine.energy.getEnergyStored() == 60, "Jobs did not draw from the same energy container");
@@ -151,8 +150,7 @@ public class RecipeThreadTest {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void downgradedJobDeliversOnlyRemainingOutputAfterReload(GameTestHelper helper) {
         var info = placeMachine(helper);
         var machine = new TestMachine(helper, info);
@@ -160,28 +158,30 @@ public class RecipeThreadTest {
         machine.setSections(2);
         var logic = machine.getRecipeLogic();
         var recipe = recipe(1);
-        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 2));
+        machine.input.storage.set(0, new ItemStack(Items.COAL, 2));
         logic.setupRecipe(recipe);
         logic.setupRecipe(recipe);
-        machine.output.setStackInSlot(0, new ItemStack(Items.IRON_INGOT, 44));
+        machine.output.storage.set(0, new ItemStack(Items.IRON_INGOT, 44));
         logic.serverTick();
-        helper.assertTrue(logic.thread(1).isWaiting() && machine.output.getStackInSlot(0).getCount() == 64,
+        helper.assertTrue(logic.thread(1).isWaiting() && ItemUtil.getStack(machine.output, 0).getCount() == 64,
                 "Second job should have delivered four items");
         var lookup = helper.getLevel().registryAccess();
         var restored = new TestMachine(helper, info);
-        restored.loadWithComponents(machine.saveCustomOnly(lookup), lookup);
+        try (var reporter = new ProblemReporter.ScopedCollector(restored.problemPath(), LogUtils.getLogger())) {
+            restored.loadCustomOnly(TagValueInput.create(reporter, lookup, machine.saveCustomOnly(lookup)));
+        }
         form(restored);
         var resumed = restored.getRecipeLogic();
         helper.assertTrue(resumed.threadCount() == 1 && resumed.thread(1).isWaiting(), "Missing pending output");
         resumed.serverTick();
         resumed.serverTick();
-        helper.assertTrue(restored.output.getStackInSlot(0).getCount() == 12, "Replayed or lost the delivery");
+        helper.assertTrue(ItemUtil.getStack(restored.output, 0).getCount() == 12, "Replayed or lost the delivery");
         helper.assertTrue(resumed.allocatedThreads() == 1 && resumed.isIdle(), "Drained job was retained");
         helper.succeed();
     }
 
-    @BeforeBatch(batch = "RecipeThreads")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
         var type = TestUtils.getRecipeType("thread_dispatch");
         var recipes = type.getAdditionHandler();
         recipes.beginStaging();
@@ -193,50 +193,48 @@ public class RecipeThreadTest {
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void oneSearchAssignsDifferentMatchesWithoutConsumingDuringLookup(GameTestHelper helper) {
         var machine = new TestMachine(helper, placeMachine(helper));
         helper.setBlock(HOST.east(), GCYMMachines.HYPERTHREAD_HATCH[GTValues.UV].getBlock());
-        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east());
+        HyperthreadHatchPartMachine hatch = helper.getBlockEntity(HOST.east(), HyperthreadHatchPartMachine.class);
         hatch.setAllowDuplicates(false);
         form(machine, hatch);
         machine.setRecipeType(TestUtils.getRecipeType("thread_dispatch"));
-        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 2));
-        machine.input.setStackInSlot(1, new ItemStack(Items.COPPER_INGOT));
+        machine.input.storage.set(0, new ItemStack(Items.COAL, 2));
+        machine.input.storage.set(1, new ItemStack(Items.COPPER_INGOT));
         var logic = machine.getRecipeLogic();
         var search = RecipeSearch.open(machine);
         helper.assertTrue(search != null && search.next(false) != null, "Missing candidate");
         helper.assertTrue(!logic.isActive() && logic.allocatedThreads() == 1 &&
-                machine.input.getStackInSlot(0).getCount() == 2 && machine.input.getStackInSlot(1).getCount() == 1,
+                ItemUtil.getStack(machine.input, 0).getCount() == 2 && ItemUtil.getStack(machine.input, 1).getCount() == 1,
                 "Searching claimed a thread or consumed materials");
 
         machine.input.scans = 0;
         logic.findAndHandleRecipe();
         helper.assertTrue(machine.input.scans == 1, "Each job opened a new search");
-        helper.assertTrue(logic.allocatedThreads() == 2 && machine.input.getStackInSlot(0).getCount() == 1 &&
-                machine.input.getStackInSlot(1).isEmpty(), "Missing assignment");
+        helper.assertTrue(logic.allocatedThreads() == 2 && ItemUtil.getStack(machine.input, 0).getCount() == 1 &&
+                ItemUtil.getStack(machine.input, 1).isEmpty(), "Missing assignment");
         helper.assertFalse(logic.thread(0).getLastRecipe().id.equals(logic.thread(1).getLastRecipe().id),
                 "The second job reused the first input");
         for (int tick = 0; tick < 4; tick++) logic.serverTick();
-        helper.assertTrue(machine.output.getStackInSlot(0).getCount() == 3, "Wrong combined output");
+        helper.assertTrue(ItemUtil.getStack(machine.output, 0).getCount() == 3, "Wrong combined output");
         helper.succeed();
     }
 
     @TestHolder
-    @EmptyTemplate("5")
-    @GameTest(template = "empty_5x5", batch = "RecipeThreads")
+    @GameTest(template = "gtpm:empty_5x5", batch = "RecipeThreads")
     public static void repeatedMatchRechecksRemainingPowerAndStock(GameTestHelper helper) {
         var machine = new TestMachine(helper, placeMachine(helper));
         form(machine);
         machine.setRecipeType(TestUtils.getRecipeType("thread_dispatch"));
         machine.setSections(8);
-        machine.input.setStackInSlot(0, new ItemStack(Items.COAL, 3));
+        machine.input.storage.set(0, new ItemStack(Items.COAL, 3));
         var logic = machine.getRecipeLogic();
         logic.findAndHandleRecipe();
         helper.assertTrue(machine.input.scans == 1 && logic.allocatedThreads() == 2,
                 "Two affordable jobs should take one search");
-        helper.assertTrue(machine.input.getStackInSlot(0).getCount() == 1, "Overcommitted the power budget");
+        helper.assertTrue(ItemUtil.getStack(machine.input, 0).getCount() == 1, "Overcommitted the power budget");
         for (int tick = 0; tick < 3; tick++) logic.serverTick();
         helper.assertTrue(machine.input.scans == 1, "A job's own input debit reopened the search");
         logic.serverTick();

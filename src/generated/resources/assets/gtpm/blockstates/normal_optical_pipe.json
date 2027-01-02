@@ -1,9 +1,11 @@
 {
     "variants": {
         "active=false": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/normal_optical_pipe"
         },
         "active=true": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/normal_optical_pipe_active"
         }
     }

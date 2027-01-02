@@ -479,7 +479,7 @@ open class PatternPredicate {
 			var result = PatternPredicate()
 			for (candidate in candidates) {
 				val properties = Object2ObjectLinkedOpenHashMap<String, String>()
-				candidate.values.forEach { (property, value) -> properties[property.name] = value.toString() }
+				candidate.values.forEach { properties[it.property.name] = it.value.toString() }
 				result = result.or(PatternPredicate(BlockStatePredicate(candidate.block, properties)))
 			}
 			return result

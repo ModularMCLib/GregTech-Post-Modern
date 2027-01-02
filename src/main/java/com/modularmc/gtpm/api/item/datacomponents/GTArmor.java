@@ -25,7 +25,7 @@ public record GTArmor(
                       boolean onGround,
                       boolean stepAssist,
                       byte toggleTimer,
-                      short burnTimer,
+                      int burnTimer,
                       int nightVisionTimer,
                       byte runningTimer,
                       byte boostedJumpTimer,
@@ -41,7 +41,7 @@ public record GTArmor(
             Codec.BOOL.orElse(false).fieldOf("on_ground").forGetter(GTArmor::onGround),
             Codec.BOOL.orElse(false).fieldOf("step_assist").forGetter(GTArmor::stepAssist),
             Codec.BYTE.orElse((byte) 0).fieldOf("toggle_timer").forGetter(GTArmor::toggleTimer),
-            Codec.SHORT.orElse((short) 0).fieldOf("burn_timer").forGetter(GTArmor::burnTimer),
+            Codec.INT.orElse(0).fieldOf("burn_timer").forGetter(GTArmor::burnTimer),
             Codec.INT.orElse(ArmorUtils.NIGHTVISION_DURATION).fieldOf("night_vision_timer").forGetter(GTArmor::nightVisionTimer),
             Codec.BYTE.orElse((byte) 0).fieldOf("running_timer").forGetter(GTArmor::runningTimer),
             Codec.BYTE.orElse((byte) 0).fieldOf("boosted_jump_timer").forGetter(GTArmor::boostedJumpTimer),
@@ -56,7 +56,7 @@ public record GTArmor(
             ByteBufCodecs.BOOL, GTArmor::onGround,
             ByteBufCodecs.BOOL, GTArmor::stepAssist,
             ByteBufCodecs.BYTE, GTArmor::toggleTimer,
-            ByteBufCodecs.SHORT, GTArmor::burnTimer,
+            ByteBufCodecs.VAR_INT, GTArmor::burnTimer,
             ByteBufCodecs.VAR_INT, GTArmor::nightVisionTimer,
             ByteBufCodecs.BYTE, GTArmor::runningTimer,
             ByteBufCodecs.BYTE, GTArmor::boostedJumpTimer,
@@ -70,7 +70,7 @@ public record GTArmor(
     public static final GTArmor EMPTY = new GTArmor();
 
     private GTArmor() {
-        this(false, false, false, false, false, false, false, (byte) 0, (short) 0, 0, (byte) 0, (byte) 0, (byte) 0);
+        this(false, false, false, false, false, false, false, (byte) 0, 0, 0, (byte) 0, (byte) 0, (byte) 0);
     }
 
     public GTArmor setEnabled(boolean enabled) {
@@ -121,7 +121,7 @@ public record GTArmor(
                 nightVisionTimer, runningTimer, boostedJumpTimer, consumerTicks);
     }
 
-    public GTArmor setBurnTimer(short burnTimer) {
+    public GTArmor setBurnTimer(int burnTimer) {
         return new GTArmor(enabled, hover, canShare, nightVision, boostedJump, onGround, stepAssist, toggleTimer,
                 burnTimer,
                 nightVisionTimer, runningTimer, boostedJumpTimer, consumerTicks);
@@ -187,7 +187,7 @@ public record GTArmor(
         private byte toggleTimer;
         @Getter
         @Setter
-        private short burnTimer;
+        private int burnTimer;
         @Getter
         @Setter
         private int nightVisionTimer;

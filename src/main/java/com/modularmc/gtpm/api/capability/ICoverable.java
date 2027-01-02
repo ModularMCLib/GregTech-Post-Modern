@@ -15,7 +15,6 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.sync_system.rpc.RPCSender;
-import com.modularmc.gtpm.api.transfer.fluid.IFluidHandlerModifiable;
 import com.modularmc.gtpm.common.data.datacomponents.CoverConfigCopyData;
 import com.modularmc.gtpm.common.item.behavior.CoverPlaceBehavior;
 import com.modularmc.gtpm.utils.GTUtil;
@@ -25,21 +24,24 @@ import com.modularmc.mmclutils.utils.DirectionUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -147,9 +149,9 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
 
     boolean shouldRenderBackSide();
 
-    IItemHandlerModifiable getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability);
+    ResourceHandler<ItemResource> getItemHandlerCap(@Nullable Direction side, boolean useCoverCapability);
 
-    IFluidHandlerModifiable getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability);
+    ResourceHandler<FluidResource> getFluidHandlerCap(@Nullable Direction side, boolean useCoverCapability);
 
     /**
      * Internal method, do not call yourself.
@@ -274,9 +276,9 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
         }
     }
 
-    default void onNeighborChanged(Block block, BlockPos fromPos, boolean isMoving) {
+    default void onNeighborChanged(Block block, @Nullable Orientation orientation, boolean isMoving) {
         for (CoverBehavior cover : getCovers()) {
-            cover.onNeighborChanged(block, fromPos, isMoving);
+            cover.onNeighborChanged(block, orientation, isMoving);
         }
     }
 
@@ -294,7 +296,7 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
     }
 
     default boolean isRemote() {
-        return getLevel() == null ? GTPM.isClientThread() : getLevel().isClientSide;
+        return getLevel() == null ? GTPM.isClientThread() : getLevel().isClientSide();
     }
 
     default VoxelShape[] addCoverCollisionBoundingBox() {
@@ -384,7 +386,7 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
     }
 
     @Nullable
-    default BlockState getBlockAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side,
+    default BlockState getBlockAppearance(BlockState state, BlockAndLightGetter level, BlockPos pos, Direction side,
                                           BlockState sourceState, BlockPos sourcePos) {
         if (hasCover(side)) {
             return getCoverAtSide(side).getAppearance(sourceState, sourcePos);
@@ -401,8 +403,8 @@ public interface ICoverable extends ITickSubscription, ISyncManaged, ICopyable {
 
     private void applyCoverConfig(ServerPlayer player, HolderLookup.Provider registries, Direction dir,
                                   CoverConfigCopyData.Entry entry) {
-        ResourceLocation id = entry.id();
-        var def = GTRegistries.COVERS.get(id);
+        Identifier id = entry.id();
+        var def = GTRegistries.COVERS.getValue(id);
         ItemStack stack = entry.attachItem().copy();
         if (def == null) return;
 

@@ -9,10 +9,18 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import org.jspecify.annotations.Nullable;
 
 @TransKey("metaitem.generic.fluid_container.tooltip")
 @EnUS("%d/%dL %s")
@@ -23,12 +31,15 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 public class ItemFluidContainer implements IRecipeRemainder {
 
     @Override
-    public ItemStack getRecipeRemained(ItemStack itemStack) {
-        return FluidUtil.getFluidHandler(itemStack).map(handler -> {
-            var drained = handler.drain(FluidType.BUCKET_VOLUME, FluidAction.SIMULATE);
-            if (drained.getAmount() != FluidType.BUCKET_VOLUME) return ItemStack.EMPTY;
-            handler.drain(FluidType.BUCKET_VOLUME, FluidAction.EXECUTE);
-            return ItemStack.EMPTY;
-        }).orElse(itemStack);
+    public @Nullable ItemStackTemplate getCraftingRemainder(ItemInstance input) {
+        var slot = new ItemStacksResourceHandler(NonNullList.of(ItemStack.EMPTY, IRecipeRemainder.copyOne(input)));
+        var cell = ItemAccess.forHandlerIndexStrict(slot, 0);
+        var handler = cell.getCapability(Capabilities.Fluid.ITEM);
+        try (var transaction = Transaction.openRoot()) {
+            var drained = ResourceHandlerUtil.extractFirst(handler, fluid -> true, FluidType.BUCKET_VOLUME, transaction);
+            if (drained == null || drained.amount() != FluidType.BUCKET_VOLUME) return null;
+            transaction.commit();
+        }
+        return cell.getResource().isEmpty() ? null : ItemStackTemplate.fromNonEmptyStack(cell.getResource().toStack());
     }
 }

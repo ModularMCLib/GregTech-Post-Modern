@@ -7,9 +7,7 @@ import com.modularmc.gtpm.api.sync_system.managed.ManagedSavedData;
 import com.modularmc.gtpm.api.team.OwnerRef;
 import com.modularmc.gtpm.api.team.TeamId;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import org.jetbrains.annotations.NotNull;
@@ -26,7 +24,7 @@ public class VirtualEnderRegistry extends ManagedSavedData {
         FieldCodecs.registerFactory(VirtualRegistryMap.class, VirtualRegistryMap::new);
     }
 
-    private static final String DATA_ID = GTPM.MOD_ID + ".virtual_entry_data";
+    private static final SavedDataType<VirtualEnderRegistry> TYPE = savedType(GTPM.id("virtual_entry_data"), VirtualEnderRegistry::new);
     private static volatile VirtualEnderRegistry data;
     @SaveField
     private final VirtualRegistryMap publicEntries = new VirtualRegistryMap();
@@ -38,6 +36,12 @@ public class VirtualEnderRegistry extends ManagedSavedData {
 
     public VirtualEnderRegistry() {}
 
+    @Override
+    public boolean isDirty() {
+        // Virtual channel contents can change independently of their collection.
+        return true;
+    }
+
     /** Only an explicitly public channel may resolve to the public store. */
     public @Nullable VirtualRegistryMap channels(boolean publicChannel, @Nullable OwnerRef owner) {
         if (publicChannel) return publicEntries;
@@ -48,16 +52,11 @@ public class VirtualEnderRegistry extends ManagedSavedData {
         return null;
     }
 
-    public VirtualEnderRegistry(CompoundTag tag, HolderLookup.@NotNull Provider registries) {
-        loadFields(tag, registries);
-    }
-
     public static VirtualEnderRegistry getInstance() {
         if (data == null) {
             var server = GTPM.getMinecraftServer();
             if (server != null) {
-                data = server.overworld().getDataStorage().computeIfAbsent(
-                        new SavedData.Factory<>(VirtualEnderRegistry::new, VirtualEnderRegistry::new), DATA_ID);
+                data = server.getDataStorage().computeIfAbsent(TYPE);
             }
         }
 

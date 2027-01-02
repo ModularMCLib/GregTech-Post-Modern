@@ -28,6 +28,7 @@ repositories {
         forRepository { maven { url = "https://maven.blamejared.com" } }
         filter {
             includeGroup("mezz.jei")
+            includeGroup("net.darkhax.bookshelf")
             includeGroup("org.embeddedt")
         }
     }
@@ -75,7 +76,7 @@ repositories {
         forRepository { maven { url = "https://maven.terraformersmc.com/releases/" } }
         filter { includeGroup("dev.emi") }
     }
-    exclusiveContent { // Architectury, pulled transitively by FTB mods
+    exclusiveContent { // Architectury, required by Observable
         forRepository { maven { url = "https://maven.shedaniel.me/" } }
         filter { includeGroup("dev.architectury") }
     }
@@ -86,13 +87,6 @@ repositories {
     exclusiveContent { // KotlinForForge, required by Observable
         forRepository { maven { url = "https://thedarkcolour.github.io/KotlinForForge/" } }
         filter { includeGroup("thedarkcolour") }
-    }
-    exclusiveContent { // Resourceful Lib, Odyssey Allies and Odyssey Quests
-        forRepository { maven { url = "https://maven.teamresourceful.com/repository/maven-public/" } }
-        filter {
-            includeGroupAndSubgroups("com.teamresourceful")
-            includeGroupAndSubgroups("earth.terrarium")
-        }
     }
     exclusiveContent { // CC: Tweaked
         forRepository { maven { url = "https://maven.squiddev.cc" } }

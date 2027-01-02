@@ -3,7 +3,6 @@ package com.modularmc.gtpm.api.recipe.ingredient;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.GTValues;
 import com.modularmc.gtpm.api.capability.recipe.FluidRecipeCapability;
-import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.SimpleTieredMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.modularmc.gtpm.api.machine.multiblock.WorkableMultiblockMachine;
@@ -17,20 +16,19 @@ import com.modularmc.gtpm.common.machine.multiblock.part.ParallelHatchPartMachin
 import com.modularmc.gtpm.gametest.util.TestUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.BeforeBatch;
-import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.testframework.annotation.ForEachTest;
 import net.neoforged.testframework.annotation.TestHolder;
+import net.neoforged.testframework.gametest.GameTest;
 
 import lombok.Getter;
 
@@ -43,25 +41,23 @@ import lombok.Getter;
  * Rolls of 0
  * Forced rolls of 0 breaking recipes
  */
-@PrefixGameTestTemplate(false)
-@GameTestHolder(GTPM.MOD_ID)
 @ForEachTest(groups = "RangedFluidIngredients")
+@EventBusSubscriber(modid = GTPM.MOD_ID)
 public class IntProviderFluidIngredientTest {
 
     private static GTRecipeType CR_RECIPE_TYPE;
     private static GTRecipeType LCR_RECIPE_TYPE;
     private static GTRecipeType CENTRIFUGE_RECIPE_TYPE;
 
-    // fluids used in recipes. Up top here for quick replacements.
-    private static final FluidStack CR_IN = GTMaterials.Hydrogen.getFluid(1);
-    private static final FluidStack CR_OUT = GTMaterials.Iron.getFluid(1);
-    private static final FluidStack LCR_IN = GTMaterials.Oxygen.getFluid(1);
-    private static final FluidStack LCR_OUT = GTMaterials.Copper.getFluid(1);
-    private static final FluidStack LCENT_IN = GTMaterials.Nitrogen.getFluid(1);
-    private static final FluidStack LCENT_OUT = GTMaterials.Gold.getFluid(1);
-    private static final FluidStack RUBBER = GTMaterials.Rubber.getFluid(1);
-    private static final FluidStack REDSTONE = GTMaterials.Redstone.getFluid(1);
-    private static final ItemStack COBBLE = new ItemStack(Items.COBBLESTONE);
+    private static FluidStack CR_IN;
+    private static FluidStack CR_OUT;
+    private static FluidStack LCR_IN;
+    private static FluidStack LCR_OUT;
+    private static FluidStack LCENT_IN;
+    private static FluidStack LCENT_OUT;
+    private static FluidStack RUBBER;
+    private static FluidStack REDSTONE;
+    private static ItemStack COBBLE;
 
     /**
      * How many times to repeat the Batch and Parallel random roll tests to avoid false positives
@@ -70,8 +66,18 @@ public class IntProviderFluidIngredientTest {
     @Getter
     private static final int REPLICAS = 7;
 
-    @BeforeBatch(batch = "RangedFluidIngredients")
-    public static void prepare(ServerLevel level) {
+    @SubscribeEvent
+    public static void prepare(ServerStartedEvent event) {
+        CR_IN = GTMaterials.Hydrogen.getFluid(1);
+        CR_OUT = GTMaterials.Iron.getFluid(1);
+        LCR_IN = GTMaterials.Oxygen.getFluid(1);
+        LCR_OUT = GTMaterials.Copper.getFluid(1);
+        LCENT_IN = GTMaterials.Nitrogen.getFluid(1);
+        LCENT_OUT = GTMaterials.Gold.getFluid(1);
+        RUBBER = GTMaterials.Rubber.getFluid(1);
+        REDSTONE = GTMaterials.Redstone.getFluid(1);
+        COBBLE = new ItemStack(Items.COBBLESTONE);
+
         CR_RECIPE_TYPE = TestUtils.getRecipeType("ranged_fluid_ingredient_cr_tests");
         LCR_RECIPE_TYPE = TestUtils.getRecipeType("ranged_fluid_ingredient_lcr_tests");
         CENTRIFUGE_RECIPE_TYPE = TestUtils.getRecipeType("ranged_fluid_ingredient_centrifuge_tests");
@@ -139,10 +145,6 @@ public class IntProviderFluidIngredientTest {
         centHandler.completeStaging();
     }
 
-    private static MetaMachine getMetaMachine(BlockEntity entity) {
-        return (MetaMachine) entity;
-    }
-
     private record BusHolder(ItemBusPartMachine inputBus1, FluidHatchPartMachine inputHatch1,
                              ItemBusPartMachine outputBus1,
                              FluidHatchPartMachine outputHatch1, WorkableMultiblockMachine controller) {}
@@ -160,18 +162,13 @@ public class IntProviderFluidIngredientTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolder getBussesAndFormLCR(GameTestHelper helper) {
-        WorkableMultiblockMachine controller = (WorkableMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
+        WorkableMultiblockMachine controller = helper.getBlockEntity(new BlockPos(1, 1, 0), WorkableMultiblockMachine.class);
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(LCR_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
-        FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine inputHatch1 = helper.getBlockEntity(new BlockPos(2, 1, 0), FluidHatchPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(BlockPos.ZERO, ItemBusPartMachine.class);
+        FluidHatchPartMachine outputHatch1 = helper.getBlockEntity(new BlockPos(0, 1, 0), FluidHatchPartMachine.class);
         return new BusHolder(inputBus1, inputHatch1, outputBus1, outputHatch1, controller);
     }
 
@@ -182,27 +179,21 @@ public class IntProviderFluidIngredientTest {
      * @return the busses, in the BusHolder record.
      */
     private static BusHolderBatchParallel getBussesAndFormLCENT(GameTestHelper helper) {
-        WorkableElectricMultiblockMachine controller = (WorkableElectricMultiblockMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 2, 0)));
+        WorkableElectricMultiblockMachine controller = helper.getBlockEntity(new BlockPos(2, 1, 0), WorkableElectricMultiblockMachine.class);
         TestUtils.formMultiblock(controller);
         controller.setRecipeType(CENTRIFUGE_RECIPE_TYPE);
-        ItemBusPartMachine inputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 2, 0)));
-        FluidHatchPartMachine inputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 2, 0)));
-        ItemBusPartMachine outputBus1 = (ItemBusPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(2, 1, 0)));
-        FluidHatchPartMachine outputHatch1 = (FluidHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(1, 1, 0)));
-        ParallelHatchPartMachine parallelHatch = (ParallelHatchPartMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(3, 3, 0)));
+        ItemBusPartMachine inputBus1 = helper.getBlockEntity(new BlockPos(1, 1, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine inputHatch1 = helper.getBlockEntity(new BlockPos(0, 1, 0), FluidHatchPartMachine.class);
+        ItemBusPartMachine outputBus1 = helper.getBlockEntity(new BlockPos(2, 0, 0), ItemBusPartMachine.class);
+        FluidHatchPartMachine outputHatch1 = helper.getBlockEntity(new BlockPos(1, 0, 0), FluidHatchPartMachine.class);
+        ParallelHatchPartMachine parallelHatch = helper.getBlockEntity(new BlockPos(3, 2, 0), ParallelHatchPartMachine.class);
         return new BusHolderBatchParallel(inputBus1, inputHatch1, outputBus1, outputHatch1, controller, parallelHatch);
     }
 
     // test for IntProviderFluidIngredient.test()
-    @TestHolder
     // TODO this should use JUnit
-    @GameTest(template = "empty", batch = "RangedFluidIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "RangedFluidIngredients")
     public static void rangedFluidIngredientTestEqualTest(GameTestHelper helper) {
         var ingredient = IntProviderFluidIngredient.of(GTMaterials.Water.getFluid(1), 1, 5);
         helper.assertTrue(ingredient.test(GTMaterials.Water.getFluid(3)),
@@ -216,9 +207,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for IntProviderFluidIngredient.getStacks()
-    @TestHolder
     // TODO this should use JUnit
-    @GameTest(template = "empty", batch = "RangedFluidIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:empty", batch = "RangedFluidIngredients")
     public static void rangedFluidIngredientGetStacksTest(GameTestHelper helper) {
         var ingredient = IntProviderFluidIngredient.of(GTMaterials.Water.getFluid(1), 1, 500000);
         var stacks = ingredient.getFluidStacks();
@@ -229,7 +220,7 @@ public class IntProviderFluidIngredientTest {
         helper.assertTrue(FluidStack.matches(stacks[0], ingredient.getFluidStacks()[0]),
                 "IntProviderFluidIngredient.getStacks shouldn't change between getStacks calls");
         ingredient.reset();
-        helper.assertFalse(FluidStack.matches(stacks[0], ingredient.getStacks()[0]),
+        helper.assertFalse(FluidStack.matches(stacks[0], ingredient.getFluidStacks()[0]),
                 "IntProviderFluidIngredient.getStacks should have changed after rerolling");
         helper.succeed();
     }
@@ -270,17 +261,16 @@ public class IntProviderFluidIngredientTest {
     // Forcibly sabotages the first recipe run, setting its output amount to 0 to ensure that doesn't break the recipe.
     // This is specifically a test for #3593 / #3594
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidOutputSabotaged(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableFluidTank fluidIn = machine.importFluids;
         NotifiableFluidTank fluidOut = machine.exportFluids;
 
         int runs = 7;
-        fluidIn.setFluidInTank(0, CR_OUT.copyWithAmount(runs));
+        fluidIn.getStorages()[0].set(CR_OUT.copyWithAmount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
@@ -312,7 +302,7 @@ public class IntProviderFluidIngredientTest {
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            FluidStack results = fluidOut.getFluidInTank(0);
+            FluidStack results = FluidUtil.getStack(fluidOut, 0);
             helper.assertFalse((results.getAmount() == runs * 0),
                     "Sabotaged Singleblock Ranged Fluid Output rolled min value on every roll! " +
                             "This is the failure this sabotage was intended to induce.");
@@ -344,10 +334,9 @@ public class IntProviderFluidIngredientTest {
     // Failure Test for singleblock machine with ranged fluid input
     // Provides too little input fluid, should not run recipes.
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidInputFailure(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -355,15 +344,15 @@ public class IntProviderFluidIngredientTest {
         NotifiableFluidTank fluidOut = machine.exportFluids;
 
         int runs = 10;
-        fluidIn.setFluidInTank(0, CR_IN.copyWithAmount(8));
-        itemIn.setStackInSlot(1, COBBLE.copyWithCount(runs));
+        fluidIn.getStorages()[0].set(CR_IN.copyWithAmount(8));
+        itemIn.storage.set(1, COBBLE.copyWithCount(runs));
         // 1t to turn on, 2t per non-recipe run
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            FluidStack results = fluidIn.getFluidInTank(0);
+            FluidStack results = FluidUtil.getStack(fluidIn, 0);
 
             helper.assertTrue(fluidOut.isEmpty(),
                     "Singleblock CR should not have run, ran [" +
-                            fluidOut.getFluidInTank(0).getAmount() + "] times");
+                            FluidUtil.getStack(fluidOut, 0).getAmount() + "] times");
             helper.assertTrue(TestUtils.isFluidStackEqual(results, CR_IN.copyWithAmount(8)),
                     "Singleblock CR should not have consumed items, consumed [" +
                             (8 - results.getAmount()) + "]");
@@ -374,10 +363,9 @@ public class IntProviderFluidIngredientTest {
 
     // Test for singleblock machine with ranged fluid input
     @TestHolder
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidInput(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableItemStackHandler itemIn = machine.importItems;
@@ -385,25 +373,25 @@ public class IntProviderFluidIngredientTest {
         NotifiableFluidTank fluidOut = machine.exportFluids;
 
         int runs = 7;
-        fluidIn.setFluidInTank(0, CR_IN.copyWithAmount(64));
-        itemIn.setStackInSlot(0, COBBLE.copyWithCount(runs));
+        fluidIn.getStorages()[0].set(CR_IN.copyWithAmount(64));
+        itemIn.storage.set(0, COBBLE.copyWithCount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 1, () -> {
-                addedRolls[finalI] = fluidIn.getFluidInTank(0).getAmount();
+                addedRolls[finalI] = FluidUtil.getStack(fluidIn, 0).getAmount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 2, () -> {
-            FluidStack results = fluidIn.getFluidInTank(0);
+            FluidStack results = FluidUtil.getStack(fluidIn, 0);
             int upperLimit = 64 - (runs * 0);
             int lowerLimit = 64 - (runs * 9);
-            helper.assertTrue(TestUtils.isFluidStackEqual(fluidOut.getFluidInTank(0), REDSTONE.copyWithAmount(runs)),
+            helper.assertTrue(TestUtils.isFluidStackEqual(FluidUtil.getStack(fluidOut, 0), REDSTONE.copyWithAmount(runs)),
                     "Singleblock CR didn't complete correct number of recipes, completed [" +
-                            fluidOut.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
+                            FluidUtil.getStack(fluidOut, 0).getAmount() + "] not [" + runs + "]");
             helper.assertTrue(TestUtils.isFluidWithinRange(results, lowerLimit, upperLimit),
                     "Singleblock CR didn't consume correct number of fluids, consumed [" +
                             (64 - results.getAmount()) + "] not [" + lowerLimit + "-" + upperLimit + "]");
@@ -432,33 +420,32 @@ public class IntProviderFluidIngredientTest {
     }
 
     // Test for singleblock machine with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "singleblock_charged_cr", batch = "RangedFluidIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:singleblock_charged_cr", batch = "RangedFluidIngredients")
     public static void singleblockRangedFluidOutput(GameTestHelper helper) {
-        SimpleTieredMachine machine = (SimpleTieredMachine) getMetaMachine(
-                helper.getBlockEntity(new BlockPos(0, 1, 0)));
+        SimpleTieredMachine machine = helper.getBlockEntity(BlockPos.ZERO, SimpleTieredMachine.class);
 
         machine.setRecipeType(CR_RECIPE_TYPE);
         NotifiableFluidTank fluidIn = machine.importFluids;
         NotifiableFluidTank fluidOut = machine.exportFluids;
 
         int runs = 7;
-        fluidIn.setFluidInTank(0, CR_OUT.copyWithAmount(runs));
+        fluidIn.getStorages()[0].set(CR_OUT.copyWithAmount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 3, () -> {
-                addedRolls[finalI] = fluidOut.getFluidInTank(0).getAmount();
+                addedRolls[finalI] = FluidUtil.getStack(fluidOut, 0).getAmount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            helper.assertTrue(fluidIn.getFluidInTank(0).isEmpty(),
+            helper.assertTrue(FluidUtil.getStack(fluidIn, 0).isEmpty(),
                     "Singleblock CR didn't complete correct number of recipes, completed [" +
-                            fluidIn.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
-            FluidStack results = fluidOut.getFluidInTank(0);
+                            FluidUtil.getStack(fluidIn, 0).getAmount() + "] not [" + runs + "]");
+            FluidStack results = FluidUtil.getStack(fluidOut, 0);
             helper.assertTrue(TestUtils.isFluidWithinRange(results, runs, runs * 9),
                     "Singleblock CR didn't produce correct number of fluids, produced [" +
                             results.getAmount() + "] not [" + runs + "-" + (runs * 9) + "]");
@@ -487,8 +474,8 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "lcr_ranged_ingredients", batch = "RangedFluidIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:lcr_ranged_ingredients", batch = "RangedFluidIngredients")
     public static void multiblockLCRRangedFluidInput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
 
@@ -496,25 +483,25 @@ public class IntProviderFluidIngredientTest {
         NotifiableFluidTank fluidOut = busHolder.outputHatch1.tank;
 
         int runs = 7;
-        fluidIn.setFluidInTank(0, LCR_IN.copyWithAmount(64));
-        fluidIn.setFluidInTank(1, RUBBER.copyWithAmount(runs));
+        fluidIn.getStorages()[0].set(LCR_IN.copyWithAmount(64));
+        fluidIn.getStorages()[1].set(RUBBER.copyWithAmount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 1, () -> {
-                addedRolls[finalI] = fluidIn.getFluidInTank(0).getAmount();
+                addedRolls[finalI] = FluidUtil.getStack(fluidIn, 0).getAmount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 2, () -> {
-            FluidStack results = fluidIn.getFluidInTank(0);
+            FluidStack results = FluidUtil.getStack(fluidIn, 0);
             int upperLimit = 64 - (runs * 0);
             int lowerLimit = 64 - (runs * 9);
-            helper.assertTrue(TestUtils.isFluidStackEqual(fluidOut.getFluidInTank(0), REDSTONE.copyWithAmount(runs)),
+            helper.assertTrue(TestUtils.isFluidStackEqual(FluidUtil.getStack(fluidOut, 0), REDSTONE.copyWithAmount(runs)),
                     "LCR didn't complete correct number of recipes, completed [" +
-                            fluidOut.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
+                            FluidUtil.getStack(fluidOut, 0).getAmount() + "] not [" + runs + "]");
             helper.assertTrue(TestUtils.isFluidWithinRange(results, lowerLimit, upperLimit),
                     "LCR didn't consume correct number of fluids, consumed [" +
                             (64 - results.getAmount()) + "] not [" + lowerLimit + "-" + upperLimit + "]");
@@ -543,8 +530,8 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "lcr_ranged_ingredients", batch = "RangedFluidIngredients")
+    @TestHolder
+    @GameTest(template = "gtpm:lcr_ranged_ingredients", batch = "RangedFluidIngredients")
     public static void multiblockLCRRangedFluidOutput(GameTestHelper helper) {
         BusHolder busHolder = getBussesAndFormLCR(helper);
 
@@ -552,22 +539,22 @@ public class IntProviderFluidIngredientTest {
         final NotifiableFluidTank fluidOut = busHolder.outputHatch1.tank;
 
         int runs = 7;
-        fluidIn.setFluidInTank(0, LCR_OUT.copyWithAmount(runs));
+        fluidIn.getStorages()[0].set(LCR_OUT.copyWithAmount(runs));
         // 1t to turn on, 2t per recipe run
         // get the result of each roll independently
         int[] addedRolls = new int[runs];
         for (int i = 0; i < runs; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(2 * i + 3, () -> {
-                addedRolls[finalI] = fluidOut.getFluidInTank(0).getAmount();
+                addedRolls[finalI] = FluidUtil.getStack(fluidOut, 0).getAmount();
             });
         }
         // check the results of all rolls together
         helper.runAfterDelay(runs * 2 + 1, () -> {
-            helper.assertTrue(fluidIn.getFluidInTank(0).isEmpty(),
+            helper.assertTrue(FluidUtil.getStack(fluidIn, 0).isEmpty(),
                     "LCR didn't complete correct number of recipes, completed [" +
-                            fluidIn.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
-            FluidStack results = fluidOut.getFluidInTank(0);
+                            FluidUtil.getStack(fluidIn, 0).getAmount() + "] not [" + runs + "]");
+            FluidStack results = FluidUtil.getStack(fluidOut, 0);
             helper.assertTrue(TestUtils.isFluidWithinRange(results, runs, runs * 9),
                     "LCR didn't produce correct number of fluids, produced [" +
                             results.getAmount() + "] not [" + runs + "-" + (runs * 9) + "]");
@@ -596,11 +583,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 200,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 200, attempts = 10)
     public static void multiblockLCentRangedFluidInput16Parallel(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -614,8 +599,8 @@ public class IntProviderFluidIngredientTest {
         busHolder.controller.setBatchEnabled(false);
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
-        itemIn.setStackInSlot(0, COBBLE.copyWithCount(batches * parallels));
-        fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(amount));
+        itemIn.storage.set(0, COBBLE.copyWithCount(batches * parallels));
+        fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(amount));
 
         // 1t to turn on, 4t per recipe run
         // 16 parallels
@@ -625,12 +610,12 @@ public class IntProviderFluidIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
-                FluidStack results = fluidIn.getFluidInTank(0);
+                FluidStack results = FluidUtil.getStack(fluidIn, 0);
                 int upperLimit = amount - (batches * parallels * 0);
                 int lowerLimit = amount - (batches * parallels * 40);
                 int completed = batches * parallels * finalI;
                 helper.assertTrue(
-                        TestUtils.isFluidStackEqual(fluidOut.getFluidInTank(0).copyWithAmount(
+                        TestUtils.isFluidStackEqual(FluidUtil.getStack(fluidOut, 0).copyWithAmount(
                                 ((int) Math.round(fluidOut.getTotalContentAmount()))),
                                 REDSTONE.copyWithAmount(completed)),
                         "Parallel LCent didn't complete correct number of recipes, completed [" +
@@ -643,8 +628,8 @@ public class IntProviderFluidIngredientTest {
                 rolls[finalI - 1] = amount - results.getAmount();
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, COBBLE.copyWithCount(batches * parallels));
-                fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(40 * batches * parallels));
+                itemIn.storage.set(0, COBBLE.copyWithCount(batches * parallels));
+                fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(40 * batches * parallels));
             });
         }
 
@@ -670,11 +655,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 200,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 200, attempts = 10)
     public static void multiblockLCentRangedFluidOutput16Parallel(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -683,7 +666,7 @@ public class IntProviderFluidIngredientTest {
 
         int batches = 1; // unused on this test
         int parallels = 16;
-        fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(16));
+        fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(16));
 
         busHolder.controller.setBatchEnabled(false);
         busHolder.parallelHatch.setCurrentParallel(parallels);
@@ -697,9 +680,9 @@ public class IntProviderFluidIngredientTest {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
                 int runs = finalI * batches * parallels;
-                helper.assertTrue(fluidIn.getFluidInTank(0).isEmpty(),
+                helper.assertTrue(FluidUtil.getStack(fluidIn, 0).isEmpty(),
                         "Parallel LCent didn't complete correct number of recipes, completed [" +
-                                fluidIn.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
+                                FluidUtil.getStack(fluidIn, 0).getAmount() + "] not [" + runs + "]");
                 int resultCount = (int) Math.round(fluidOut.getTotalContentAmount());
                 int lowerLimit = runs * 0;
                 int upperLimit = runs * 40;
@@ -710,7 +693,7 @@ public class IntProviderFluidIngredientTest {
                 addedRolls[finalI - 1] = resultCount;
 
                 // reset for a rerun
-                fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(16));
+                fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(16));
             });
         }
 
@@ -746,11 +729,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 200,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 200, attempts = 10)
     public static void multiblockLCentRangedFluidInputBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -764,8 +745,8 @@ public class IntProviderFluidIngredientTest {
         busHolder.controller.setBatchEnabled(true);
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
-        itemIn.setStackInSlot(0, COBBLE.copyWithCount(batches * parallels));
-        fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(amount));
+        itemIn.storage.set(0, COBBLE.copyWithCount(batches * parallels));
+        fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(amount));
 
         // 1t to turn on, 1t per recipe run
         // 16 batches
@@ -775,12 +756,12 @@ public class IntProviderFluidIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
-                FluidStack results = fluidIn.getFluidInTank(0);
+                FluidStack results = FluidUtil.getStack(fluidIn, 0);
                 int upperLimit = amount - (batches * parallels * 0);
                 int lowerLimit = amount - (batches * parallels * 40);
                 int completed = batches * parallels * finalI;
                 helper.assertTrue(
-                        TestUtils.isFluidStackEqual(fluidOut.getFluidInTank(0).copyWithAmount(
+                        TestUtils.isFluidStackEqual(FluidUtil.getStack(fluidOut, 0).copyWithAmount(
                                 ((int) Math.round(fluidOut.getTotalContentAmount()))),
                                 REDSTONE.copyWithAmount(completed)),
                         "Batched LCent didn't complete correct number of recipes, completed [" +
@@ -793,8 +774,8 @@ public class IntProviderFluidIngredientTest {
                 rolls[finalI - 1] = amount - results.getAmount();
 
                 // reset for a rerun
-                itemIn.setStackInSlot(0, COBBLE.copyWithCount(batches * parallels));
-                fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(amount));
+                itemIn.storage.set(0, COBBLE.copyWithCount(batches * parallels));
+                fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(amount));
             });
         }
 
@@ -820,11 +801,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 200,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 200, attempts = 10)
     public static void multiblockLCentRangedFluidOutputBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -833,7 +812,7 @@ public class IntProviderFluidIngredientTest {
 
         int batches = 16;
         int parallels = 1; // unused on this test
-        fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(16));
+        fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(16));
 
         busHolder.controller.setBatchEnabled(true);
         busHolder.parallelHatch.setCurrentParallel(parallels);
@@ -847,9 +826,9 @@ public class IntProviderFluidIngredientTest {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(17 * finalI, () -> {
                 int runs = finalI * batches * parallels;
-                helper.assertTrue(fluidIn.getFluidInTank(0).isEmpty(),
+                helper.assertTrue(FluidUtil.getStack(fluidIn, 0).isEmpty(),
                         "Batched LCent didn't complete correct number of recipes, completed [" +
-                                fluidIn.getFluidInTank(0).getAmount() + "] not [" + runs + "]");
+                                FluidUtil.getStack(fluidIn, 0).getAmount() + "] not [" + runs + "]");
                 int resultCount = (int) Math.round(fluidOut.getTotalContentAmount());
                 int lowerLimit = runs * 0;
                 int upperLimit = runs * 40;
@@ -860,7 +839,7 @@ public class IntProviderFluidIngredientTest {
                 addedRolls[finalI - 1] = resultCount;
 
                 // reset for a rerun
-                fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(16));
+                fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(16));
             });
         }
 
@@ -896,11 +875,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid input
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 500,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 500, attempts = 10)
     public static void multiblockLCentRangedFluidInput16ParallelBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -917,9 +894,9 @@ public class IntProviderFluidIngredientTest {
         int stacks = batches * parallels / 64;
 
         for (int j = 0; j < stacks; j++) {
-            itemIn.setStackInSlot(j, COBBLE.copyWithCount((batches * parallels / stacks)));
+            itemIn.storage.set(j, COBBLE.copyWithCount((batches * parallels / stacks)));
         }
-        fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(amount));
+        fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(amount));
 
         // 1t to turn on, 64t per recipe run
         // check the results of all rolls together
@@ -928,14 +905,14 @@ public class IntProviderFluidIngredientTest {
         for (int i = 1; i <= REPLICAS; i++) {
             final int finalI = i; // lambda preserve you
             helper.runAfterDelay(65 * finalI, () -> {
-                FluidStack results = fluidIn.getFluidInTank(0);
+                FluidStack results = FluidUtil.getStack(fluidIn, 0);
                 int completed = batches * parallels * finalI;
                 helper.assertTrue(
                         TestUtils.isFluidStackEqual(
-                                fluidOut.getFluidInTank(0).copyWithAmount(fluidOut.getFluidInTank(0).getAmount()),
+                                FluidUtil.getStack(fluidOut, 0).copyWithAmount(FluidUtil.getStack(fluidOut, 0).getAmount()),
                                 REDSTONE.copyWithAmount(completed)),
                         "Batched Parallel LCent didn't complete correct number of recipes, completed [" +
-                                (fluidOut.getFluidInTank(0).getAmount()) + "] not [" + completed + "]");
+                                (FluidUtil.getStack(fluidOut, 0).getAmount()) + "] not [" + completed + "]");
                 int upperLimit = amount - (batches * parallels * 0);
                 int lowerLimit = amount - (batches * parallels * 40);
                 helper.assertTrue(TestUtils.isFluidWithinRange(results, lowerLimit, upperLimit),
@@ -946,10 +923,9 @@ public class IntProviderFluidIngredientTest {
 
                 // reset for a rerun
                 for (int l = 0; l < stacks; l++) {
-                    itemIn.setStackInSlot(l,
-                            COBBLE.copyWithCount((batches * parallels / stacks)));
+                    itemIn.storage.set(l, COBBLE.copyWithCount((batches * parallels / stacks)));
                 }
-                fluidIn.setFluidInTank(0, LCENT_IN.copyWithAmount(40 * batches * parallels));
+                fluidIn.getStorages()[0].set(LCENT_IN.copyWithAmount(40 * batches * parallels));
             });
         }
 
@@ -975,11 +951,9 @@ public class IntProviderFluidIngredientTest {
     }
 
     // test for multiblock machine with 16x Parallels with ranged fluid output
-    @TestHolder()
-    @GameTest(template = "large_centrifuge_zpm_batch_parallel16",
-              batch = "RangedFluidIngredients",
-              timeoutTicks = 500,
-              attempts = 10)
+    @TestHolder
+    @GameTest(template = "gtpm:large_centrifuge_zpm_batch_parallel16", batch = "RangedFluidIngredients",
+              timeoutTicks = 500, attempts = 10)
     public static void multiblockLCentRangedFluidOutput16ParallelBatched(GameTestHelper helper) {
         BusHolderBatchParallel busHolder = getBussesAndFormLCENT(helper);
 
@@ -991,7 +965,7 @@ public class IntProviderFluidIngredientTest {
         busHolder.controller.setBatchEnabled(true);
         busHolder.parallelHatch.setCurrentParallel(parallels);
 
-        fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(batches * parallels));
+        fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(batches * parallels));
 
         // 1t to turn on, 64t per recipe run
         // check the results of all rolls together
@@ -1003,8 +977,8 @@ public class IntProviderFluidIngredientTest {
                 int runs = finalI * batches * parallels;
                 helper.assertTrue(fluidIn.isEmpty(),
                         "Batched Parallel LCent didn't complete correct number of recipes, completed [" +
-                                (runs - fluidIn.getFluidInTank(0).getAmount()) + "] not [" + runs + "]");
-                int resultCount = fluidOut.getFluidInTank(0).getAmount();
+                                (runs - FluidUtil.getStack(fluidIn, 0).getAmount()) + "] not [" + runs + "]");
+                int resultCount = FluidUtil.getStack(fluidOut, 0).getAmount();
                 int lowerLimit = runs * 0;
                 int upperLimit = runs * 40;
                 helper.assertTrue(TestUtils.isCountWithinRange(resultCount, lowerLimit, upperLimit),
@@ -1014,7 +988,7 @@ public class IntProviderFluidIngredientTest {
                 addedRolls[finalI - 1] = resultCount;
 
                 // reset for a rerun
-                fluidIn.setFluidInTank(0, LCENT_OUT.copyWithAmount(batches * parallels));
+                fluidIn.getStorages()[0].set(LCENT_OUT.copyWithAmount(batches * parallels));
             });
         }
 

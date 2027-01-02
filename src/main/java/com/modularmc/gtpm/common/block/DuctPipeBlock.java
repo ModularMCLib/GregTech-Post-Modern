@@ -4,6 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.block.PipeBlock;
 import com.modularmc.gtpm.api.blockentity.PipeBlockEntity;
 import com.modularmc.gtpm.api.capability.GTCapability;
+import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.pipenet.IPipeNode;
 import com.modularmc.gtpm.api.registry.registrate.provider.GTBlockstateProvider;
@@ -39,7 +40,7 @@ import java.util.List;
 @TransKey("gtpm.duct_pipe.transfer_rate")
 @EnUS("§bAir transfer rate: %s")
 @ZhCN("§b空气传输速率：%s")
-public class DuctPipeBlock extends PipeBlock<DuctPipeType, DuctPipeProperties, LevelDuctPipeNet> {
+public class DuctPipeBlock extends PipeBlock<DuctPipeType, DuctPipeProperties, LevelDuctPipeNet> implements IAddInformation {
 
     private final DuctPipeProperties properties;
 
@@ -73,7 +74,7 @@ public class DuctPipeBlock extends PipeBlock<DuctPipeType, DuctPipeProperties, L
     public void attachCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(GTCapability.CAPABILITY_HAZARD_CONTAINER, (level, pos, state, blockEntity, side) -> {
             if (blockEntity instanceof DuctPipeBlockEntity ductPipeBlockEntity) {
-                if (level.isClientSide)
+                if (level.isClientSide())
                     return ductPipeBlockEntity.clientCapability;
 
                 ductPipeBlockEntity.ensureHandlersInitialized();
@@ -118,7 +119,6 @@ public class DuctPipeBlock extends PipeBlock<DuctPipeType, DuctPipeProperties, L
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable("gtpm.duct_pipe.transfer_rate",
                 this.pipeType.modifyProperties(this.properties).getTransferRate()));
     }

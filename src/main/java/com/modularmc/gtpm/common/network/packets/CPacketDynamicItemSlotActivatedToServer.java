@@ -7,7 +7,7 @@ import com.modularmc.gtpm.api.gui.slot.DynamicItemSlotOpeningToken;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record CPacketDynamicItemSlotActivatedToServer(DynamicItemSlotOpeningToken token)
         implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("dynamic_item_slot_activated_to_server");
+    public static final Identifier ID = GTPM.id("dynamic_item_slot_activated_to_server");
     public static final Type<CPacketDynamicItemSlotActivatedToServer> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, CPacketDynamicItemSlotActivatedToServer> CODEC = StreamCodec
             .ofMember(CPacketDynamicItemSlotActivatedToServer::encode,

@@ -14,7 +14,7 @@ import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.RenderInfo
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Structure
 import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.StructureAmount
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap
@@ -25,7 +25,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList
 
 /** Strip execution-only predicates, sessions and callbacks from a batch before synchronizing it. */
 internal object PreviewProjection {
-	fun create(id: ResourceLocation, plan: BatchPlan, resolved: BatchResolution?): ResolvedStructure {
+	fun create(id: Identifier, plan: BatchPlan, resolved: BatchResolution?): ResolvedStructure {
 		val order = plan.executionOrder()
 		return ResolvedStructure(
 			id,

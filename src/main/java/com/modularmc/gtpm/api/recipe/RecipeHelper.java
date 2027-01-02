@@ -2,11 +2,12 @@ package com.modularmc.gtpm.api.recipe;
 
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.capability.recipe.*;
+import com.modularmc.gtpm.api.capability.recipe.IO;
 import com.modularmc.gtpm.api.machine.trait.RecipeLogic;
 import com.modularmc.gtpm.api.recipe.condition.RecipeConditionType;
 import com.modularmc.gtpm.api.recipe.content.Content;
 import com.modularmc.gtpm.api.recipe.handler.InputRoute;
-import com.modularmc.gtpm.api.recipe.ingredient.ExDataComponentFluidIngredient;
+import com.modularmc.gtpm.api.recipe.ingredient.IntProviderFluidIngredient;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
 import com.modularmc.gtpm.utils.TagUtil;
@@ -16,13 +17,17 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.DataComponentFluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.neoforged.neoforge.fluids.crafting.display.FluidStackContentsFactory;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
@@ -35,12 +40,34 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class RecipeHelper {
 
     @EnUS("Condition Fails")
     @ZhCN("条件不足")
     private static final String CONDITION_FAILS_KEY = "gtpm.recipe_logic.condition_fails";
+
+    /** Resolves concrete recipe variants without discarding the components of non-simple ingredients. */
+    public static Stream<ItemStack> itemStacks(Ingredient ingredient) {
+        if (ingredient.isSimple()) return ingredient.items().map(ItemStack::new);
+        return ingredient.display().resolve(ContextMap.EMPTY, SlotDisplay.ItemStackContentsFactory.INSTANCE);
+    }
+
+    public static Stream<ItemStack> itemStacks(SizedIngredient ingredient) {
+        return itemStacks(ingredient.ingredient()).map(item -> item.copyWithCount(ingredient.count()));
+    }
+
+    /** Resolve fluid components independently of the amount on the sized ingredient. */
+    public static Stream<FluidStack> fluidStacks(FluidIngredient ingredient) {
+        if (ingredient instanceof IntProviderFluidIngredient ranged) return fluidStacks(ranged.getInner());
+        if (ingredient.isSimple()) return ingredient.fluids().stream().map(fluid -> new FluidStack(fluid, 1));
+        return ingredient.display().resolve(ContextMap.EMPTY, FluidStackContentsFactory.INSTANCE);
+    }
+
+    public static Stream<FluidStack> fluidStacks(SizedFluidIngredient ingredient) {
+        return fluidStacks(ingredient.ingredient()).map(fluid -> fluid.copyWithAmount(ingredient.amount()));
+    }
 
     public static long getRealEUt(@NotNull GTRecipe recipe) {
         long stack = recipe.getInputEUt();
@@ -138,7 +165,7 @@ public class RecipeHelper {
     public static List<ItemStack> getInputItems(GTRecipe recipe) {
         return recipe.getInputContents(ItemRecipeCapability.CAP).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .flatMap(ingredient -> itemStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -151,7 +178,7 @@ public class RecipeHelper {
     public static List<FluidStack> getInputFluids(GTRecipe recipe) {
         return recipe.getInputContents(FluidRecipeCapability.CAP).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .flatMap(ingredient -> fluidStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -164,7 +191,7 @@ public class RecipeHelper {
     public static List<ItemStack> getOutputItems(GTRecipe recipe) {
         return recipe.getOutputContents(ItemRecipeCapability.CAP).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .flatMap(ingredient -> itemStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -177,7 +204,7 @@ public class RecipeHelper {
     public static List<ItemStack> getOutputItems(GTRecipeBuilder builder) {
         return builder.output.getOrDefault(ItemRecipeCapability.CAP, Collections.emptyList()).stream()
                 .map(content -> ItemRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getItems()[0])
+                .flatMap(ingredient -> itemStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -190,7 +217,7 @@ public class RecipeHelper {
     public static List<FluidStack> getOutputFluids(GTRecipe recipe) {
         return recipe.getOutputContents(FluidRecipeCapability.CAP).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .flatMap(ingredient -> fluidStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -203,7 +230,7 @@ public class RecipeHelper {
     public static List<FluidStack> getOutputFluids(GTRecipeBuilder builder) {
         return builder.output.getOrDefault(FluidRecipeCapability.CAP, Collections.emptyList()).stream()
                 .map(content -> FluidRecipeCapability.CAP.of(content.getContent()))
-                .map(ingredient -> ingredient.getFluids()[0])
+                .flatMap(ingredient -> fluidStacks(ingredient).limit(1))
                 .collect(Collectors.toList());
     }
 
@@ -383,11 +410,9 @@ public class RecipeHelper {
 
     public static FluidIngredient makeFluidIngredient(FluidStack stack) {
         var tagKey = TagUtil.createFluidTag(BuiltInRegistries.FLUID.getKey(stack.getFluid()).getPath());
-        if (stack.isComponentsPatchEmpty()) {
-            return FluidIngredient.tag(tagKey);
-        } else {
-            return ExDataComponentFluidIngredient.of(true, stack.getComponents(), tagKey);
-        }
+        var fluids = BuiltInRegistries.FLUID.getOrThrow(tagKey);
+        return stack.isComponentsPatchEmpty() ? FluidIngredient.of(fluids) :
+                DataComponentFluidIngredient.of(true, stack.getComponents(), fluids);
     }
 
     public static SizedIngredient makeSizedIngredient(ItemStack stack) {
@@ -396,7 +421,7 @@ public class RecipeHelper {
 
     public static Ingredient makeItemIngredient(ItemStack stack) {
         if (stack.isComponentsPatchEmpty()) {
-            return Ingredient.of(stack);
+            return Ingredient.of(stack.getItem());
         } else {
             return DataComponentIngredient.of(true, stack);
         }

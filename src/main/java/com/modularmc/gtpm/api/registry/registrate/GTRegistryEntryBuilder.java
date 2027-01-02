@@ -6,7 +6,7 @@ import com.modularmc.registrate.localization.LocalizationDeclaration;
 import com.modularmc.registrate.localization.TranslationKey;
 
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import org.jetbrains.annotations.ApiStatus;
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 /** Registers a definition that other GT declarations can reference before the registry event. */
 public final class GTRegistryEntryBuilder<T> {
 
-    public record Definition<R>(GTRegistrate registrate, Registry<R> registry, ResourceLocation id,
+    public record Definition<R>(GTRegistrate registrate, Registry<R> registry, Identifier id,
                                 String translationKey) {
 
         public <T extends R> GTRegistryEntryBuilder<T> definition(T value) {
@@ -27,13 +27,13 @@ public final class GTRegistryEntryBuilder<T> {
 
     private final GTRegistrate registrate;
     private final Registry<? super T> registry;
-    private final ResourceLocation id;
+    private final Identifier id;
     private final T value;
     private final String translationKey;
     private @Nullable Object2ObjectArrayMap<String, Consumer<LocalizationDeclaration.Builder>> localizations;
 
     @ApiStatus.Internal
-    public GTRegistryEntryBuilder(GTRegistrate registrate, Registry<? super T> registry, ResourceLocation id, T value,
+    public GTRegistryEntryBuilder(GTRegistrate registrate, Registry<? super T> registry, Identifier id, T value,
                                   String translationKey) {
         this.registrate = registrate;
         this.registry = registry;

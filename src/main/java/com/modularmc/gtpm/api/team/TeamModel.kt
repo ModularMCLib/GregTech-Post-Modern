@@ -10,7 +10,7 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.UUIDUtil
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.mojang.serialization.Codec
 import com.mojang.serialization.DataResult
@@ -268,12 +268,12 @@ sealed interface TeamResult<out T> {
 	data class Failure(val code: TeamErrorCode, val detail: String = code.name) : TeamResult<Nothing>
 }
 
-data class TeamId(val provider: ResourceLocation, val value: UUID) {
+data class TeamId(val provider: Identifier, val value: UUID) {
 	fun asString(): String = "$provider|$value"
 
 	companion object {
 		@JvmField
-		val NATIVE_PROVIDER: ResourceLocation = GTPM.id("native")
+		val NATIVE_PROVIDER: Identifier = GTPM.id("native")
 
 		@JvmField
 		val CODEC: Codec<TeamId> = Codec.STRING.comapFlatMap(::parse, TeamId::asString)
@@ -288,7 +288,7 @@ data class TeamId(val provider: ResourceLocation, val value: UUID) {
 		private fun parse(value: String): DataResult<TeamId> {
 			val parts = value.split('|', limit = 2)
 			if (parts.size != 2) return DataResult.error { "Invalid team id: $value" }
-			val provider = ResourceLocation.tryParse(parts[0])
+			val provider = Identifier.tryParse(parts[0])
 				?: return DataResult.error { "Invalid team provider: ${parts[0]}" }
 			return try {
 				DataResult.success(TeamId(provider, UUID.fromString(parts[1])))
@@ -310,7 +310,7 @@ sealed interface OwnerRef {
 		override fun asString(): String = "team|${teamId.asString()}"
 	}
 
-	data class System(val key: ResourceLocation) : OwnerRef {
+	data class System(val key: Identifier) : OwnerRef {
 		override fun asString(): String = "system|$key"
 	}
 
@@ -333,7 +333,7 @@ sealed interface OwnerRef {
 					}
 
 					"team" -> if (parts.size == 3) {
-						val provider = ResourceLocation.tryParse(parts[1])
+						val provider = Identifier.tryParse(parts[1])
 							?: return DataResult.error { "Invalid team provider: ${parts[1]}" }
 						DataResult.success(Team(TeamId(provider, UUID.fromString(parts[2]))))
 					} else {
@@ -341,7 +341,7 @@ sealed interface OwnerRef {
 					}
 
 					"system" -> if (parts.size == 2) {
-						val key = ResourceLocation.tryParse(parts[1])
+						val key = Identifier.tryParse(parts[1])
 							?: return DataResult.error { "Invalid system owner key: ${parts[1]}" }
 						DataResult.success(System(key))
 					} else {
@@ -412,7 +412,7 @@ data class TeamRecord(
 	}
 }
 
-data class MembershipRecord(val id: UUID, val playerId: UUID, val teamId: TeamId, val kind: MembershipKind, val status: MembershipStatus, val joinedAt: Long, val endedAt: Long, val source: ResourceLocation = TeamId.NATIVE_PROVIDER, val role: String = "member") {
+data class MembershipRecord(val id: UUID, val playerId: UUID, val teamId: TeamId, val kind: MembershipKind, val status: MembershipStatus, val joinedAt: Long, val endedAt: Long, val source: Identifier = TeamId.NATIVE_PROVIDER, val role: String = "member") {
 	companion object {
 		@JvmField
 		val CODEC: Codec<MembershipRecord> = RecordCodecBuilder.create { instance ->
@@ -426,7 +426,7 @@ data class MembershipRecord(val id: UUID, val playerId: UUID, val teamId: TeamId
 					.forGetter(MembershipRecord::status),
 				Codec.LONG.fieldOf("joined_at").forGetter(MembershipRecord::joinedAt),
 				Codec.LONG.optionalFieldOf("ended_at", 0L).forGetter(MembershipRecord::endedAt),
-				ResourceLocation.CODEC.optionalFieldOf("source", TeamId.NATIVE_PROVIDER)
+				Identifier.CODEC.optionalFieldOf("source", TeamId.NATIVE_PROVIDER)
 					.forGetter(MembershipRecord::source),
 				Codec.STRING.optionalFieldOf("role", "member").forGetter(MembershipRecord::role),
 			).apply(instance, ::MembershipRecord)
@@ -504,12 +504,12 @@ data class WorkContextRecord(val playerId: UUID, val owner: OwnerRef, val revisi
 @VariantZhCN("invited", "已邀请")
 @VariantEnUS("handover", "Transfer leadership")
 @VariantZhCN("handover", "移交队长")
-data class ExternalBinding(val provider: ResourceLocation, val externalId: String, val teamId: TeamId, val status: ExternalBindingStatus, val revision: Long, val lastSuccess: Long) {
+data class ExternalBinding(val provider: Identifier, val externalId: String, val teamId: TeamId, val status: ExternalBindingStatus, val revision: Long, val lastSuccess: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<ExternalBinding> = RecordCodecBuilder.create { instance ->
 			instance.group(
-				ResourceLocation.CODEC.fieldOf("provider").forGetter(ExternalBinding::provider),
+				Identifier.CODEC.fieldOf("provider").forGetter(ExternalBinding::provider),
 				Codec.STRING.fieldOf("external_id").forGetter(ExternalBinding::externalId),
 				TeamId.CODEC.fieldOf("team").forGetter(ExternalBinding::teamId),
 				enumCodec<ExternalBindingStatus>()
@@ -521,7 +521,7 @@ data class ExternalBinding(val provider: ResourceLocation, val externalId: Strin
 	}
 }
 
-data class TeamGrant(val id: UUID, val teamId: TeamId, val playerId: UUID, val permission: ResourceLocation, val expiresAt: Long, val active: Boolean, val scope: String = "*") {
+data class TeamGrant(val id: UUID, val teamId: TeamId, val playerId: UUID, val permission: Identifier, val expiresAt: Long, val active: Boolean, val scope: String = "*") {
 	companion object {
 		@JvmField
 		val CODEC: Codec<TeamGrant> = RecordCodecBuilder.create { instance ->
@@ -529,7 +529,7 @@ data class TeamGrant(val id: UUID, val teamId: TeamId, val playerId: UUID, val p
 				UUIDUtil.CODEC.fieldOf("id").forGetter(TeamGrant::id),
 				TeamId.CODEC.fieldOf("team").forGetter(TeamGrant::teamId),
 				UUIDUtil.CODEC.fieldOf("player").forGetter(TeamGrant::playerId),
-				ResourceLocation.CODEC.fieldOf("permission").forGetter(TeamGrant::permission),
+				Identifier.CODEC.fieldOf("permission").forGetter(TeamGrant::permission),
 				Codec.LONG.optionalFieldOf("expires_at", 0L).forGetter(TeamGrant::expiresAt),
 				Codec.BOOL.optionalFieldOf("active", true).forGetter(TeamGrant::active),
 				Codec.STRING.optionalFieldOf("scope", "*").forGetter(TeamGrant::scope),
@@ -555,12 +555,12 @@ data class GroupLink(val id: UUID, val parent: TeamId, val child: TeamId, val ac
 	}
 }
 
-data class AllianceMember(val alliance: ResourceLocation, val teamId: TeamId, val active: Boolean, val revision: Long) {
+data class AllianceMember(val alliance: Identifier, val teamId: TeamId, val active: Boolean, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AllianceMember> = RecordCodecBuilder.create { instance ->
 			instance.group(
-				ResourceLocation.CODEC.fieldOf("alliance").forGetter(AllianceMember::alliance),
+				Identifier.CODEC.fieldOf("alliance").forGetter(AllianceMember::alliance),
 				TeamId.CODEC.fieldOf("team").forGetter(AllianceMember::teamId),
 				Codec.BOOL.optionalFieldOf("active", true).forGetter(AllianceMember::active),
 				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(AllianceMember::revision),
@@ -586,13 +586,13 @@ data class PlayerTeams(val primary: Optional<TeamId>, val partTime: List<TeamId>
 	}
 }
 
-data class RoleDefinition(val key: ResourceLocation, val permissions: List<ResourceLocation>, val delegable: Boolean) {
+data class RoleDefinition(val key: Identifier, val permissions: List<Identifier>, val delegable: Boolean) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<RoleDefinition> = RecordCodecBuilder.create { instance ->
 			instance.group(
-				ResourceLocation.CODEC.fieldOf("key").forGetter(RoleDefinition::key),
-				ResourceLocation.CODEC.listOf().optionalFieldOf("permissions", emptyList())
+				Identifier.CODEC.fieldOf("key").forGetter(RoleDefinition::key),
+				Identifier.CODEC.listOf().optionalFieldOf("permissions", emptyList())
 					.forGetter(RoleDefinition::permissions),
 				Codec.BOOL.optionalFieldOf("delegable", false).forGetter(RoleDefinition::delegable),
 			).apply(instance, ::RoleDefinition)
@@ -600,7 +600,7 @@ data class RoleDefinition(val key: ResourceLocation, val permissions: List<Resou
 	}
 }
 
-data class RoleBinding(val id: UUID, val teamId: TeamId, val playerId: UUID, val role: ResourceLocation, val scope: String, val expiresAt: Long, val active: Boolean) {
+data class RoleBinding(val id: UUID, val teamId: TeamId, val playerId: UUID, val role: Identifier, val scope: String, val expiresAt: Long, val active: Boolean) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<RoleBinding> = RecordCodecBuilder.create { instance ->
@@ -608,7 +608,7 @@ data class RoleBinding(val id: UUID, val teamId: TeamId, val playerId: UUID, val
 				UUIDUtil.CODEC.fieldOf("id").forGetter(RoleBinding::id),
 				TeamId.CODEC.fieldOf("team").forGetter(RoleBinding::teamId),
 				UUIDUtil.CODEC.fieldOf("player").forGetter(RoleBinding::playerId),
-				ResourceLocation.CODEC.fieldOf("role").forGetter(RoleBinding::role),
+				Identifier.CODEC.fieldOf("role").forGetter(RoleBinding::role),
 				Codec.STRING.optionalFieldOf("scope", "*").forGetter(RoleBinding::scope),
 				Codec.LONG.optionalFieldOf("expires_at", 0L).forGetter(RoleBinding::expiresAt),
 				Codec.BOOL.optionalFieldOf("active", true).forGetter(RoleBinding::active),
@@ -634,7 +634,7 @@ data class DepartmentRecord(val id: UUID, val teamId: TeamId, val name: String, 
 	}
 }
 
-data class PositionRecord(val id: UUID, val teamId: TeamId, val departmentId: Optional<UUID>, val name: String, val permissions: List<ResourceLocation>, val revision: Long) {
+data class PositionRecord(val id: UUID, val teamId: TeamId, val departmentId: Optional<UUID>, val name: String, val permissions: List<Identifier>, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<PositionRecord> = RecordCodecBuilder.create { instance ->
@@ -643,7 +643,7 @@ data class PositionRecord(val id: UUID, val teamId: TeamId, val departmentId: Op
 				TeamId.CODEC.fieldOf("team").forGetter(PositionRecord::teamId),
 				UUIDUtil.CODEC.optionalFieldOf("department").forGetter(PositionRecord::departmentId),
 				Codec.STRING.fieldOf("name").forGetter(PositionRecord::name),
-				ResourceLocation.CODEC.listOf().optionalFieldOf("permissions", emptyList())
+				Identifier.CODEC.listOf().optionalFieldOf("permissions", emptyList())
 					.forGetter(PositionRecord::permissions),
 				Codec.LONG.optionalFieldOf("revision", 0L).forGetter(PositionRecord::revision),
 			).apply(instance, ::PositionRecord)
@@ -699,7 +699,7 @@ enum class ApprovalStatus {
 	EXPIRED,
 }
 
-data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requesterId: UUID, val requestType: ResourceLocation, val payload: String, val expectedRevision: Long, val status: ApprovalStatus, val reviewerId: Optional<UUID>, val createdAt: Long, val updatedAt: Long) {
+data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requesterId: UUID, val requestType: Identifier, val payload: String, val expectedRevision: Long, val status: ApprovalStatus, val reviewerId: Optional<UUID>, val createdAt: Long, val updatedAt: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<ApprovalRequestRecord> = RecordCodecBuilder.create { instance ->
@@ -707,7 +707,7 @@ data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requester
 				UUIDUtil.CODEC.fieldOf("id").forGetter(ApprovalRequestRecord::id),
 				TeamId.CODEC.fieldOf("team").forGetter(ApprovalRequestRecord::teamId),
 				UUIDUtil.CODEC.fieldOf("requester").forGetter(ApprovalRequestRecord::requesterId),
-				ResourceLocation.CODEC.fieldOf("request_type").forGetter(ApprovalRequestRecord::requestType),
+				Identifier.CODEC.fieldOf("request_type").forGetter(ApprovalRequestRecord::requestType),
 				Codec.STRING.optionalFieldOf("payload", "").forGetter(ApprovalRequestRecord::payload),
 				Codec.LONG.fieldOf("expected_revision").forGetter(ApprovalRequestRecord::expectedRevision),
 				enumCodec<ApprovalStatus>()
@@ -735,12 +735,12 @@ data class ApprovalRequestRecord(val id: UUID, val teamId: TeamId, val requester
 @VariantZhCN("freeze", "冻结")
 @VariantEnUS("before", "Before")
 @VariantZhCN("before", "先处置")
-data class AssetSummary(val provider: ResourceLocation, val instanceId: String, val owner: OwnerRef, val displayName: String, val status: String, val revision: Long) {
+data class AssetSummary(val provider: Identifier, val instanceId: String, val owner: OwnerRef, val displayName: String, val status: String, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AssetSummary> = RecordCodecBuilder.create { instance ->
 			instance.group(
-				ResourceLocation.CODEC.fieldOf("provider").forGetter(AssetSummary::provider),
+				Identifier.CODEC.fieldOf("provider").forGetter(AssetSummary::provider),
 				Codec.STRING.fieldOf("instance_id").forGetter(AssetSummary::instanceId),
 				OwnerRef.CODEC.fieldOf("owner").forGetter(AssetSummary::owner),
 				Codec.STRING.optionalFieldOf("display_name", "").forGetter(AssetSummary::displayName),
@@ -751,7 +751,7 @@ data class AssetSummary(val provider: ResourceLocation, val instanceId: String, 
 	}
 }
 
-data class AuditRecord(val id: UUID, val actorId: UUID, val subject: String, val action: ResourceLocation, val result: String, val reason: String, val at: Long, val revision: Long) {
+data class AuditRecord(val id: UUID, val actorId: UUID, val subject: String, val action: Identifier, val result: String, val reason: String, val at: Long, val revision: Long) {
 	companion object {
 		@JvmField
 		val CODEC: Codec<AuditRecord> = RecordCodecBuilder.create { instance ->
@@ -759,7 +759,7 @@ data class AuditRecord(val id: UUID, val actorId: UUID, val subject: String, val
 				UUIDUtil.CODEC.fieldOf("id").forGetter(AuditRecord::id),
 				UUIDUtil.CODEC.fieldOf("actor").forGetter(AuditRecord::actorId),
 				Codec.STRING.fieldOf("subject").forGetter(AuditRecord::subject),
-				ResourceLocation.CODEC.fieldOf("action").forGetter(AuditRecord::action),
+				Identifier.CODEC.fieldOf("action").forGetter(AuditRecord::action),
 				Codec.STRING.fieldOf("result").forGetter(AuditRecord::result),
 				Codec.STRING.optionalFieldOf("reason", "").forGetter(AuditRecord::reason),
 				Codec.LONG.fieldOf("at").forGetter(AuditRecord::at),

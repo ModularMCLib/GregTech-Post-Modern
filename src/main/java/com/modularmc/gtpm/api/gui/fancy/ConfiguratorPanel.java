@@ -26,11 +26,8 @@ import com.lowdragmc.lowdraglib2.gui.ui.style.animation.Transition;
 import com.lowdragmc.lowdraglib2.math.interpolate.Eases;
 import com.lowdragmc.lowdraglib2.utils.animation.Animation;
 
-import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -72,19 +69,7 @@ public class ConfiguratorPanel extends UIElement {
         this.y = y;
         UITemplate.setBounds(this, x, y, TAB_SIZE, 0);
         setAllowHitTest(false);
-        style(style -> style.overflowVisible(true));
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void appendExtraAreas(List<Rect2i> extraAreas) {
-        if (!isDisplayed() || !isVisible()) return;
-        // The panel is only an anchor. Each tab clips its contents to its own animated frame.
-        for (var tab : getChildren()) {
-            if (!tab.isDisplayed() || !tab.isVisible()) continue;
-            extraAreas.add(new Rect2i(Math.round(tab.getPositionX()), Math.round(tab.getPositionY()),
-                    Math.round(tab.getSizeWidth()), Math.round(tab.getSizeHeight())));
-        }
+        setOverflowVisible(true);
     }
 
     public void clear() {
@@ -282,7 +267,7 @@ public class ConfiguratorPanel extends UIElement {
             int width = Math.max(TAB_SIZE, bodyWidth + border * 2);
             int height = bodyHeight + TAB_SIZE + border;
             UIElement panel = UITemplate.setBounds(new UIElement(), 0, 0, width, height);
-            panel.style(style -> style.overflowVisible(true));
+            panel.setOverflowVisible(true);
             panel.setAllowHitTest(false);
 
             UIElement configuratorBody = configurator.createConfigurator();
@@ -375,7 +360,7 @@ public class ConfiguratorPanel extends UIElement {
         }
 
         private void applyTooltip(UIEvent event) {
-            event.hoverTooltips = new HoverTooltips(configurator.getTooltips(), null, null, ItemStack.EMPTY);
+            event.hoverTooltips = HoverTooltips.create(configurator.getTooltips().toArray()).stack(ItemStack.EMPTY);
         }
 
         private void usePanelTransition(boolean animateDragOffset) {

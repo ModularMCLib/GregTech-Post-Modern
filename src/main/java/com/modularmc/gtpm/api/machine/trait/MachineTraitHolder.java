@@ -9,7 +9,7 @@ import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.api.sync_system.managed.ISyncManaged;
 
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -232,7 +232,7 @@ public final class MachineTraitHolder {
                                          boolean parseExplicitNull, boolean fullSync,
                                          boolean notifyUnchangedOnFullSync) {
         if (isClientSync) {
-            for (ResourceLocation field : data.fields().keySet()) {
+            for (Identifier field : data.fields().keySet()) {
                 String key = field.getPath();
                 int index;
                 try {
@@ -254,7 +254,7 @@ public final class MachineTraitHolder {
             return;
         }
 
-        for (ResourceLocation field : data.fields().keySet()) {
+        for (Identifier field : data.fields().keySet()) {
             String key = field.getPath();
             var trait = getPersistentTrait(key);
             if (trait == null) {
