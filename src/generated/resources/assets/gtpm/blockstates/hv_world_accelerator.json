@@ -1,6 +1,7 @@
 {
     "variants": {
         "": {
+            "type": "gtpm:dynamic",
             "model": "gtpm:block/machine/hv_world_accelerator"
         }
     }
