@@ -173,7 +173,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		line(null, button)
 	}
 
-	fun <T> choice(caption: Component, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
+	fun <T : Any> choice(caption: Component, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
 		val picker: Selector<T> = select<T>(caption, values, selected, label)
 		picker.setOnValueChanged(
 			Consumer { value: T ->
@@ -249,7 +249,7 @@ internal class RuleForm(private val panel: MultiblockOptions, private val change
 		return input
 	}
 
-	fun <T> select(caption: Component?, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
+	fun <T : Any> select(caption: Component?, values: ObjectList<T>, selected: T, label: Function<T, Component>): Selector<T> {
 		val picker = object : Selector<T>() {
 			private var page = if (values.size > PAGE) values.indexOf(selected) / PAGE else 0
 

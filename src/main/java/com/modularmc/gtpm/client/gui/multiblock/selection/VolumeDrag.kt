@@ -26,7 +26,7 @@ class VolumeDrag(private val bounds: SelectionVolume, inverse: Matrix4fc, x: Flo
 	init {
 		cast(inverse, x, y)
 		fromOutside = hit == null
-		face = if (hit == null) Direction.getNearest(-ray.x, -ray.y, -ray.z) else hit.facing()
+		face = if (hit == null) Direction.getApproximateNearest(-ray.x, -ray.y, -ray.z) else hit.facing()
 		origin = if (hit == null) onPlane(boundary(true)) else hit.pos().immutable()
 		target = origin
 	}

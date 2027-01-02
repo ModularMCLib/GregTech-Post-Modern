@@ -9,7 +9,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.level.block.state.properties.Property
 
 import com.lowdragmc.lowdraglib2.gui.ui.elements.Selector
@@ -35,21 +35,21 @@ internal class BlockStateFields(form: RuleForm, current: PatternPredicateDefinit
 	@field:VariantZhCN("missing_block", "未找到该方块 ID")
 	@field:VariantEnUS("no_properties", "No state properties")
 	@field:VariantZhCN("no_properties", "该方块没有可选状态")
-	private var block: ResourceLocation? = null
+	private var block: Identifier? = null
 
 	init {
 		val redraw = form.tail(
 			Runnable {
 				fields.clear()
 				if ("block_state" != mode.getValue()) return@Runnable
-				val key = ResourceLocation.tryParse(id.getText().trim())
+				val key = Identifier.tryParse(id.getText().trim())
 				if (key == null || !BuiltInRegistries.BLOCK.containsKey(key)) {
 					block = null
 					form.notice(RuleForm.tr("missing_block"))
 					return@Runnable
 				}
 				block = key
-				val state = BuiltInRegistries.BLOCK.get(key).getStateDefinition()
+				val state = BuiltInRegistries.BLOCK.getValue(key).getStateDefinition()
 				if (state.getProperties().isEmpty()) form.notice(RuleForm.tr("no_properties"))
 				val values =
 					if (key.toString() == current.properties.get("block")) current.properties.get("properties") else null

@@ -6,10 +6,8 @@ import com.modularmc.gtpm.common.data.GTItems
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.PauseScreen
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.world.InteractionHand
 import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.common.EventBusSubscriber
 import net.neoforged.neoforge.client.event.InputEvent
@@ -20,7 +18,6 @@ import org.lwjgl.glfw.GLFW
 import com.modularmc.gtpm.client.renderer.MultiblockInWorldRenderer as Renderer
 
 /** A pinned placement only takes controls while the player holds the terminal. */
-@OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = GTPM.MOD_ID, value = [Dist.CLIENT])
 object MultiblockPlacementInput {
 	private fun controlsPlacement() = Renderer.placementActive() && Minecraft.getInstance().player?.isHolding(GTItems.TERMINAL.get()) == true
@@ -59,7 +56,7 @@ object MultiblockPlacementInput {
 	@SubscribeEvent
 	fun onScroll(event: InputEvent.MouseScrollingEvent) {
 		if (event.scrollDeltaY == 0.0 || Minecraft.getInstance().screen != null || !controlsPlacement()) return
-		if (Renderer.scrollPlacement(event.scrollDeltaY, Screen.hasShiftDown(), Screen.hasControlDown())) event.setCanceled(true)
+		if (Renderer.scrollPlacement(event.scrollDeltaY, Minecraft.getInstance().hasShiftDown(), Minecraft.getInstance().hasControlDown())) event.setCanceled(true)
 	}
 
 	@JvmStatic
@@ -69,7 +66,7 @@ object MultiblockPlacementInput {
 		val screen = Minecraft.getInstance().screen
 		when (event.key) {
 			GLFW.GLFW_KEY_ESCAPE -> if (screen == null || screen is PauseScreen) Renderer.cleanPreview()
-			GLFW.GLFW_KEY_R -> if (screen == null) Renderer.rotatePlacement(if (Screen.hasShiftDown()) -1 else 1)
+			GLFW.GLFW_KEY_R -> if (screen == null) Renderer.rotatePlacement(if (Minecraft.getInstance().hasShiftDown()) -1 else 1)
 		}
 	}
 }

@@ -47,7 +47,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerScreen
 import com.lowdragmc.lowdraglib2.gui.ui.Style
@@ -212,7 +212,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		expand.setText(caption)
 		expand.style.tooltips(caption)
 		ui.init(ui.screenWidth, ui.screenHeight)
-		(ui.screen as ModularUIContainerScreen).init()
+		(Minecraft.getInstance().screen as? ModularUIContainerScreen)?.init()
 	}
 
 	private fun mode(dismantle: Boolean, overwrite: Boolean) {
@@ -362,7 +362,7 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 				for ([key, values] in state.gradeOptions.getValue(name)) {
 					val chosen = structure.tierChoices.getValue(key)
 					val category = Component.translatableWithFallback("gtpm.multiblock.category.$key", key)
-					val block = BuiltInRegistries.BLOCK.get(chosen)
+					val block = BuiltInRegistries.BLOCK.getValue(chosen)
 					val heading = options.caption(category)
 					lateinit var button: GTButtonElement
 					button = options.row(block.name) {
@@ -417,9 +417,9 @@ internal class TerminalPage private constructor(private val state: TerminalBehav
 		updateAction()
 	}
 
-	private fun choices(menu: PreviewMenu, key: String, values: ObjectList<ResourceLocation>, current: ResourceLocation) {
+	private fun choices(menu: PreviewMenu, key: String, values: ObjectList<Identifier>, current: Identifier) {
 		for (id in values) {
-			val name = BuiltInRegistries.BLOCK.get(id).name
+			val name = BuiltInRegistries.BLOCK.getValue(id).name
 			val favorite = state.favorites[key] == id
 			menu.choice(name, id, id == current, favorite, terminal(if (favorite) "unfavorite" else "favorite"), {
 				if (favorite) state.favorites.remove(key) else state.favorites[key] = id
@@ -663,8 +663,8 @@ internal class TerminalDefinitionPage private constructor(private val state: Ter
 
 	private fun MultiblockMachineDefinition.tagNames() = tags.getOrPut(this) {
 		buildString {
-			block.asItem().defaultInstance.tags.forEach { appendLine(it.location()) }
-			block.defaultBlockState().tags.forEach { appendLine(it.location()) }
+			block.asItem().defaultInstance.tags().forEach { appendLine(it.location()) }
+			block.defaultBlockState().tags().forEach { appendLine(it.location()) }
 		}
 	}
 

@@ -14,7 +14,7 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN
 import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
 import com.lowdragmc.lowdraglib2.gui.ui.data.Horizontal
@@ -37,7 +37,7 @@ class PreviewMenu : UIElement() {
 
 	private class Favorite(val marked: Boolean, val hint: Component, val toggle: Runnable)
 
-	private class Command(val text: Component, val block: ResourceLocation?, val current: Boolean, val submenu: Boolean, val run: Runnable, val favorite: Favorite? = null)
+	private class Command(val text: Component, val block: Identifier?, val current: Boolean, val submenu: Boolean, val run: Runnable, val favorite: Favorite? = null)
 
 	@field:VariantEnUS("actions", "Actions")
 	@field:VariantZhCN("actions", "操作")
@@ -145,7 +145,7 @@ class PreviewMenu : UIElement() {
 		item(label, null, false, run)
 	}
 
-	fun item(label: Component, block: ResourceLocation?, current: Boolean, run: Runnable) {
+	fun item(label: Component, block: Identifier?, current: Boolean, run: Runnable) {
 		commands.add(
 			Command(
 				label,
@@ -161,7 +161,7 @@ class PreviewMenu : UIElement() {
 	}
 
 	/** The star changes the next default without selecting the block or closing this page. */
-	internal fun choice(label: Component, block: ResourceLocation, current: Boolean, marked: Boolean, hint: Component, toggle: Runnable, select: Runnable) {
+	internal fun choice(label: Component, block: Identifier, current: Boolean, marked: Boolean, hint: Component, toggle: Runnable, select: Runnable) {
 		commands.add(
 			Command(
 				label,
@@ -294,7 +294,7 @@ class PreviewMenu : UIElement() {
 				arrow.setAllowHitTest(false)
 				button.addChild(arrow)
 			} else if (entry.block != null) {
-				val block = BuiltInRegistries.BLOCK.get(entry.block)
+				val block = BuiltInRegistries.BLOCK.getValue(entry.block)
 				button.getLayout().paddingLeft(MultiblockLayout.STEP.toFloat())
 					.paddingRight(MultiblockLayout.STEP.toFloat())
 				button.textStyle(Consumer { style: TextElement.TextStyle -> style.textAlignHorizontal(Horizontal.LEFT) })

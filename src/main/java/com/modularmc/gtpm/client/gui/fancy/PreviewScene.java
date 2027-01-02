@@ -5,19 +5,18 @@ import com.modularmc.gtpm.api.gui.element.GTSceneElement;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo;
 
+import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer;
 import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.utils.virtuallevel.TrackedDummyWorld;
 
 import net.minecraft.core.BlockPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.List;
 
 /**
  * Client-only LDLib2 scene that preserves the rotating single-machine preview used by legacy Fancy pages.
  */
-@OnlyIn(Dist.CLIENT)
 public final class PreviewScene extends GTSceneElement {
 
     private static final float PREVIEW_FOV = 30;
@@ -41,7 +40,7 @@ public final class PreviewScene extends GTSceneElement {
                 .setRenderFacing(false)
                 .setRenderSelect(false)
                 .setRenderedCore(List.of(BlockPos.ZERO), null);
-        var renderer = scene.getRenderer();
+        WorldSceneRenderer renderer = scene.getRenderer();
         if (renderer == null) {
             throw new IllegalStateException("LDLib2 preview scene did not create a renderer.");
         }
@@ -50,7 +49,8 @@ public final class PreviewScene extends GTSceneElement {
     }
 
     @Override
-    public void drawBackgroundAdditional(GUIContext guiContext) {
+    public void drawBackgroundAdditional(IGUIContext context) {
+        if (!(context instanceof GUIContext guiContext)) return;
         var modularUI = getModularUI();
         if (modularUI == null) {
             throw new IllegalStateException("LDLib2 preview scene must be attached before rendering.");
@@ -58,6 +58,5 @@ public final class PreviewScene extends GTSceneElement {
         float rotationYaw = (modularUI.getTickCounter() + guiContext.partialTick) *
                 ROTATION_DEGREES_PER_TICK;
         setCameraYawAndPitch(rotationYaw, getRotationPitch());
-        super.drawBackgroundAdditional(guiContext);
     }
 }

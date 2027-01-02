@@ -11,7 +11,7 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu
 import com.modularmc.gtpm.common.item.behavior.TerminalBehavior
 
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -44,11 +44,11 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 					changed()
 				}
 			}
-			val positions = Object2ObjectLinkedOpenHashMap<ResourceLocation, ObjectArrayList<String>>()
+			val positions = Object2ObjectLinkedOpenHashMap<Identifier, ObjectArrayList<String>>()
 			for ([name, keys] in selected) {
 				val request = state.structures.getValue(name)
 				val layout = definition.getPattern(name).expandLayout(request.repetitions.toIntArray(), request.choices)
-				val models = Reference2ObjectOpenHashMap<PatternPredicate, ObjectLinkedOpenHashSet<ResourceLocation>>()
+				val models = Reference2ObjectOpenHashMap<PatternPredicate, ObjectLinkedOpenHashSet<Identifier>>()
 				val ids = CandidateExpansion.ConstraintIds()
 				val problems = ObjectArrayList<BuildProblem>()
 				for (cell in layout.cells) {
@@ -59,7 +59,7 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 							definition, cell.predicate, BatchPlanner.CANONICAL_FRONT, BatchPlanner.CANONICAL_UP,
 							request.flipMode, ids, problems, null, layout,
 						)
-						val result = ObjectLinkedOpenHashSet<ResourceLocation>()
+						val result = ObjectLinkedOpenHashSet<Identifier>()
 						for ((val hatch, val state) in candidates) {
 							if (hatch) result.add(BuiltInRegistries.BLOCK.getKey(state.block))
 						}
@@ -70,7 +70,7 @@ internal class HatchMenu(private val definition: MultiblockMachineDefinition, pr
 				}
 			}
 			for ([id, addresses] in positions) {
-				val label = BuiltInRegistries.BLOCK.get(id).name.copy().append(" × ${addresses.size}")
+				val label = BuiltInRegistries.BLOCK.getValue(id).name.copy().append(" × ${addresses.size}")
 				list.item(label, id, addresses.all { state.hatches[it] == id }) {
 					for (address in addresses) state.hatches[address] = id
 					state.noHatchMode = false

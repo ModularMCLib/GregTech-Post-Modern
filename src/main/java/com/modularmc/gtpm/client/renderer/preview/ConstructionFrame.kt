@@ -6,14 +6,12 @@ import com.modularmc.gtpm.api.multiblock.preview.ConstructionPhase.*
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.renderer.LightTexture
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
@@ -33,7 +31,6 @@ internal inline fun PoseStack.withPose(draw: PoseStack.() -> Unit) {
 }
 
 /** The four walls share one vertical layout, including at the corners of non-square footprints. */
-@OnlyIn(Dist.CLIENT)
 internal object ConstructionFrame {
 	private const val BLACK = 0x111519
 	private val yellow = Ink(0xffcd20, 0xffe33e, 0xa9610b)
@@ -87,7 +84,7 @@ internal object ConstructionFrame {
 		fun wall(px: Double, pz: Double, angle: Float, width: Float, facing: Boolean) = pose.withPose {
 			translate(px, center.y, pz)
 			mulPose(Axis.YP.rotationDegrees(if (inside) angle + 180f else angle))
-			val quads = buffers.getBuffer(RenderType.debugQuads())
+			val quads = buffers.getBuffer(RenderTypes.debugQuads())
 			// Observers see an empty frame, so keep the far edges visible without repeating the label.
 			if (!inside && !facing) return@withPose border(quads, width, height, alpha / 2)
 			border(quads, width, height, alpha)
@@ -99,7 +96,7 @@ internal object ConstructionFrame {
 				chevron(matrix, quads, side * marker, 0f, side * size * 0.018f, color)
 				chevron(matrix, quads, side * (marker + size * 0.032f), 0f, side * size * 0.018f, tint or ((alpha * 3 / 5) shl 24))
 			}
-			buffers.endBatch(RenderType.debugQuads())
+			buffers.endBatch(RenderTypes.debugQuads())
 			translate(0f, 0f, 0.002f)
 			scale(scale, -scale, scale)
 			text(this, buffers, font, label, labelWidth, color, shade)
@@ -108,7 +105,7 @@ internal object ConstructionFrame {
 		fun cap(y: Double) = pose.withPose {
 			translate(center.x, y, center.z)
 			mulPose(Axis.XP.rotationDegrees(90f))
-			border(buffers.getBuffer(RenderType.debugQuads()), x, z, alpha)
+			border(buffers.getBuffer(RenderTypes.debugQuads()), x, z, alpha)
 		}
 		if (inside || box.maxY <= 0) cap(box.maxY)
 		if (inside || box.minY >= 0) cap(box.minY)
@@ -122,7 +119,7 @@ internal object ConstructionFrame {
 	private fun text(pose: PoseStack, buffers: MultiBufferSource, font: Font, label: Component, width: Int, color: Int, shade: Int) {
 		// A narrow, hue-matched outline leaves the gaps between strokes transparent.
 		fun glyphs(dx: Float, dy: Float, argb: Int) {
-			font.drawInBatch(label, dx - width * 0.5f, dy - font.lineHeight * 0.5f, argb, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT)
+			font.drawInBatch(label, dx - width * 0.5f, dy - font.lineHeight * 0.5f, argb, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightCoordsUtil.FULL_BRIGHT)
 		}
 		glyphs(-0.32f, 0f, shade)
 		glyphs(0.32f, 0f, shade)

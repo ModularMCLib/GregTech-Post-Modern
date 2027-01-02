@@ -12,7 +12,7 @@ import com.modularmc.registrate.localization.annotation.ZhCN
 
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps
 import it.unimi.dsi.fastutil.objects.ObjectArrayList
@@ -187,9 +187,9 @@ internal object PredicateForm {
 		if (ids.isNotEmpty()) {
 			for ([index, id] in ids.withIndex()) {
 				if (index > 0) row.append(", ")
-				val key = ResourceLocation.tryParse(id)
+				val key = Identifier.tryParse(id)
 				if (key != null && BuiltInRegistries.BLOCK.containsKey(key)) {
-					row.append(BuiltInRegistries.BLOCK.get(key).name)
+					row.append(BuiltInRegistries.BLOCK.getValue(key).name)
 				} else {
 					row.append(id)
 				}

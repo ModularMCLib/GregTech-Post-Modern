@@ -45,10 +45,10 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 import com.modularmc.registrate.localization.annotation.ZhCN
 
-import net.minecraft.Util
+import net.minecraft.util.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -69,7 +69,7 @@ import kotlin.math.min
 
 /** A client-only workspace. Changing the preview never bakes the selected size into an exported definition. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.export")
-class StructureExportPage private constructor(machine: ResourceLocation?, private val selection: StructureExporterBehavior.Selection) : UIElement() {
+class StructureExportPage private constructor(machine: Identifier?, private val selection: StructureExporterBehavior.Selection) : UIElement() {
 	private val options = MultiblockOptions()
 	private val title = label(6, 7, 180, Component.translatable("item.gtpm.structure_exporter"))
 	private val bar = ExportBar(::write)
@@ -160,7 +160,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	init {
 		setOverflowVisible(true)
 		scanning = selection.scanSelected || machine == null
-		owner = machine?.let { GTRegistries.MACHINES.get(it) as? MultiblockMachineDefinition }
+		owner = machine?.let { GTRegistries.MACHINES.getValue(it) as? MultiblockMachineDefinition }
 		bound = owner != null
 		info = owner?.let(::MultiblockInfo)
 		style.backgroundTexture(GuiTextures.BACKGROUND)
@@ -668,7 +668,7 @@ class StructureExportPage private constructor(machine: ResourceLocation?, privat
 	}
 
 	companion object {
-		fun create(machine: ResourceLocation?, selection: StructureExporterBehavior.Selection): UI {
+		fun create(machine: Identifier?, selection: StructureExporterBehavior.Selection): UI {
 			val root = StructureExportPage(machine, selection)
 			return UI.of(root, root::resize)
 		}

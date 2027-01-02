@@ -1,33 +1,50 @@
 package com.modularmc.gtpm.client.gui.fancy;
 
+import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.UITemplate;
 import com.modularmc.gtpm.api.gui.element.GTSceneElement;
 import com.modularmc.gtpm.api.gui.fancy.DirectionalFaceClickTracker;
 import com.modularmc.gtpm.api.machine.MetaMachine;
 import com.modularmc.gtpm.api.machine.feature.DirectionalAutoOutputMachine;
 
-import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook;
+import com.lowdragmc.lowdraglib2.client.scene.SceneRenderContext;
 import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer;
+import com.lowdragmc.lowdraglib2.client.utils.RenderUtils;
+import com.lowdragmc.lowdraglib2.editor.ui.sceneeditor.sceneobject.utils.TransformGizmo;
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent;
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext;
 import com.lowdragmc.lowdraglib2.utils.data.BlockPosFace;
 import com.lowdragmc.lowdraglib2.utils.virtuallevel.TrackedDummyWorld;
+import com.lowdragmc.lowdraglib2.utils.virtuallevel.WrappedBlockAndTintGetter;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.block.FluidRenderer;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import org.jetbrains.annotations.Nullable;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import org.joml.Matrix4f;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.BiPredicate;
@@ -35,7 +52,7 @@ import java.util.function.BiPredicate;
 /**
  * Client-only construction and interaction adapter for LDLib2 directional scenes.
  */
-@OnlyIn(Dist.CLIENT)
+@EventBusSubscriber(modid = GTPM.MOD_ID, value = Dist.CLIENT)
 public final class DirectionalSceneFactory {
 
     private static final int ITEM_AUTO_OUTPUT_COLOR = 0xffff6e0f;
@@ -57,7 +74,7 @@ public final class DirectionalSceneFactory {
                 .setRenderSelect(false)
                 .setRenderedCore(List.of(machinePos), null);
 
-        var renderer = scene.getRenderer();
+        WorldSceneRenderer renderer = scene.getRenderer();
         if (renderer == null) {
             throw new IllegalStateException("LDLib2 directional scene did not create a renderer.");
         }
@@ -69,9 +86,9 @@ public final class DirectionalSceneFactory {
             throw new IllegalStateException("LDLib2 directional scene did not create a tracked world.");
         }
         dummyWorld.setBlockFilter(pos -> pos.equals(machinePos) || adjacentPositions.contains(pos));
-        renderer.addRenderedBlocks(adjacentPositions, new AdditiveRenderHook());
+        DirectionalNeighbors.attach(renderer, adjacentPositions);
         if (output != null) {
-            scene.setAfterWorldRender(ignored -> renderOutputs(scene, machinePos, output));
+            scene.setOverlay(context -> renderOutputs(context, machinePos, output));
         }
 
         LocalPlayer player = Minecraft.getInstance().player;
@@ -87,37 +104,132 @@ public final class DirectionalSceneFactory {
         return List.of(pos.above(), pos.below(), pos.north(), pos.south(), pos.east(), pos.west());
     }
 
-    private static void renderOutputs(GTSceneElement scene, BlockPos machinePos, DirectionalAutoOutputMachine output) {
-        renderItemOutput(scene, machinePos, output);
-        renderFluidOutput(scene, machinePos, output);
+    private static void renderOutputs(SceneRenderContext context, BlockPos machinePos, DirectionalAutoOutputMachine output) {
+        renderItemOutput(context, machinePos, output);
+        renderFluidOutput(context, machinePos, output);
     }
 
-    private static void renderItemOutput(GTSceneElement scene, BlockPos machinePos,
+    private static void renderItemOutput(SceneRenderContext context, BlockPos machinePos,
                                          DirectionalAutoOutputMachine output) {
         Direction outputDirection = output.getItemOutputDirection();
         if (outputDirection == null) {
             return;
         }
         int color = output.isAutoOutputItems() ? ITEM_AUTO_OUTPUT_COLOR : ITEM_OUTPUT_COLOR;
-        scene.drawFacingBorder(new PoseStack(), new BlockPosFace(machinePos, outputDirection), color, 1);
+        drawFacingBorder(context, machinePos, outputDirection, color, 1);
     }
 
-    private static void renderFluidOutput(GTSceneElement scene, BlockPos machinePos,
+    private static void renderFluidOutput(SceneRenderContext context, BlockPos machinePos,
                                           DirectionalAutoOutputMachine output) {
         Direction outputDirection = output.getFluidOutputDirection();
         if (outputDirection == null) {
             return;
         }
         int color = output.isAutoOutputFluids() ? FLUID_AUTO_OUTPUT_COLOR : FLUID_OUTPUT_COLOR;
-        scene.drawFacingBorder(new PoseStack(), new BlockPosFace(machinePos, outputDirection), color, 2);
+        drawFacingBorder(context, machinePos, outputDirection, color, 2);
     }
 
-    private static final class AdditiveRenderHook implements ISceneBlockRenderHook {
+    // LDLib2 draws selection at the edge. Leave a one-pixel gap before each output ring.
+    private static void drawFacingBorder(SceneRenderContext context, BlockPos pos, Direction face, int color, int ring) {
+        var pose = context.poseStack();
+        pose.pushPose();
+        RenderUtils.moveToFace(pose, pos.getX(), pos.getY(), pos.getZ(), face);
+        RenderUtils.rotateToFace(pose, face, null);
+        pose.scale(1f / 16, 1f / 16, 1);
+        pose.translate(-8, -8, 0);
+        var vertices = context.bufferSource().getBuffer(TransformGizmo.POSITION_COLOR_NO_DEPTH);
+        var matrix = pose.last().pose();
+        int start = 2 * ring;
+        int end = 16 - start;
+        strip(vertices, matrix, color, start, start, end, start + 1);
+        strip(vertices, matrix, color, start, end - 1, end, end);
+        strip(vertices, matrix, color, start, start + 1, start + 1, end - 1);
+        strip(vertices, matrix, color, end - 1, start + 1, end, end - 1);
+        pose.popPose();
+    }
 
-        @Override
-        public void apply(RenderType layer) {
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
+    private static void strip(VertexConsumer vertices, Matrix4f matrix, int color, int x0, int y0, int x1, int y1) {
+        vertices.addVertex(matrix, x0, y0, 0).setColor(color);
+        vertices.addVertex(matrix, x0, y1, 0).setColor(color);
+        vertices.addVertex(matrix, x1, y1, 0).setColor(color);
+        vertices.addVertex(matrix, x0, y0, 0).setColor(color);
+        vertices.addVertex(matrix, x1, y1, 0).setColor(color);
+        vertices.addVertex(matrix, x1, y0, 0).setColor(color);
+    }
+
+    @SubscribeEvent
+    public static void registerPipeline(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(DirectionalNeighbors.PIPELINE);
+    }
+
+    /** Draws the six neighboring blocks additively without changing the machine's own scene pipeline. */
+    @NullMarked
+    private static final class DirectionalNeighbors {
+
+        private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+                .withLocation(GTPM.id("pipeline/directional_neighbors"))
+                .withShaderDefine("ALPHA_CUTOUT", 0.01f)
+                .withColorTargetState(new ColorTargetState(BlendFunction.ADDITIVE))
+                .build();
+
+        private final RenderType renderType;
+        private final List<BlockPos> positions;
+        private final WrappedBlockAndTintGetter region;
+
+        private DirectionalNeighbors(WorldSceneRenderer renderer, List<BlockPos> positions) {
+            var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+            renderType = RenderType.create("gtpm_directional_neighbors",
+                    RenderSetup.builder(PIPELINE).useLightmap().withTexture("Sampler0", atlas.location())
+                            .createRenderSetup());
+            this.positions = positions;
+            this.region = new WrappedBlockAndTintGetter(renderer.world);
+        }
+
+        private static void attach(WorldSceneRenderer renderer, List<BlockPos> positions) {
+            var neighbors = new DirectionalNeighbors(renderer, positions);
+            renderer.setAfterBuiltinSubmit(neighbors::submitBlockEntities);
+            renderer.setAfterTranslucentDispatch(neighbors::drawBlocks);
+        }
+
+        private void submitBlockEntities(SceneRenderContext context) {
+            var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
+            var pose = context.poseStack();
+            for (var pos : positions) {
+                var entity = region.getBlockEntity(pos);
+                if (entity == null) continue;
+                var state = dispatcher.tryExtractRenderState(entity, context.partialTicks(), null, null);
+                if (state == null) continue;
+                pose.pushPose();
+                pose.translate(pos.getX(), pos.getY(), pos.getZ());
+                dispatcher.submit(state, pose, context.submitStorage(), context.cameraState());
+                pose.popPose();
+            }
+        }
+
+        private void drawBlocks(SceneRenderContext context) {
+            var client = Minecraft.getInstance();
+            var models = client.getModelManager();
+            var blocks = new ModelBlockRenderer(client.options.ambientOcclusion().get(), true, client.getBlockColors());
+            var fluids = new FluidRenderer(models.getFluidStateModelSet());
+            var vertices = context.bufferSource().getBuffer(renderType);
+            for (var pos : positions) {
+                var state = region.getBlockState(pos);
+                if (state.getRenderShape() == RenderShape.MODEL) {
+                    blocks.tesselateBlock(vertices::putBlockBakedQuad, pos.getX(), pos.getY(), pos.getZ(), region, pos,
+                            state, models.getBlockStateModelSet().get(state), state.getSeed(pos));
+                }
+                var fluid = state.getFluidState();
+                if (fluid.isEmpty()) continue;
+                // Fluids emit section-local vertices. The scene camera expects world coordinates.
+                var translated = new WorldSceneRenderer.VertexConsumerWrapper(vertices);
+                translated.addOffset(pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
+                FluidRenderer.Output output = layer -> translated;
+                var custom = models.getFluidStateModelSet().get(fluid).customRenderer();
+                if (custom == null || !custom.renderFluid(fluids, fluid, region, pos, output, state)) {
+                    fluids.tesselate(region, pos, output, state, fluid);
+                }
+            }
+            context.bufferSource().endBatch(renderType);
         }
     }
 
@@ -135,31 +247,18 @@ public final class DirectionalSceneFactory {
         }
 
         @Override
-        public void renderBlockOverLay(WorldSceneRenderer renderer) {
-            // The last neighbouring block layer uses ONE + ONE. Restore alpha blending before drawing the
-            // outlines and the rest of the machine UI, including any empty inventory slots.
-            RenderSystem.defaultBlendFunc();
-            var ui = getModularUI();
-            var hit = isHover() && ui != null ? pickMachine(ui.getLastMouseX(), ui.getLastMouseY()) : null;
+        public void drawBackgroundAdditional(IGUIContext context) {
+            if (!(context instanceof GUIContext guiContext)) return;
+            var hit = isHover() ? pickMachine(guiContext.localMouseX, guiContext.localMouseY) : null;
             lastHoverPosFace = faceOf(hit);
-            lastHoverItem = null;
-            if (hit != null && ui.player != null) {
-                var state = renderer.world.getBlockState(machinePos);
-                lastHoverItem = state.getBlock().getCloneItemStack(state, hit, renderer.world, machinePos, ui.player);
-            }
-            var highlighted = dragging ? lastClickPosFace : lastHoverPosFace;
-            if (renderFacing && lastSelectedPosFace != null) {
-                drawFacingBorder(new PoseStack(), lastSelectedPosFace, 0xff00ff00);
-            }
-            if (renderFacing && highlighted != null && !highlighted.equals(lastSelectedPosFace)) {
-                drawFacingBorder(new PoseStack(), highlighted, 0xffffffff);
-            }
-            if (afterWorldRender != null) afterWorldRender.accept(this);
+            lastHoverItem = hit == null ? null :
+                    dummyWorld.getBlockState(machinePos).getCloneItemStack(dummyWorld, machinePos, false);
         }
 
         // LDLib updates its depth pick after the overlay pass. Trace the current pointer against the machine
         // shape directly, using the same perspective camera for hover, press and release.
         private @Nullable BlockHitResult pickMachine(float mouseX, float mouseY) {
+            WorldSceneRenderer renderer = getRenderer();
             if (renderer == null || dummyWorld == null || getContentWidth() <= 0 || getPaddingHeight() <= 0) {
                 return null;
             }

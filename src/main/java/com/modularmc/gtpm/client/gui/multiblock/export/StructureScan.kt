@@ -67,7 +67,7 @@ internal data class StructureScan(val owner: MultiblockMachineDefinition, val or
 
 		fun capture(level: Level, selection: StructureExporterBehavior.Selection): StructureScan {
 			(val first, val second, val dimension, val marked = controller) = selection
-			if (first == null || second == null || level.dimension().location() != dimension) {
+			if (first == null || second == null || level.dimension().identifier() != dimension) {
 				throw invalid(DIMENSION)
 			}
 			val min = BlockPos.min(first, second)

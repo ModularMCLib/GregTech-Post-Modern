@@ -16,14 +16,14 @@ public final class ProjectedSize {
     private final float scale;
 
     public ProjectedSize(Camera camera, Matrix4fc projection, int height) {
-        var origin = camera.getPosition();
+        var origin = camera.position();
         x = origin.x;
         y = origin.y;
         z = origin.z;
-        var look = camera.getLookVector();
-        lookX = look.x;
-        lookY = look.y;
-        lookZ = look.z;
+        var look = camera.forwardVector();
+        lookX = look.x();
+        lookY = look.y();
+        lookZ = look.z();
         scale = height * Math.abs(projection.m11()) * 0.5f;
     }
 

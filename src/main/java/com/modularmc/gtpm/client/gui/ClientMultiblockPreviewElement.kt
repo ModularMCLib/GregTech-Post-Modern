@@ -1,25 +1,21 @@
 package com.modularmc.gtpm.client.gui
 
-import com.modularmc.gtpm.GTPM
-import com.modularmc.gtpm.api.block.MetaMachineBlock
-import com.modularmc.gtpm.api.block.property.GTBlockStateProperties
-import com.modularmc.gtpm.api.data.RotationState
-import com.modularmc.gtpm.api.gui.GuiTextures
-import com.modularmc.gtpm.api.gui.UITemplate
-import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTItemSlotElement
-import com.modularmc.gtpm.api.gui.element.GTLabelElement
-import com.modularmc.gtpm.api.gui.element.GTScrollerViewElement
-import com.modularmc.gtpm.api.gui.texture.IGuiTexture
-import com.modularmc.gtpm.api.machine.MachineDefinition
-import com.modularmc.gtpm.api.machine.multiblock.MultiblockControllerMachine
-import com.modularmc.gtpm.api.multiblock.MultiblockBlockInfo
-import com.modularmc.gtpm.api.multiblock.MultiblockPreviewLevel
-import com.modularmc.gtpm.api.multiblock.autobuild.plan.CellAction
-import com.modularmc.gtpm.api.multiblock.preview.PreviewVisibility
-import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure
-import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.Contribution
-import com.modularmc.gtpm.api.multiblock.util.RelativeDirection
+//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
+
+import com.modularmc.gtpm.*
+import com.modularmc.gtpm.api.block.*
+import com.modularmc.gtpm.api.block.property.*
+import com.modularmc.gtpm.api.data.*
+import com.modularmc.gtpm.api.gui.*
+import com.modularmc.gtpm.api.gui.element.*
+import com.modularmc.gtpm.api.gui.texture.*
+import com.modularmc.gtpm.api.machine.*
+import com.modularmc.gtpm.api.machine.multiblock.*
+import com.modularmc.gtpm.api.multiblock.*
+import com.modularmc.gtpm.api.multiblock.autobuild.plan.*
+import com.modularmc.gtpm.api.multiblock.preview.*
+import com.modularmc.gtpm.api.multiblock.preview.ResolvedStructure.*
+import com.modularmc.gtpm.api.multiblock.util.*
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.action
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.danger
 import com.modularmc.gtpm.client.gui.multiblock.MultiblockWidgets.icon
@@ -32,29 +28,22 @@ import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Compa
 import com.modularmc.gtpm.client.gui.multiblock.selection.EmptyCellOverlay.Companion.unrestricted
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewMenu.Companion.text
 import com.modularmc.gtpm.client.gui.multiblock.selection.PreviewSelection.Companion.scenePosition
-import com.modularmc.gtpm.client.gui.multiblock.terminal.ActionCounts
-//import com.modularmc.gtpm.integration.emi.gui.EmiIngredient
-import com.modularmc.gtpm.integration.jei.gui.JeiIngredient
-import com.modularmc.gtpm.integration.xei.GTXEIHelper
-
+import com.modularmc.gtpm.client.gui.multiblock.terminal.*
+import com.modularmc.gtpm.integration.jei.gui.*
+import com.modularmc.gtpm.integration.xei.*
 import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
-
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.renderer.RenderType
 import net.minecraft.core.BlockPos
 import net.minecraft.core.BlockPos.MutableBlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.state.BlockState
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
-
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
 import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -64,34 +53,29 @@ import com.lowdragmc.lowdraglib2.gui.ui.data.TextWrap
 import com.lowdragmc.lowdraglib2.gui.ui.elements.*
 import com.lowdragmc.lowdraglib2.gui.ui.event.HoverTooltips
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvent
-import com.lowdragmc.lowdraglib2.gui.ui.event.UIEventListener
 import com.lowdragmc.lowdraglib2.gui.ui.event.UIEvents
-import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.IGUIContext
 import com.lowdragmc.lowdraglib2.gui.ui.style.BasicStyle
 import com.lowdragmc.lowdraglib2.gui.ui.style.LayoutStyle
-import com.mojang.blaze3d.pipeline.RenderCall
-import com.mojang.blaze3d.systems.RenderSystem
 import dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton
 import dev.vfyjxf.taffy.style.TaffyPosition
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongArrayList
 import it.unimi.dsi.fastutil.longs.LongList
-import it.unimi.dsi.fastutil.objects.*
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap
+import it.unimi.dsi.fastutil.objects.ObjectArrayList
+import it.unimi.dsi.fastutil.objects.ObjectImmutableList
+import it.unimi.dsi.fastutil.objects.ObjectList
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW
-
-import java.util.function.BiConsumer
 import java.util.function.Consumer
-import java.util.function.Supplier
 import kotlin.math.*
 
 /**
  * Client-owned scene, focus/layer controls and paged materials for one preview window.
  */
 @TransPrefix(valuePrefix = "gtpm.multiblock")
-@OnlyIn(Dist.CLIENT)
 class ClientMultiblockPreviewElement(width: Int, height: Int, private var state: PreviewVisibility, private val showAvailability: Boolean) : UIElement() {
 	private var previewLevel: MultiblockPreviewLevel
 	private var sourceLevel: Level?
@@ -105,7 +89,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private val scene: PreviewScene
 	private val materialViewport: GTScrollerViewElement
 	private val predicateViewport = UIElement()
-	private val predicateItems: Object2ObjectMap<GTItemSlotElement, ObjectList<ItemStack>> =
+	private val predicateItems =
 		Object2ObjectLinkedOpenHashMap<GTItemSlotElement, ObjectList<ItemStack>>()
 	private var updateJEIMaterial: Consumer<ItemStack>? = null
 	private var updateJEIPredicate: Consumer<ItemStack>? = null
@@ -119,8 +103,8 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	@field:VariantZhCN("required", "需求：%s")
 	@field:VariantEnUS("structure", "  %s: %s")
 	@field:VariantZhCN("structure", "  %s：%s")
-	private val materialSlots: ObjectList<GTItemSlotElement> = ObjectArrayList<GTItemSlotElement>()
-	private var materialCandidates: ObjectList<ObjectList<ItemStack>> = ObjectList.of<ObjectList<ItemStack>>()
+	private val materialSlots = ObjectArrayList<GTItemSlotElement>()
+	private var materialCandidates = ObjectList.of<ObjectList<ItemStack>>()
 
 	@field:VariantEnUS("preview.button.structure", "One")
 	@field:VariantZhCN("preview.button.structure", "聚焦")
@@ -193,7 +177,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	@field:VariantZhCN("hatch_replaceable", "此处可以替换为舱室")
 	@field:VariantEnUS("direction", "Required direction: %s")
 	@field:VariantZhCN("direction", "要求方向：%s")
-	private val sceneCells: Long2ObjectMap<ResolvedStructure.Cell> = Long2ObjectOpenHashMap<ResolvedStructure.Cell>()
+	private val sceneCells = Long2ObjectOpenHashMap<ResolvedStructure.Cell>()
 	private val loadedPositions: LongList = LongArrayList()
 	private val selection = PreviewSelection()
 	private var links = TemplateLinks.EMPTY
@@ -232,14 +216,12 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	init {
 		// Cached recipe pages replace state on reset. All callbacks must read the live field.
-		getStyle().backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
-		layout(
-			Consumer { layout: LayoutStyle ->
-				layout.positionType(TaffyPosition.ABSOLUTE)
-				layout.width(width.toFloat())
-				layout.height(height.toFloat())
-			},
-		)
+		style.backgroundTexture(GuiTextures.BACKGROUND_INVERSE)
+		layout { layout: LayoutStyle ->
+			layout.positionType(TaffyPosition.ABSOLUTE)
+			layout.width(width.toFloat())
+			layout.height(height.toFloat())
+		}
 		setOverflowVisible(false)
 		val clientLevel: Level? = Minecraft.getInstance().level
 		checkNotNull(clientLevel) { "Cannot create a multiblock preview before the client level is loaded" }
@@ -254,26 +236,23 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 			width,
 			sceneHeight,
 			selection,
-			Runnable { this.selectionChanged() },
-			Consumer { point: Vector2f -> this.openMenu(point) },
+			{ this.selectionChanged() },
+			{ point: Vector2f -> this.openMenu(point) },
 		)
 		scene.setAllowXEILookup(false)
 		scene.setRenderFacing(false)
 		scene.setRenderSelect(false)
-		scene.setAfterWorldRender(
-			Consumer { ignored: Scene? ->
-				outlines.draw(
-					selection,
-					state.isHighlightHatches,
-					scene.activeVolume(),
-					scene.selectionMode(),
-				)
-			},
-		)
+		scene.setAfterWorldRender { ignored: Scene? ->
+			outlines.draw(
+				selection,
+				state.isHighlightHatches,
+				scene.activeVolume(),
+				scene.selectionMode(),
+			)
+		}
 		scene.addEventListener(
 			UIEvents.HOVER_TOOLTIPS,
-			UIEventListener { event: UIEvent -> this.addCellTooltips(event) },
-		)
+		) { event: UIEvent -> this.addCellTooltips(event) }
 		addChild(scene)
 		selectedCount.setFontSize(8f).setTextColor(ink()).setTextShadow(false)
 		selectedCount.setAllowHitTest(false)
@@ -284,35 +263,28 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		addChildren(selectedCount, linkedCount)
 
 		materialViewport = GTScrollerViewElement(4, height - MATERIAL_BAR_HEIGHT + 1, width - 8, 22)
-		materialViewport.scrollerStyle(
-			Consumer { style: ScrollerView.ScrollerViewStyle ->
-				style.mode(ScrollerMode.HORIZONTAL)
-					.horizontalScrollDisplay(ScrollDisplay.AUTO).verticalScrollDisplay(ScrollDisplay.NEVER)
-					.minScrollPixel(13f).maxScrollPixel(13f)
-			},
-		)
-		materialViewport.viewPort(
-			Consumer { port: UIElement ->
-				port.layout(Consumer { layout: LayoutStyle -> layout.paddingAll(0f) })
-					.style(Consumer { style: BasicStyle -> style.backgroundTexture(IGuiTexture.EMPTY) })
-			},
-		)
-		materialViewport.horizontalScroller(
-			Consumer { scroller: Scroller ->
-				scroller.layout.height(4f).marginTop(0f).flexShrink(0f).gapColumn(0f)
-				scroller.headButton(Consumer { button: Button -> button.setDisplay(false) })
-				scroller.tailButton(Consumer { button: Button -> button.setDisplay(false) })
-			},
-		)
+		materialViewport.scrollerStyle { style: ScrollerView.ScrollerViewStyle ->
+			style.mode(ScrollerMode.HORIZONTAL)
+				.horizontalScrollDisplay(ScrollDisplay.AUTO).verticalScrollDisplay(ScrollDisplay.NEVER)
+				.minScrollPixel(13f).maxScrollPixel(13f)
+		}
+		materialViewport.viewPort { port: UIElement ->
+			port.layout { layout: LayoutStyle -> layout.paddingAll(0f) }
+				.style { style: BasicStyle -> style.backgroundTexture(IGuiTexture.EMPTY) }
+		}
+		materialViewport.horizontalScroller { scroller: Scroller ->
+			scroller.layout.height(4f).marginTop(0f).flexShrink(0f).gapColumn(0f)
+			scroller.headButton { button: Button -> button.setDisplay(false) }
+			scroller.tailButton { button: Button -> button.setDisplay(false) }
+		}
 		materialViewport.viewPort.addEventListener(
 			UIEvents.MOUSE_DOWN,
-			UIEventListener { event: UIEvent -> this.startMaterialDrag(event) },
+			{ event: UIEvent -> this.startMaterialDrag(event) },
 			true,
 		)
 		materialViewport.viewPort.addEventListener(
 			UIEvents.DRAG_SOURCE_UPDATE,
-			UIEventListener { event: UIEvent -> this.dragMaterials(event) },
-		)
+		) { event: UIEvent -> this.dragMaterials(event) }
 		// The container survives material changes; per-slot recipe widgets would retain removed slots.
 //		if (GTPM.MODS.isEMILoaded()) {
 //			EmiIngredient.recipeItemSlot(materialViewport, Supplier { getHoveredItem(materialViewport) })
@@ -321,52 +293,47 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		if (GTPM.MODS.isJEILoaded()) {
 			updateJEIMaterial = JeiIngredient.recipeItemSlot(
 				materialViewport,
-				Supplier { getHoveredItem(materialViewport) },
-			)
+			) { getHoveredItem(materialViewport) }
 			updateJEIPredicate = JeiIngredient.recipeItemSlot(
 				predicateViewport,
-				Supplier { getHoveredItem(predicateViewport) },
-			)
+			) { getHoveredItem(predicateViewport) }
 		}
 		addChild(materialViewport)
 
-		val previous: GTButtonElement = navigationButton(4, 16, "previous", Runnable { moveLayer(-1) })
+		val previous: GTButtonElement = navigationButton(4, 16, "previous") { moveLayer(-1) }
 		icon(previous, GuiTextures.BUTTON_LEFT)
-		layerButton = navigationButton(22, 38, "layer", Runnable { moveLayer(if (state.isAllLayers) 1 else 0) })
-		val next: GTButtonElement = navigationButton(62, 16, "next", Runnable { moveLayer(1) })
+		layerButton = navigationButton(22, 38, "layer") { moveLayer(if (state.isAllLayers) 1 else 0) }
+		val next: GTButtonElement = navigationButton(62, 16, "next") { moveLayer(1) }
 		icon(next, GuiTextures.BUTTON_RIGHT)
 		focusButton = navigationButton(
 			width - 94,
 			24,
 			"focus",
-			Runnable {
-				state.focusNext()
-				rebuildRenderedCore(false)
-				updateNavigationText()
-			},
-		)
+		) {
+			state.focusNext()
+			rebuildRenderedCore(false)
+			updateNavigationText()
+		}
 		hatchButton = navigationButton(
 			width - 68,
 			31,
 			"hatches",
-			Runnable {
-				state.isHighlightHatches = !state.isHighlightHatches
-				updateNavigationText()
-			},
-		)
+		) {
+			state.isHighlightHatches = !state.isHighlightHatches
+			updateNavigationText()
+		}
 		hatchButton.setText(Component.translatable("gtpm.multiblock.preview.button.hatches"))
 		resetButton = navigationButton(
 			width - 35,
 			31,
 			"reset",
-			Runnable {
-				cameraControllerState?.let(::orientCamera)
-				state.showAllLayers()
-				clearSelection()
-				rebuildRenderedCore(true)
-				updateNavigationText()
-			},
-		)
+		) {
+			cameraControllerState?.let(::orientCamera)
+			state.showAllLayers()
+			clearSelection()
+			rebuildRenderedCore(true)
+			updateNavigationText()
+		}
 		resetButton.setText(Component.translatable("gtpm.multiblock.preview.button.reset"))
 		resetButton.style.tooltips(
 			Component.translatable("gtpm.multiblock.preview.tooltip.reset"),
@@ -377,23 +344,19 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		addChildren(previous, layerButton, next, focusButton, hatchButton, resetButton)
 
 		diagnosticLabel = GTLabelElement(8, height - MATERIAL_BAR_HEIGHT - 14, width - 16, 10, Component.empty())
-		diagnosticLabel.textStyle(
-			Consumer { style: TextElement.TextStyle ->
-				style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
-			},
-		)
+		diagnosticLabel.textStyle { style: TextElement.TextStyle ->
+			style.adaptiveWidth(false).adaptiveHeight(false).fontSize(8f)
+		}
 		diagnosticLabel.setTextColor(danger())
 		diagnosticLabel.setTextShadow(false)
 		diagnosticLabel.setTextWrap(TextWrap.HIDE)
 		diagnosticLabel.setAllowHitTest(false)
 		addChild(diagnosticLabel)
 
-		predicateViewport.layout(
-			Consumer { layout: LayoutStyle ->
-				layout.positionType(TaffyPosition.ABSOLUTE)
-					.left(4f).top((TOOLBAR_HEIGHT + 4).toFloat()).width(18f).height((sceneHeight - 8).toFloat())
-			},
-		)
+		predicateViewport.layout { layout: LayoutStyle ->
+			layout.positionType(TaffyPosition.ABSOLUTE)
+				.left(4f).top((TOOLBAR_HEIGHT + 4).toFloat()).width(18f).height((sceneHeight - 8).toFloat())
+		}
 		predicateViewport.setOverflowVisible(false)
 		predicateViewport.setAllowHitTest(false)
 		predicateViewport.setDisplay(false)
@@ -404,7 +367,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	fun resize(width: Int, height: Int) {
 		menu.close()
-		getLayout().width(width.toFloat()).height(height.toFloat())
+		layout.width(width.toFloat()).height(height.toFloat())
 		val sceneHeight: Int = height - TOOLBAR_HEIGHT - MATERIAL_BAR_HEIGHT
 		sceneAspect = width.toFloat() / sceneHeight
 		scene.layout.width(width.toFloat()).height(sceneHeight.toFloat())
@@ -425,7 +388,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	fun setFullscreen(fullscreen: Boolean) {
-		if (this.fullscreen && !fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(true)
+		if (this.fullscreen && !fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded) FTBSupport.setSidebarVisible(true)
 		this.fullscreen = fullscreen
 	}
 
@@ -454,7 +417,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		selection.clear()
 		links = TemplateLinks.EMPTY
 		state = PreviewVisibility(preview)
-		materialViewport.horizontalScroller.setNormalizedValue(0f)
+		materialViewport.horizontalScroller.normalizedValue = 0f
 		rebuildPreview(true)
 	}
 
@@ -511,10 +474,10 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		val definition: MachineDefinition = block.definition
 		val rotation = definition.rotationState
 		val front =
-			if (rotation == RotationState.NONE) Direction.NORTH else controllerState.getValue<Direction>(rotation.property)
+			if (rotation == RotationState.NONE) Direction.NORTH else controllerState.getValue(rotation.property)
 		val upwards =
-			if (controllerState.hasProperty<Direction>(GTBlockStateProperties.UPWARDS_FACING)) {
-				controllerState.getValue<Direction>(
+			if (controllerState.hasProperty(GTBlockStateProperties.UPWARDS_FACING)) {
+				controllerState.getValue(
 					GTBlockStateProperties.UPWARDS_FACING,
 				)
 			} else {
@@ -523,9 +486,9 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		val up = RelativeDirection.UP.getRelative(front, upwards, false)
 		val right = RelativeDirection.RIGHT.getRelative(front, upwards, false)
 		// Look at the controller's front, right and top in the same coordinate frame as the resolved structure.
-		val eye = Vector3f(front.getStepX().toFloat(), front.getStepY().toFloat(), front.getStepZ().toFloat()).mul(2f)
-			.add(right.getStepX().toFloat(), right.getStepY().toFloat(), right.getStepZ().toFloat())
-			.add(up.getStepX().toFloat(), up.getStepY().toFloat(), up.getStepZ().toFloat())
+		val eye = Vector3f(front.stepX.toFloat(), front.stepY.toFloat(), front.stepZ.toFloat()).mul(2f)
+			.add(right.stepX.toFloat(), right.stepY.toFloat(), right.stepZ.toFloat())
+			.add(up.stepX.toFloat(), up.stepY.toFloat(), up.stepZ.toFloat())
 		scene.setCameraYawAndPitch(
 			Math.toDegrees(atan2(eye.z.toDouble(), eye.x.toDouble())).toFloat(),
 			Math.toDegrees(atan2(eye.y.toDouble(), hypot(eye.x.toDouble(), eye.z.toDouble()))).toFloat(),
@@ -536,8 +499,8 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private fun displayState(cell: ResolvedStructure.Cell): BlockState {
 		val target = cell.renderState()
 		if (!showAvailability || !target.isAir) return target
-		val part = cell.representative()
-		return if (part.action == CellAction.CLEAR_FOR_AIR || part.action == CellAction.SKIP) part.installed ?: target else target
+		(val action, val installed) = cell.representative()
+		return if (action == CellAction.CLEAR_FOR_AIR || action == CellAction.SKIP) installed ?: target else target
 	}
 
 	private fun rebuildRenderedCore(resetCamera: Boolean) {
@@ -570,16 +533,16 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 				radiusSquared = max(radiusSquared, x * x + y * y + z * z)
 			}
 			val halfFov =
-				atan(tan(Math.toRadians((scene.getRenderer()!!.getFov() / 2).toDouble())) * min(1f, sceneAspect))
+				atan(checkNotNull(scene.getRenderer<WorldSceneRenderer>()).getViewHalfHeight(1f).toDouble() * min(1f, sceneAspect))
 			scene.setZoom((sqrt(radiusSquared) / sin(halfFov) * 1.1).toFloat())
 		}
 	}
 
 	private fun getHoveredItem(viewport: UIElement): ItemStack {
-		val ui = getModularUI() ?: return ItemStack.EMPTY
+		val ui = modularUI ?: return ItemStack.EMPTY
 		val hit = ui.ui.rootElement.hitTest(ui.getLastMouseX().toDouble(), ui.getLastMouseY().toDouble())
-		val hovered = if (hit == null) null else hit.getA()
-		return if (hovered is GTItemSlotElement && viewport.isAncestorOf(hovered)) hovered.getValue() else ItemStack.EMPTY
+		val hovered = hit?.getA()
+		return if (hovered is GTItemSlotElement && viewport.isAncestorOf(hovered)) hovered.value else ItemStack.EMPTY
 	}
 
 	fun clearCandidates() {
@@ -592,23 +555,19 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	fun addCandidates(items: ObjectList<ItemStack>, tooltips: ObjectList<Component>) {
 		if (items.isEmpty()) return
 		val slot = GTItemSlotElement()
-		slot.layout(
-			Consumer { layout: LayoutStyle ->
-				layout.positionType(TaffyPosition.ABSOLUTE).width(18f).height(18f)
-			},
-		)
+		slot.layout { layout: LayoutStyle ->
+			layout.positionType(TaffyPosition.ABSOLUTE).width(18f).height(18f)
+		}
 		slot.setCanPutItems(false).setCanTakeItems(false).setBackgroundTexture(GuiTextures.SLOT)
-		slot.setOnAddedTooltips(
-			BiConsumer { element: GTItemSlotElement?, tips: MutableList<Component> ->
-				tips.addAll(
-					tooltips,
-				)
-			},
-		)
+		slot.setOnAddedTooltips { element: GTItemSlotElement?, tips: MutableList<Component> ->
+			tips.addAll(
+				tooltips,
+			)
+		}
 		slot.setItem(items.first(), false)
-		predicateItems.put(slot, items)
+		predicateItems[slot] = items
 		predicateViewport.addChild(slot)
-		layoutCandidates(getSizeHeight().toInt())
+		layoutCandidates(sizeHeight.toInt())
 		predicateViewport.setDisplay(true)
 	}
 
@@ -630,13 +589,13 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		materialCandidates = state.preview.materials.stream()
 			.map<ObjectList<ItemStack>> { material: ResolvedStructure.Material ->
 				material.candidates().stream()
-					.map<ItemStack> { candidate: ItemStack ->
+					.map { candidate: ItemStack ->
 						candidate
 							.copyWithCount(min(material.required, Int.MAX_VALUE.toLong()).toInt())
 					}
-					.collect(ObjectImmutableList.toList<ItemStack>())
+					.collect(ObjectImmutableList.toList())
 			}
-			.collect(ObjectImmutableList.toList<ObjectList<ItemStack>>())
+			.collect(ObjectImmutableList.toList())
 		for (index in materialCandidates.indices) {
 			val slot = getSlot(index)
 			materialViewport.addScrollViewChild(slot)
@@ -646,17 +605,15 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	private fun getSlot(slotIndex: Int): GTItemSlotElement {
-		val slot = UITemplate.setBounds<GTItemSlotElement>(GTItemSlotElement(), slotIndex * 18, 0, 18, 18)
+		val slot = UITemplate.setBounds(GTItemSlotElement(), slotIndex * 18, 0, 18, 18)
 		slot.setIngredientIO(GTXEIHelper.input())
 		slot.setBackgroundTexture(GuiTextures.SLOT)
-		slot.setOnAddedTooltips(
-			BiConsumer { element: GTItemSlotElement?, tooltips: MutableList<Component> ->
-				addMaterialTooltips(
-					state.preview.materials.get(slotIndex),
-					tooltips,
-				)
-			},
-		)
+		slot.setOnAddedTooltips { element: GTItemSlotElement?, tooltips: MutableList<Component> ->
+			addMaterialTooltips(
+				state.preview.materials[slotIndex],
+				tooltips,
+			)
+		}
 		slot.xeiRecipeIngredient()
 		return slot
 	}
@@ -673,18 +630,18 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		if (range > 0) {
 			val scrollbar = materialViewport.horizontalScroller
 			val delta = materialViewport.viewPort.getLocalMouseNormal(event.deltaX, event.deltaY).x
-			scrollbar.setNormalizedValue(scrollbar.getNormalizedValue() - delta / range)
+			scrollbar.normalizedValue -= delta / range
 		}
 		event.hasHandler = true
 	}
 
-	private fun materialScrollRange(): Float = materialViewport.getContainerWidth() - materialViewport.viewPort.getContentWidth()
+	private fun materialScrollRange(): Float = materialViewport.getContainerWidth() - materialViewport.viewPort.contentWidth
 
 	private fun updateMaterialIcons(cycle: Long) {
 		for (i in materialSlots.indices) {
-			val values: ObjectList<ItemStack> = materialCandidates.get(i)
-			materialSlots.get(i).setItem(
-				if (values.isEmpty()) ItemStack.EMPTY else values.get((cycle % values.size).toInt()),
+			val values: ObjectList<ItemStack> = materialCandidates[i]
+			materialSlots[i].setItem(
+				if (values.isEmpty()) ItemStack.EMPTY else values[(cycle % values.size).toInt()],
 				false,
 			)
 		}
@@ -692,12 +649,12 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	private fun addMaterialTooltips(material: ResolvedStructure.Material, tooltips: MutableList<Component>) {
 		tooltips.add(Component.translatable("gtpm.multiblock.preview.material.required", material.required))
-		for (structure in material.structures) {
+		for ((val structureName, val required) in material.structures) {
 			tooltips.add(
 				Component.translatable(
 					"gtpm.multiblock.preview.material.structure",
-					structureName(structure.structureName),
-					structure.required,
+					structureName(structureName),
+					required,
 				),
 			)
 		}
@@ -712,7 +669,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	/** Open the same floating command surface from an explicit toolbar shortcut. */
 	fun openActions(anchor: UIElement, title: Component, actions: Consumer<PreviewMenu>) {
-		menu.open(anchor, 0f, anchor.getContentHeight(), title, actions)
+		menu.open(anchor, 0f, anchor.contentHeight, title, actions)
 	}
 
 	fun setSelectionColor(color: Int) {
@@ -727,8 +684,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	/** Snapshot only on command, preserving the most recently picked block as the edit source. */
 	fun selectedCells(): ObjectList<ResolvedStructure.Cell> {
-		val first = primaryCell()
-		if (first == null) return ObjectList.of<ResolvedStructure.Cell>()
+		val first = primaryCell() ?: return ObjectList.of()
 		val cells = ObjectArrayList<ResolvedStructure.Cell>(selection.positions().size)
 		cells.add(first)
 		val positions = selection.positions().iterator()
@@ -756,11 +712,10 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	private fun addCellTooltips(event: UIEvent) {
 		val hovered = scene.getLastHoverPosFace()
-		if (hovered == null || menu.getParent() != null) return
-		val cell = sceneCells.get(hovered.pos().asLong())
-		if (cell == null) return
-		val tooltips = ObjectArrayList<Component>()
-		val detail = Screen.hasShiftDown()
+		if (hovered == null || menu.parent != null) return
+		val cell = sceneCells.get(hovered.pos().asLong()) ?: return
+		val tooltips = ObjectArrayList<Any>()
+		val detail = Minecraft.getInstance().hasShiftDown()
 		val demolition = cell.demolitionTarget()
 		var name = if (spacesOnly) labelFor(cell) else displayState(cell).block.name
 		if (!detail && state.preview.availabilityKnown && !cell.conflict && !demolition) {
@@ -793,15 +748,15 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 						actionName(contribution),
 					),
 				)
-				val key = contribution.cellKey
+				(val unitIndex, val repetition, val innerSlice, val row, val column) = contribution.cellKey
 				tooltips.add(
 					Component.translatable(
 						"gtpm.multiblock.preview.cell.address",
-						key.unitIndex + 1,
-						key.repetition + 1,
-						key.innerSlice + 1,
-						key.row + 1,
-						key.column + 1,
+						unitIndex + 1,
+						repetition + 1,
+						innerSlice + 1,
+						row + 1,
+						column + 1,
 					)
 						.withStyle(ChatFormatting.GRAY),
 				)
@@ -820,7 +775,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		} else {
 			tooltips.add(Component.translatable("gtpm.multiblock.preview.cell.hint").withStyle(ChatFormatting.GRAY))
 		}
-		event.hoverTooltips = HoverTooltips(tooltips, null, null, ItemStack.EMPTY)
+		event.hoverTooltips = HoverTooltips(tooltips, null, null, null, ItemStack.EMPTY)
 	}
 
 	fun setOnSelectionChanged(changed: Runnable) {
@@ -831,7 +786,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	fun setSelectionLocked(locked: Boolean) {
 		if (scene.isSelectionLocked() == locked) return
 		scene.setSelectionLocked(locked)
-		for (control in getChildren()) {
+		for (control in children) {
 			if (control is GTButtonElement && control !== hatchButton) control.setActive(!locked)
 		}
 	}
@@ -891,26 +846,24 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 				if (scene.isSelectionLocked()) return@Consumer
 				val cell = primaryCell()
 				if (cell != null) {
-					list.item(if (spacesOnly) textFor("same") else text("same"), Runnable { selectSame(cell) })
+					list.item(if (spacesOnly) textFor("same") else text("same")) { selectSame(cell) }
 					if (state.isAllLayers) {
 						list.item(
 							text("only_layer"),
-							Runnable {
-								state.showLayer(cell.relativePos.y)
-								rebuildRenderedCore(false)
-								selectionChanged()
-								updateNavigationText()
-							},
-						)
+						) {
+							state.showLayer(cell.relativePos.y)
+							rebuildRenderedCore(false)
+							selectionChanged()
+							updateNavigationText()
+						}
 					}
 				}
 				if (!state.isAllLayers) {
 					list.item(
 						Component.translatable("gtpm.multiblock.preview.button.layer_all"),
-						Runnable { moveLayer(0) },
-					)
+					) { moveLayer(0) }
 				}
-				list.more(text("select"), Consumer { list: PreviewMenu -> this.selectionActions(list) })
+				list.more(text("select")) { list: PreviewMenu -> this.selectionActions(list) }
 			},
 		)
 	}
@@ -918,35 +871,31 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	private fun selectionActions(list: PreviewMenu) {
 		list.item(
 			text("all"),
-			Runnable {
-				selection.select(renderedPositions, PreviewSelection.Mode.REPLACE)
-				selectionChanged()
-			},
-		)
+		) {
+			selection.select(renderedPositions, PreviewSelection.Mode.REPLACE)
+			selectionChanged()
+		}
 		list.item(
 			text("invert"),
-			Runnable {
-				selection.select(renderedPositions, PreviewSelection.Mode.TOGGLE)
-				selectionChanged()
-			},
-		)
+		) {
+			selection.select(renderedPositions, PreviewSelection.Mode.TOGGLE)
+			selectionChanged()
+		}
 		list.item(
 			text("clear"),
-			Runnable {
-				selection.clear()
-				selectionChanged()
-			},
-		)
+		) {
+			selection.clear()
+			selectionChanged()
+		}
 		val cell = primaryCell()
 		if (cell != null && state.preview.structures.size > 1) {
 			list.item(
 				text("focus"),
-				Runnable {
-					state.focus(cell.representative().structureName)
-					rebuildRenderedCore(false)
-					updateNavigationText()
-				},
-			)
+			) {
+				state.focus(cell.representative().structureName)
+				rebuildRenderedCore(false)
+				updateNavigationText()
+			}
 		}
 	}
 
@@ -1042,7 +991,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		for (i in loadedPositions.indices) {
 			pos.set(loadedPositions.getLong(i))
 			val blockEntity = previewLevel.getBlockEntity(pos)
-			if (blockEntity != null && !blockEntity.isRemoved()) blockEntity.setRemoved()
+			if (blockEntity != null && !blockEntity.isRemoved) blockEntity.setRemoved()
 			previewLevel.removeBlock(pos, false)
 		}
 		loadedPositions.clear()
@@ -1055,9 +1004,8 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		if (iconCycle != cycle) {
 			iconCycle = cycle
 			updateMaterialIcons(cycle)
-			for (entry in predicateItems.object2ObjectEntrySet()) {
-				val items: ObjectList<ItemStack> = entry.value
-				entry.key.setItem(items.get((cycle % items.size).toInt()), false)
+			for ([key, items] in predicateItems.object2ObjectEntrySet()) {
+				key.setItem(items[(cycle % items.size).toInt()], false)
 			}
 		}
 		val currentLevel: Level? = Minecraft.getInstance().level
@@ -1069,8 +1017,8 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 		}
 	}
 
-	override fun drawBackgroundAdditional(context: GUIContext) {
-		if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(false)
+	override fun drawBackgroundAdditional(context: IGUIContext) {
+		if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded) FTBSupport.setSidebarVisible(false)
 		val volume = scene.activeVolume()
 		if (volume !== dragSize) {
 			dragSize = volume
@@ -1110,7 +1058,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	override fun onRemoved() {
-		if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded()) FTBSupport.setSidebarVisible(true)
+		if (fullscreen && GTPM.MODS.FTB_LIBRARY.isLoaded) FTBSupport.setSidebarVisible(true)
 		menu.close()
 		removed = true
 		releaseLoadedBlocks()
@@ -1122,8 +1070,7 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 	private object FTBSupport {
 		fun setSidebarVisible(visible: Boolean) {
-			val screen = Minecraft.getInstance().screen
-			if (screen == null) return
+			val screen = Minecraft.getInstance().screen ?: return
 			for (child in screen.children()) {
 				if (child is SidebarGroupGuiButton) {
 					child.visible = visible
@@ -1134,26 +1081,10 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 	}
 
 	private inner class PreviewCellRenderHook : ISceneBlockRenderHook {
-		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
+		override fun getColorMultiplier(world: Level, pos: BlockPos, state: BlockState): Int {
 			val cell = sceneCells.get(pos.asLong())
-			var red: Float
-			var green: Float
-			var blue: Float
-			if (cell.conflict) {
-				red = 1.0f
-				green = 0.18f
-				blue = 0.92f
-			} else {
-				blue = 1.0f
-				green = blue
-				red = green
-			}
-			if (!this@ClientMultiblockPreviewElement.state.isFocused(cell)) {
-				red *= 0.3f
-				green *= 0.3f
-				blue *= 0.3f
-			}
-			wrapper.setColorMultiplier(red, green, blue, 1f)
+			val color = if (cell.conflict) ARGB.colorFromFloat(1f, 1f, 0.18f, 0.92f) else -1
+			return if (this@ClientMultiblockPreviewElement.state.isFocused(cell)) color else ARGB.scaleRGB(color, 0.3f)
 		}
 	}
 
@@ -1170,16 +1101,12 @@ class ClientMultiblockPreviewElement(width: Int, height: Int, private var state:
 
 		private fun navigationButton(x: Int, width: Int, key: String, click: Runnable): GTButtonElement {
 			val button = action(x, 4, width, Component.empty(), click)
-			button.style.tooltips(Component.translatable("gtpm.multiblock.preview.tooltip." + key))
+			button.style.tooltips(Component.translatable("gtpm.multiblock.preview.tooltip.$key"))
 			return button
 		}
 
 		private fun runOnRenderThread(action: Runnable) {
-			if (RenderSystem.isOnRenderThread()) {
-				action.run()
-			} else {
-				RenderSystem.recordRenderCall(RenderCall { action.run() })
-			}
+			Minecraft.getInstance().execute(action)
 		}
 	}
 }

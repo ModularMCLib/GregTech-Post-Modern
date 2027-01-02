@@ -33,24 +33,22 @@ import com.modularmc.registrate.localization.annotation.TransPrefix
 import com.modularmc.registrate.localization.annotation.VariantEnUS
 import com.modularmc.registrate.localization.annotation.VariantZhCN
 
-import net.minecraft.client.Camera
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
-import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.renderer.state.level.CameraRenderState
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
+import net.minecraft.util.ARGB
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.Rotation
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.Vec3
-import net.neoforged.api.distmarker.Dist
-import net.neoforged.api.distmarker.OnlyIn
 
 import com.lowdragmc.lowdraglib2.client.scene.ISceneBlockRenderHook
-import com.lowdragmc.lowdraglib2.client.scene.WorldSceneRenderer
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import it.unimi.dsi.fastutil.ints.IntAVLTreeSet
@@ -62,10 +60,8 @@ import org.joml.Matrix4f
 
 /** Owns one world overlay on the render thread. The terminal supplies an already resolved server snapshot. */
 @TransPrefix(valuePrefix = "gtpm.multiblock.autobuild.terminal")
-@OnlyIn(Dist.CLIENT)
 object MultiblockInWorldRenderer {
 	private const val MAX_PATTERN_PUBLICATION_ATTEMPTS = 8
-	private val cameraView = Matrix4f()
 	private val modelView = Matrix4f()
 	private val visible = ObjectOpenHashSet<String>()
 	private val placement get() = active?.placement
@@ -182,15 +178,13 @@ object MultiblockInWorldRenderer {
 		PLACEMENT(0.35f, 1f, 0.78f, 0.9f),
 		;
 
-		override fun applyVertexConsumerWrapper(world: Level, pos: BlockPos, state: BlockState, wrapper: WorldSceneRenderer.VertexConsumerWrapper, layer: RenderType, partialTicks: Float) {
-			wrapper.setColorMultiplier(red, green, blue, alpha)
-		}
+		override fun getColorMultiplier(world: Level, pos: BlockPos, state: BlockState): Int = ARGB.colorFromFloat(alpha, red, green, blue)
 	}
 
 	@JvmStatic
 	fun cleanPreview() {
 		if (!RenderSystem.isOnRenderThread()) {
-			RenderSystem.recordRenderCall(::cleanPreview)
+			Minecraft.getInstance().execute(::cleanPreview)
 			return
 		}
 		val client = Minecraft.getInstance()
@@ -246,7 +240,7 @@ object MultiblockInWorldRenderer {
 	fun confirmPlacement() {
 		(val anchor, val front, val up, val preview, val collision) = placement ?: return
 		if (collision != ConstructionPhase.CLEAR) {
-			Minecraft.getInstance().player?.displayClientMessage(Component.translatable("gtpm.multiblock.construction.${collision.name.lowercase()}"), true)
+			Minecraft.getInstance().player?.sendOverlayMessage(Component.translatable("gtpm.multiblock.construction.${collision.name.lowercase()}"))
 			return
 		}
 		RPCPacketDistributor.rpcToServer("place_multiblock", anchor, front, up, preview.fingerprintValue)
@@ -327,7 +321,7 @@ object MultiblockInWorldRenderer {
 		val model = WorldPreview(source, anchor, preview.cells.size, placement = current)
 		// Keep the complete model inside the preview level even when the player's feet are near a build limit.
 		val shape = current.shape
-		current.meshY = model.world.minBuildHeight + (model.world.height - 1 - shape.low.y - shape.high.y) / 2
+		current.meshY = model.world.minY + (model.world.height - 1 - shape.low.y - shape.high.y) / 2
 		current.bounds = shape.at(BlockPos(0, current.meshY, 0), rotation)
 		for (cell in preview.cells) {
 			(val targetState, val action, val renderInfo) = cell.representative()
@@ -433,8 +427,8 @@ object MultiblockInWorldRenderer {
 	}
 
 	@JvmStatic
-	fun renderInWorldPreview(poseStack: PoseStack, camera: Camera, partialTicks: Float) {
-		val eye = camera.position
+	fun renderInWorldPreview(poseStack: PoseStack, camera: CameraRenderState, partialTicks: Float) {
+		val eye = camera.pos
 		ConstructionOverlays.render(poseStack, eye, partialTicks)
 		val model = active ?: return
 		val current = model.placement
@@ -442,12 +436,11 @@ object MultiblockInWorldRenderer {
 		val translation = offset.subtract(eye)
 		try {
 			poseStack.withPose {
-				cameraView.set(RenderSystem.getModelViewMatrix()).mul(last().pose())
 				translate(translation.x, translation.y, translation.z)
-				modelView.set(cameraView).translate(translation.x.toFloat(), translation.y.toFloat(), translation.z.toFloat())
+				modelView.set(RenderSystem.getModelViewMatrix()).mul(last().pose())
 				if (model.mesh.compile(modelView)) {
 					if (model.remainingTicks == -1) model.remainingTicks = model.duration
-					model.mesh.render(modelView, RenderSystem.getProjectionMatrix(), this, partialTicks, cameraView, translation)
+					model.mesh.drawWorld(modelView, this, camera, offset, partialTicks)
 				}
 			}
 			// The frame remains responsive while the mesh compiles over multiple frames.
@@ -497,7 +490,7 @@ object MultiblockInWorldRenderer {
 	private val lockedLabel = terminal("placement_locked")
 
 	@JvmStatic
-	fun renderPlacementHud(graphics: GuiGraphics) {
+	fun renderPlacementHud(graphics: GuiGraphicsExtractor) {
 		val client = Minecraft.getInstance()
 		if (client.screen != null) return
 		val current = placement ?: return
@@ -506,10 +499,11 @@ object MultiblockInWorldRenderer {
 		val palette = MachineUIStyles.palette()
 		val ink = palette.textColor
 		val accent = palette.fluidLabel()
+		val context = GUIContext.of(graphics, 0, 0, 0f)
 		if (locked && client.player?.isHolding(GTItems.TERMINAL.get()) != true) {
-			GuiTextures.BACKGROUND.draw(graphics, 0, 0, 7f, 7f, font.width(resumeHint) + 30, 21)
-			GuiTextures.BUTTON_LOCK.draw(graphics, 0, 0, 12f, 11f, 13, 13)
-			graphics.drawString(font, resumeHint, 29, 13, ink, false)
+			context.drawTexture(GuiTextures.BACKGROUND, 7f, 7f, font.width(resumeHint) + 30f, 21f)
+			context.drawTexture(GuiTextures.BUTTON_LOCK, 12f, 11f, 13f, 13f)
+			graphics.text(font, resumeHint, 29, 13, ink, false)
 			return
 		}
 		val status = if (locked) lockedLabel else movingLabel
@@ -526,39 +520,43 @@ object MultiblockInWorldRenderer {
 		val width = maxOf(152, first + second + last + 30, font.width(coords) + 50, hintWidth)
 		val right = width - 7
 		val footer = if (locked) 56 else 94
-		graphics.pose().withPose {
-			translate(7f, 7f, 0f)
+		val pose = context.pose
+		pose.pushPose()
+		try {
+			pose.translate(7f, 7f)
 			val scale = minOf(1f, (graphics.guiWidth() / 2f - 14f) / width)
-			scale(scale, scale, 1f)
-			GuiTextures.BACKGROUND.draw(graphics, 0, 0, 0f, 0f, width, footer + 21)
-			GuiTextures.BACKGROUND_INVERSE.draw(graphics, 0, 0, 6f, 23f, width - 12, 15)
+			pose.scale(scale, scale)
+			context.drawTexture(GuiTextures.BACKGROUND, 0f, 0f, width.toFloat(), footer + 21f)
+			context.drawTexture(GuiTextures.BACKGROUND_INVERSE, 6f, 23f, width - 12f, 15f)
 			val statusX = right - font.width(status)
-			icon.draw(graphics, 0, 0, statusX - 16f, 6f, 13, 13)
-			graphics.renderItem(controller, 5, 4)
-			graphics.drawString(font, font.substrByWidth(controller.hoverName, statusX - 43).string, 24, 9, ink, false)
-			graphics.drawString(font, status, statusX, 9, if (locked) accent else MultiblockWidgets.success(), false)
-			graphics.drawString(font, coords, 10, 27, ink, false)
-			graphics.drawString(font, angle, right - 3 - font.width(angle), 27, accent, false)
+			context.drawTexture(icon, statusX - 16f, 6f, 13f, 13f)
+			graphics.item(controller, 5, 4)
+			graphics.text(font, font.substrByWidth(controller.hoverName, statusX - 43).string, 24, 9, ink, false)
+			graphics.text(font, status, statusX, 9, if (locked) accent else MultiblockWidgets.success(), false)
+			graphics.text(font, coords, 10, 27, ink, false)
+			graphics.text(font, angle, right - 3 - font.width(angle), 27, accent, false)
 			if (locked) {
-				graphics.drawString(font, switchHint, 9, 43, ink, false)
+				graphics.text(font, switchHint, 9, 43, ink, false)
 			} else {
 				var y = 43
 				for ([modifier, action] in wheelActions) {
-					graphics.drawString(font, modifier + wheel, 9, y, accent, false)
-					graphics.drawString(font, action, right - 2 - font.width(action), y, ink, false)
+					graphics.text(font, modifier + wheel, 9, y, accent, false)
+					graphics.text(font, action, right - 2 - font.width(action), y, ink, false)
 					y += 12
 				}
 			}
 			fun action(x: Int, hint: Pair<Component, Component>) {
 				val [key, label] = hint
 				val keyWidth = font.width(key) + 8
-				GuiTextures.BUTTON.draw(graphics, 0, 0, x.toFloat(), footer.toFloat(), keyWidth, 15)
-				graphics.drawString(font, key, x + 4, footer + 3, ink, false)
-				graphics.drawString(font, label, x + keyWidth + 3, footer + 4, ink, false)
+				context.drawTexture(GuiTextures.BUTTON, x.toFloat(), footer.toFloat(), keyWidth.toFloat(), 15f)
+				graphics.text(font, key, x + 4, footer + 3, ink, false)
+				graphics.text(font, label, x + keyWidth + 3, footer + 4, ink, false)
 			}
 			action(7, toggle)
 			action((width + first - second - last) / 2, placeHint)
 			action(right - last, cancelHint)
+		} finally {
+			pose.popPose()
 		}
 	}
 }
