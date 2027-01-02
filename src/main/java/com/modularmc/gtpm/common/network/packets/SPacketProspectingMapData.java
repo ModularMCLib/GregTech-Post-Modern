@@ -8,7 +8,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -17,7 +17,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class SPacketProspectingMapData implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("prospecting_map_data");
+    public static final Identifier ID = GTPM.id("prospecting_map_data");
     public static final Type<SPacketProspectingMapData> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SPacketProspectingMapData> CODEC = StreamCodec
             .ofMember(SPacketProspectingMapData::encode, SPacketProspectingMapData::new);

@@ -16,7 +16,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.Level;
@@ -35,7 +35,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class SCPacketShareProspection implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("share_prospection");
+    public static final Identifier ID = GTPM.id("share_prospection");
     public static final Type<SCPacketShareProspection> TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, SCPacketShareProspection> CODEC = StreamCodec
             .ofMember(SCPacketShareProspection::encode, SCPacketShareProspection::new);
@@ -56,7 +56,7 @@ public class SCPacketShareProspection implements CustomPacketPayload {
         key = buf.readUtf();
         isDimCache = buf.readBoolean();
         dimension = buf.readResourceKey(Registries.DIMENSION);
-        data = buf.readJsonWithCodec(ExtraCodecs.JSON);
+        data = buf.readLenientJsonWithCodec(ExtraCodecs.JSON);
         first = buf.readBoolean();
     }
 
@@ -80,7 +80,7 @@ public class SCPacketShareProspection implements CustomPacketPayload {
                 }
 
                 Component playerName = senderInfo.getTabListDisplayName() != null ? senderInfo.getTabListDisplayName() :
-                        Component.literal(senderInfo.getProfile().getName());
+                        Component.literal(senderInfo.getProfile().name());
 
                 assert Minecraft.getInstance().player != null;
                 Minecraft.getInstance().player.sendSystemMessage(Component

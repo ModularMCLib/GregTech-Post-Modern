@@ -4,7 +4,7 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.gui.factory.GTDynamicItemSlotContainerMenu;
 import com.modularmc.gtpm.api.gui.slot.DynamicItemSlotOpeningToken;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -19,13 +19,13 @@ final class DynamicItemSlotPacketRoute {
     @Nullable
     static GTDynamicItemSlotContainerMenu resolveClient(IPayloadContext context,
                                                         DynamicItemSlotOpeningToken token,
-                                                        ResourceLocation packetId) {
+                                                        Identifier packetId) {
         Player player = context.player();
-        if (!player.level().isClientSide ||
+        if (!player.level().isClientSide() ||
                 !(player.containerMenu instanceof GTDynamicItemSlotContainerMenu menu) ||
                 menu.containerId != token.containerId()) {
             GTPM.LOGGER.warn("Ignoring dynamic item-slot packet {} for inactive client container {} from {}",
-                    packetId, token.containerId(), player.getGameProfile().getName());
+                    packetId, token.containerId(), player.getGameProfile().name());
             return null;
         }
         return menu;
@@ -34,12 +34,12 @@ final class DynamicItemSlotPacketRoute {
     @Nullable
     static GTDynamicItemSlotContainerMenu resolveServer(IPayloadContext context,
                                                         DynamicItemSlotOpeningToken token,
-                                                        ResourceLocation packetId) {
+                                                        Identifier packetId) {
         if (!(context.player() instanceof ServerPlayer player) ||
                 !(player.containerMenu instanceof GTDynamicItemSlotContainerMenu menu) ||
                 menu.containerId != token.containerId()) {
             GTPM.LOGGER.warn("Ignoring dynamic item-slot packet {} for inactive server container {} from {}",
-                    packetId, token.containerId(), context.player().getGameProfile().getName());
+                    packetId, token.containerId(), context.player().getGameProfile().name());
             return null;
         }
         return menu;

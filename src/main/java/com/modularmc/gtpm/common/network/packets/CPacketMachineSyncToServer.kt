@@ -14,15 +14,15 @@ import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.neoforged.neoforge.network.handling.IPayloadContext
 
-open class CPacketMachineSyncToServer private constructor(private val pos: BlockPos, private val blockEntityTypeId: ResourceLocation, private val data: SyncFieldData, private val traitTarget: MachineTraitTarget?) : CustomPacketPayload {
+open class CPacketMachineSyncToServer private constructor(private val pos: BlockPos, private val blockEntityTypeId: Identifier, private val data: SyncFieldData, private val traitTarget: MachineTraitTarget?) : CustomPacketPayload {
 
-	constructor(pos: BlockPos, blockEntityTypeId: ResourceLocation, data: SyncFieldData) : this(
+	constructor(pos: BlockPos, blockEntityTypeId: Identifier, data: SyncFieldData) : this(
 		pos,
 		blockEntityTypeId,
 		data,
@@ -31,14 +31,14 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 
 	constructor(buffer: RegistryFriendlyByteBuf) : this(
 		buffer.readBlockPos(),
-		buffer.readResourceLocation(),
+		buffer.readIdentifier(),
 		SyncFieldData.fromBytes(buffer.readByteArray()),
 		if (buffer.readBoolean()) MachineTraitTarget.decode(buffer) else null,
 	)
 
 	open fun encode(buffer: RegistryFriendlyByteBuf) {
 		buffer.writeBlockPos(pos)
-		buffer.writeResourceLocation(blockEntityTypeId)
+		buffer.writeIdentifier(blockEntityTypeId)
 		buffer.writeByteArray(data.toBytes())
 		buffer.writeBoolean(traitTarget != null)
 		traitTarget?.encode(buffer)
@@ -87,7 +87,7 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 			return
 		}
 
-		val currentBlockEntityTypeId: ResourceLocation = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.type)!!
+		val currentBlockEntityTypeId: Identifier = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.type)!!
 		if (!currentBlockEntityTypeId.equals(blockEntityTypeId)) {
 			GTPM.LOGGER.warn(
 				"Sync: rejecting block entity field update from {} because holder at {} changed",
@@ -191,13 +191,13 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 		return trait
 	}
 
-	private fun canInteract(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.canInteractWithBlock(pos, MAX_INTERACTION_DISTANCE)
+	private fun canInteract(player: ServerPlayer, pos: BlockPos): Boolean = !player.isSpectator && player.isWithinBlockInteractionRange(pos, MAX_INTERACTION_DISTANCE)
 
 	override fun type(): Type<CPacketMachineSyncToServer> = TYPE
 
 	companion object {
 		@JvmField
-		val ID: ResourceLocation = GTPM.id("machine_sync_to_server")
+		val ID: Identifier = GTPM.id("machine_sync_to_server")
 
 		@JvmField
 		val TYPE: Type<CPacketMachineSyncToServer> = Type(ID)
@@ -220,16 +220,16 @@ open class CPacketMachineSyncToServer private constructor(private val pos: Block
 		private const val MAX_INTERACTION_DISTANCE = 8.0
 	}
 
-	private class MachineTraitTarget(val machineDefinitionId: ResourceLocation, val index: Int, val className: String) {
+	private class MachineTraitTarget(val machineDefinitionId: Identifier, val index: Int, val className: String) {
 		fun encode(buffer: RegistryFriendlyByteBuf) {
-			buffer.writeResourceLocation(machineDefinitionId)
+			buffer.writeIdentifier(machineDefinitionId)
 			buffer.writeVarInt(index)
 			buffer.writeUtf(className)
 		}
 
 		companion object {
 			fun decode(buffer: RegistryFriendlyByteBuf): MachineTraitTarget = MachineTraitTarget(
-				buffer.readResourceLocation(),
+				buffer.readIdentifier(),
 				buffer.readVarInt(),
 				buffer.readUtf(),
 			)

@@ -6,14 +6,14 @@ import com.modularmc.gtpm.api.misc.ImageCache;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import org.jetbrains.annotations.NotNull;
 
 public class CPacketImageRequest implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("image_request");
+    public static final Identifier ID = GTPM.id("image_request");
     public static final Type<CPacketImageRequest> TYPE = new Type<>(ID);
     public static final StreamCodec<FriendlyByteBuf, CPacketImageRequest> CODEC = StreamCodec
             .ofMember(CPacketImageRequest::encode, CPacketImageRequest::new);

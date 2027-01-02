@@ -10,11 +10,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -23,7 +23,7 @@ import java.util.UUID;
 
 public class SCPacketMonitorGroupDataChange implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("spacket_monitor_group_data_change");
+    public static final Identifier ID = GTPM.id("spacket_monitor_group_data_change");
     public static final Type<SCPacketMonitorGroupDataChange> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SCPacketMonitorGroupDataChange> CODEC = StreamCodec
             .ofMember(SCPacketMonitorGroupDataChange::encode, SCPacketMonitorGroupDataChange::new);
@@ -115,9 +115,9 @@ public class SCPacketMonitorGroupDataChange implements CustomPacketPayload {
                     textConfigurationRevision, centralMonitor.getBlockPos());
             return false;
         }
-        IItemHandlerModifiable itemHandler = group.getItemStackHandler();
-        if (ItemStack.isSameItem(itemHandler.getStackInSlot(0), synchronizedStack)) {
-            itemHandler.setStackInSlot(0, synchronizedStack);
+        var itemHandler = group.getItemStackHandler();
+        if (ItemStack.isSameItem(ItemUtil.getStack(itemHandler, 0), synchronizedStack)) {
+            itemHandler.set(0, synchronizedStack);
             group.setTextConfigurationRevision(textConfigurationRevision);
             return true;
         }

@@ -8,7 +8,7 @@ import com.modularmc.gtpm.api.gui.slot.DynamicItemSlotSelection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -19,7 +19,7 @@ public record SPacketDynamicItemSlotSelectionToClient(DynamicItemSlotOpeningToke
                                                       DynamicItemSlotSelection selection)
         implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = GTPM.id("dynamic_item_slot_selection_to_client");
+    public static final Identifier ID = GTPM.id("dynamic_item_slot_selection_to_client");
     public static final Type<SPacketDynamicItemSlotSelectionToClient> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SPacketDynamicItemSlotSelectionToClient> CODEC = StreamCodec
             .ofMember(SPacketDynamicItemSlotSelectionToClient::encode,
