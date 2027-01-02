@@ -1,71 +1,29 @@
 package com.modularmc.gtpm.api.misc.forge;
 
-import com.modularmc.gtpm.common.data.GTDataComponents;
+import net.neoforged.neoforge.transfer.VoidingResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.templates.FluidHandlerItemStack;
+import java.util.Objects;
 
-import org.jetbrains.annotations.NotNull;
+/** A cell with no configured fluid destroys at most its configured amount per transfer. */
+public class VoidFluidHandlerItemStack extends VoidingResourceHandler<FluidResource> {
 
-/**
- * Implements an item that voids fluids
- */
-public class VoidFluidHandlerItemStack extends FluidHandlerItemStack {
+    private final long capacity;
 
-    /**
-     * Voids as much fluid as you can throw at it
-     *
-     * @param container The container itemStack.
-     */
-    public VoidFluidHandlerItemStack(@NotNull ItemStack container) {
-        this(container, Integer.MAX_VALUE);
-    }
-
-    /**
-     * Voids fluid a certain amount at a time
-     *
-     * @param container The container itemStack.
-     * @param capacity  max amount to void in each operation
-     */
-    public VoidFluidHandlerItemStack(@NotNull ItemStack container, final int capacity) {
-        super(GTDataComponents.FLUID_CONTENT, container, capacity);
+    public VoidFluidHandlerItemStack(long capacity) {
+        super(FluidResource.EMPTY);
+        this.capacity = capacity;
     }
 
     @Override
-    public FluidStack getFluid() {
-        return FluidStack.EMPTY;
+    public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        return (int) Math.min(capacity, super.insert(index, resource, amount, transaction));
     }
 
     @Override
-    protected void setFluid(FluidStack fluid) {
-        // No NBT tag
-    }
-
-    @Override
-    public int fill(FluidStack resource, FluidAction doFill) {
-        if (resource.isEmpty() || resource.getAmount() <= 0)
-            return 0;
-        return Math.min(this.capacity, resource.getAmount());
-    }
-
-    @Override
-    public FluidStack drain(FluidStack resource, FluidAction doDrain) {
-        return FluidStack.EMPTY;
-    }
-
-    @Override
-    public FluidStack drain(int maxDrain, FluidAction doDrain) {
-        return FluidStack.EMPTY;
-    }
-
-    @Override
-    public boolean canFillFluidType(FluidStack fluid) {
-        return true;
-    }
-
-    @Override
-    public boolean canDrainFluidType(FluidStack fluid) {
-        return false;
+    public long getCapacityAsLong(int index, FluidResource resource) {
+        Objects.checkIndex(index, size());
+        return capacity;
     }
 }

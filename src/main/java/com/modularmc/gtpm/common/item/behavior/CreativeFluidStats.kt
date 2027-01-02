@@ -3,7 +3,7 @@ package com.modularmc.gtpm.common.item.behavior
 import com.modularmc.gtpm.api.gui.GuiTextures
 import com.modularmc.gtpm.api.gui.UITemplate
 import com.modularmc.gtpm.api.gui.element.GTButtonElement
-import com.modularmc.gtpm.api.gui.element.GTIntInputElement
+import com.modularmc.gtpm.api.gui.element.GTLongInputElement
 import com.modularmc.gtpm.api.gui.element.GTLabelElement
 import com.modularmc.gtpm.api.gui.element.GTPhantomFluidSlotElement
 import com.modularmc.gtpm.api.gui.factory.HeldItemUIHolder
@@ -38,6 +38,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
 import net.neoforged.neoforge.fluids.FluidStack
 import net.neoforged.neoforge.fluids.FluidType
 import net.neoforged.neoforge.fluids.SimpleFluidContent
+import net.neoforged.neoforge.transfer.fluid.FluidResource
 
 import com.lowdragmc.lowdraglib2.gui.ui.UI
 import com.lowdragmc.lowdraglib2.gui.ui.UIElement
@@ -68,7 +69,7 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 	@field:VariantZhCN("gui.capacity", "精确输出量（mB）")
 	@SaveField
 	@SyncBoth
-	private var capacity = FluidType.BUCKET_VOLUME
+	private var capacity = FluidType.BUCKET_VOLUME.toLong()
 
 	@field:VariantEnUS("tooltip.1", "§2Fluid Stored: §f%s")
 	@field:VariantZhCN("tooltip.1", "§2内部流体：§f%1\$s")
@@ -82,7 +83,7 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 	override fun createSyncHolder(stack: ItemStack, registries: RegistryAccess): ItemSyncHolder = CreativeFluidStats(stack, registries)
 
 	@ServerFieldNormalizer(fieldName = ["capacity"])
-	private fun normalizeCapacity(value: Int): Int = maxOf(1, value)
+	private fun normalizeCapacity(value: Long): Long = maxOf(1L, value)
 
 	@RPCMethod
 	fun setCreativeCellFluid(fluid: FluidStack) {
@@ -99,13 +100,14 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 	}
 
 	override fun attachCapabilities(event: RegisterCapabilitiesEvent, item: Item) {
-		event.registerItem(Capabilities.FluidHandler.ITEM, { stack, _ ->
+		event.registerItem(Capabilities.Fluid.ITEM, { stack, _ ->
 			val state = readState(stack, RegistryAccess.EMPTY)
-			val cap = if (state.accurate) state.capacity else Int.MAX_VALUE
-			if (getStored(stack).isEmpty) {
-				VoidFluidHandlerItemStack(stack, cap)
+			val cap = if (state.accurate) state.capacity else Long.MAX_VALUE
+			val stored = getStored(stack)
+			if (stored.isEmpty) {
+				VoidFluidHandlerItemStack(cap)
 			} else {
-				CreativeFluidHandlerItemStack(stack, cap)
+				CreativeFluidHandlerItemStack(FluidResource.of(stored), cap)
 			}
 		}, item)
 	}
@@ -193,9 +195,8 @@ class CreativeFluidStats private constructor(stack: ItemStack, registries: Regis
 			.setTextAlignVertical(Vertical.CENTER)
 		root.addChild(capacityLabel)
 
-		val capacityInput = GTIntInputElement(7, 42, 162, 18, { capacity }, { capacity = maxOf(1, it) })
-			.setMin(1)
-			.setMax(Int.MAX_VALUE)
+		val capacityInput = GTLongInputElement(7, 42, 162, 18, { capacity }, { capacity = it })
+			.setMin(1L)
 		root.addChild(capacityInput)
 
 		root.addChild(UITemplate.bindPlayerInventory(entityPlayer.inventory, GuiTextures.SLOT, 7, 66, true))
