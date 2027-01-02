@@ -1,0 +1,11 @@
+{
+    "model": {
+        "type": "neoforge:fluid_container",
+        "fluid": "minecraft:empty",
+        "textures": {
+            "base": "gtpm:item/glass_vial/base",
+            "cover": "gtpm:item/glass_vial/base",
+            "fluid": "gtpm:item/glass_vial/overlay"
+        }
+    }
+}

@@ -1,0 +1,65 @@
+{
+    "model": {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/0"
+                },
+                "threshold": 0.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/1"
+                },
+                "threshold": 1.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/2"
+                },
+                "threshold": 2.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/3"
+                },
+                "threshold": 3.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/4"
+                },
+                "threshold": 4.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/5"
+                },
+                "threshold": 5.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/6"
+                },
+                "threshold": 6.0
+            },
+            {
+                "model": {
+                    "type": "minecraft:model",
+                    "model": "gtpm:item/lapotronic_energy_orb_cluster/7"
+                },
+                "threshold": 7.0
+            }
+        ],
+        "id": "gtpm:battery",
+        "property": "gtpm:item_property"
+    }
+}

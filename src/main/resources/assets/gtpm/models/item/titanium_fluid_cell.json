@@ -1,9 +1,6 @@
 {
-	"loader": "neoforge:fluid_container",
-	"parent": "neoforge:item/default",
+	"parent": "minecraft:item/generated",
 	"textures": {
-		"base": "gtpm:item/titanium_fluid_cell/base",
-		"fluid": "gtpm:item/titanium_fluid_cell/overlay"
-	},
-	"fluid": "minecraft:empty"
+		"layer0": "gtpm:item/titanium_fluid_cell/base"
+	}
 }
