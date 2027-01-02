@@ -89,7 +89,7 @@ public class MaterialFluidStorage implements FluidStorage {
                         var description = (TranslatableContents) fluid.getFluidType().getDescription().getContents();
                         name = FluidStorageKeys.getNameLocalization(description.getKey());
                     }
-                    var id = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().location();
+                    var id = BuiltInRegistries.FLUID.getResourceKey(fluid).orElseThrow().identifier();
                     GTLanguageProvider.addLocalization(provider, registrate,
                             "tag.fluid.c." + id.getPath().replace('/', '.'), material.formatLocalization(name));
                 });

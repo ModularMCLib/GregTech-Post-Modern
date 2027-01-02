@@ -41,12 +41,11 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.core.ProviderType;
 
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
@@ -105,7 +104,7 @@ public class TagPrefix {
     public static void init() {}
 
     public static TagPrefix get(String name) {
-        return GTRegistries.TAG_PREFIXES.get(GTPM.id(name));
+        return GTRegistries.TAG_PREFIXES.getValue(GTPM.id(name));
     }
 
     public boolean isEmpty() {
@@ -130,7 +129,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.STONE::defaultBlockState, () -> GTMaterials.Stone, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/stone"), false, false, true)
+                    Identifier.withDefaultNamespace("block/stone"), false, false, true)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.granite")
@@ -144,7 +143,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.GRANITE::defaultBlockState, () -> GTMaterials.Granite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DIRT).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/granite"))
+                    Identifier.withDefaultNamespace("block/granite"))
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.diorite")
@@ -158,7 +157,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.DIORITE::defaultBlockState, () -> GTMaterials.Diorite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.QUARTZ).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/diorite"))
+                    Identifier.withDefaultNamespace("block/diorite"))
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.andesite")
@@ -172,7 +171,7 @@ public class TagPrefix {
             .registerOre(
                     Blocks.ANDESITE::defaultBlockState, () -> GTMaterials.Andesite, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DIRT).requiresCorrectToolForDrops().strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/andesite"))
+                    Identifier.withDefaultNamespace("block/andesite"))
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.red_granite")
@@ -215,7 +214,7 @@ public class TagPrefix {
                     Blocks.DEEPSLATE::defaultBlockState, () -> GTMaterials.Deepslate, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.DEEPSLATE).requiresCorrectToolForDrops().strength(4.5F, 3.0F)
                             .sound(SoundType.DEEPSLATE),
-                    ResourceLocation.withDefaultNamespace("block/deepslate"), false, false, true)
+                    Identifier.withDefaultNamespace("block/deepslate"), false, false, true)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.tuff")
@@ -230,7 +229,7 @@ public class TagPrefix {
                     Blocks.TUFF::defaultBlockState, () -> GTMaterials.Tuff, BlockBehaviour.Properties.of()
                             .mapColor(MapColor.TERRACOTTA_GRAY).requiresCorrectToolForDrops().strength(3.0F, 3.0F)
                             .sound(SoundType.TUFF),
-                    ResourceLocation.withDefaultNamespace("block/tuff"))
+                    Identifier.withDefaultNamespace("block/tuff"))
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.sand")
@@ -244,7 +243,7 @@ public class TagPrefix {
             .registerOre(Blocks.SAND::defaultBlockState, () -> GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE)
                             .strength(0.5F).sound(SoundType.SAND),
-                    ResourceLocation.withDefaultNamespace("block/sand"), false, true, false)
+                    Identifier.withDefaultNamespace("block/sand"), false, true, false)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.red_sand")
@@ -258,7 +257,7 @@ public class TagPrefix {
             .registerOre(Blocks.RED_SAND::defaultBlockState, () -> GTMaterials.SiliconDioxide,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).instrument(NoteBlockInstrument.SNARE)
                             .strength(0.5F).sound(SoundType.SAND),
-                    ResourceLocation.withDefaultNamespace("block/red_sand"), false, true, false)
+                    Identifier.withDefaultNamespace("block/red_sand"), false, true, false)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.gravel")
@@ -272,7 +271,7 @@ public class TagPrefix {
             .registerOre(Blocks.GRAVEL::defaultBlockState, () -> GTMaterials.Flint,
                     BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.SNARE)
                             .strength(0.6F).sound(SoundType.GRAVEL),
-                    ResourceLocation.withDefaultNamespace("block/gravel"), false, true, false)
+                    Identifier.withDefaultNamespace("block/gravel"), false, true, false)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.basalt")
@@ -287,7 +286,7 @@ public class TagPrefix {
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(2.5F, 4.2F)
                             .sound(SoundType.BASALT),
-                    ResourceLocation.withDefaultNamespace("block/basalt"), true)
+                    Identifier.withDefaultNamespace("block/basalt"), true)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.netherrack")
@@ -301,7 +300,7 @@ public class TagPrefix {
             .registerOre(Blocks.NETHERRACK::defaultBlockState, () -> GTMaterials.Netherrack,
                     BlockBehaviour.Properties.of().mapColor(MapColor.NETHER).instrument(NoteBlockInstrument.BASEDRUM)
                             .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(SoundType.NETHER_ORE),
-                    ResourceLocation.withDefaultNamespace("block/netherrack"), true, false, true)
+                    Identifier.withDefaultNamespace("block/netherrack"), true, false, true)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.blackstone")
@@ -316,7 +315,7 @@ public class TagPrefix {
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                             .instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops()
                             .strength(3.0F, 3.0F),
-                    ResourceLocation.withDefaultNamespace("block/blackstone"), true, false, false)
+                    Identifier.withDefaultNamespace("block/blackstone"), true, false, false)
             .register();
 
     @TransKey("tag.item.c.ores_in_ground.endstone")
@@ -330,7 +329,7 @@ public class TagPrefix {
             .registerOre(Blocks.END_STONE::defaultBlockState, () -> GTMaterials.Endstone,
                     BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.BASEDRUM)
                             .requiresCorrectToolForDrops().strength(4.5F, 9.0F),
-                    ResourceLocation.withDefaultNamespace("block/end_stone"), true, false, true)
+                    Identifier.withDefaultNamespace("block/end_stone"), true, false, true)
             .register();
 
     @TransKey("tag.item.c.raw_materials")
@@ -1143,7 +1142,7 @@ public class TagPrefix {
             .unificationEnabled(true)
             .enableRecycling()
             .generateBlock(true)
-            .blockProperties(() -> RenderType::translucent, BlockBehaviour.Properties::noOcclusion)
+            .blockProperties(BlockBehaviour.Properties::noOcclusion)
             .generationCondition(material -> material.hasProperty(PropertyKey.DUST) &&
                     material.hasFlag(MaterialFlags.GENERATE_FRAME))
             .register();
@@ -1408,11 +1407,8 @@ public class TagPrefix {
     }
 
     public record OreType(Supplier<BlockState> stoneType, Supplier<Material> material,
-                          Supplier<BlockBehaviour.Properties> template, ResourceLocation baseModelLocation,
+                          Supplier<BlockBehaviour.Properties> template, Identifier baseModelLocation,
                           boolean isDoubleDrops, boolean isSand, boolean shouldDropAsItem) {}
-
-    public record BlockProperties(Supplier<Supplier<RenderType>> renderType,
-                                  UnaryOperator<BlockBehaviour.Properties> properties) {}
 
     @Getter
     public final String name;
@@ -1454,8 +1450,7 @@ public class TagPrefix {
     private BlockItemConstructor blockItemConstructor = MaterialBlockItem::new;
     @Getter
     @Setter
-    private BlockProperties blockProperties = new BlockProperties(() -> RenderType::translucent,
-            UnaryOperator.identity());
+    private UnaryOperator<BlockBehaviour.Properties> blockProperties = UnaryOperator.identity();
 
     @Getter
     @Setter
@@ -1503,7 +1498,7 @@ public class TagPrefix {
         GTRegistries.register(GTRegistries.TAG_PREFIXES, id, this);
         if (GTPM.isDataGen()) {
             registrate.addDataGeneratorFirst(ProviderType.LANG, provider -> {
-                if (GTRegistries.TAG_PREFIXES.get(id) != this) return;
+                if (GTRegistries.TAG_PREFIXES.getValue(id) != this) return;
 
                 String key = getUnlocalizedName();
                 if (localization == null || !localization.source().equals(langValue)) {
@@ -1553,25 +1548,25 @@ public class TagPrefix {
     }
 
     public TagPrefix registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                 BlockBehaviour.Properties properties, ResourceLocation baseModelLocation) {
+                                 BlockBehaviour.Properties properties, Identifier baseModelLocation) {
         return registerOre(stoneType, material, properties, baseModelLocation, false);
     }
 
     public TagPrefix registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                 BlockBehaviour.Properties properties, ResourceLocation baseModelLocation,
+                                 BlockBehaviour.Properties properties, Identifier baseModelLocation,
                                  boolean doubleDrops) {
         return registerOre(stoneType, material, properties, baseModelLocation, doubleDrops, false, false);
     }
 
     public TagPrefix registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                 BlockBehaviour.Properties properties, ResourceLocation baseModelLocation,
+                                 BlockBehaviour.Properties properties, Identifier baseModelLocation,
                                  boolean doubleDrops, boolean isSand, boolean shouldDropAsItem) {
         return registerOre(stoneType, material, () -> properties, baseModelLocation, doubleDrops, isSand,
                 shouldDropAsItem);
     }
 
     public TagPrefix registerOre(Supplier<BlockState> stoneType, Supplier<Material> material,
-                                 Supplier<BlockBehaviour.Properties> properties, ResourceLocation baseModelLocation,
+                                 Supplier<BlockBehaviour.Properties> properties, Identifier baseModelLocation,
                                  boolean doubleDrops, boolean isSand, boolean shouldDropAsItem) {
         ORES.put(this,
                 new OreType(stoneType, material, properties, baseModelLocation, doubleDrops, isSand, shouldDropAsItem));
@@ -1624,11 +1619,6 @@ public class TagPrefix {
         return this;
     }
 
-    public TagPrefix blockProperties(Supplier<Supplier<RenderType>> renderType,
-                                     UnaryOperator<BlockBehaviour.Properties> properties) {
-        return this.blockProperties(new BlockProperties(renderType, properties));
-    }
-
     public TagPrefix enableRecycling() {
         this.generateRecycling = true;
         return this;
@@ -1675,7 +1665,7 @@ public class TagPrefix {
             if (!type.isMaterialSpecific()) continue;
             TagKey<Item> tag = type.getTag(this, material);
             if (tag == null) continue;
-            ResourceLocation id = tag.location();
+            Identifier id = tag.location();
             if (!id.getNamespace().equals("c")) continue;
 
             // Ore variants share a material tag across all host rocks.
@@ -1704,7 +1694,7 @@ public class TagPrefix {
         return material.formatLocalization(template);
     }
 
-    private static String itemTagTranslationKey(ResourceLocation id) {
+    private static String itemTagTranslationKey(Identifier id) {
         return id.toLanguageKey("tag.item").replace('/', '.');
     }
 

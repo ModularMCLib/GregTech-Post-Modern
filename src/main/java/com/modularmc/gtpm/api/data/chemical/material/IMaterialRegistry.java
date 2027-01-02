@@ -3,7 +3,7 @@ package com.modularmc.gtpm.api.data.chemical.material;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.core.IMappedRegistryAccess;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -38,11 +38,11 @@ public interface IMaterialRegistry extends Iterable<Material> {
      * <li>{@code "modid:registry_name"}</li>
      * <li>{@code "registry_name"} - where modid is inferred to be {@link GTPM#MOD_ID}</li>
      * </ul>
-     * Generally, you should use {@linkplain IMaterialRegistry#getMaterial(ResourceLocation)} instead.
+     * Generally, you should use {@linkplain IMaterialRegistry#getMaterial(Identifier)} instead.
      *
      * @param name the name of the material in the above format
      * @return the material associated with the name
-     * @see IMaterialRegistry#getMaterial(ResourceLocation)
+     * @see IMaterialRegistry#getMaterial(Identifier)
      */
     default Material getMaterial(String name) {
         return getMaterial(GTPM.id(name));
@@ -56,9 +56,9 @@ public interface IMaterialRegistry extends Iterable<Material> {
      * @return the material associated with the name
      * @see IMaterialRegistry#getMaterial(String)
      */
-    Material getMaterial(ResourceLocation name);
+    Material getMaterial(Identifier name);
 
-    ResourceLocation getKey(Material material);
+    Identifier getKey(Material material);
 
     /**
      * Set the fallback material for a namespace.

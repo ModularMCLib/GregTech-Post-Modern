@@ -155,6 +155,6 @@ public class GTElements {
     public static void init() {}
 
     public static Element get(String name) {
-        return GTRegistries.ELEMENTS.get(GTPM.id(name));
+        return GTRegistries.ELEMENTS.getValue(GTPM.id(name));
     }
 }

@@ -20,12 +20,12 @@ import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.fluid.FluidTintSources;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -42,6 +42,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -77,14 +78,8 @@ public class FluidBuilder {
     @Setter
     private int burnTime = 0;
 
-    @Getter
-    @Setter(onMethod_ = @ApiStatus.Internal)
-    @Nullable
-    private ResourceLocation still = null;
-    @Getter
-    @Setter(onMethod_ = @ApiStatus.Internal)
-    @Nullable
-    private ResourceLocation flowing = null;
+    private Identifier still;
+    private Identifier flowing;
     @Getter
     private boolean hasCustomStill = false;
     @Getter
@@ -293,26 +288,19 @@ public class FluidBuilder {
         determineLuminosity(material);
         determineViscosity(material);
 
+        int tint = isColorEnabled ? this.color : INFER_COLOR;
         final String langKey = this.translation != null ? this.translation : key.getTranslationKeyFor(material);
         // noinspection DataFlowIssue
         var builder = registrate.fluid(this.name, this.still, this.flowing,
                 p -> makeFluidType(p, material, langKey),
                 (p) -> new GTFluid.Flowing(this.state, this.burnTime, p))
-                .clientExtension(() -> () -> {
-                    final int tint = isColorEnabled ? this.color : INFER_COLOR;
-                    if (still == null || flowing == null) {
-                        this.determineTextures(material, key);
-                    }
-                    return new GTClientFluidTypeExtensions(still, flowing, tint);
-                })
+                .clientExtension(() -> () -> GTClientFluidTypeExtensions.INSTANCE)
+                .model(() -> () -> GTClientFluidTypeExtensions.model(still, flowing, FluidTintSources.constant(tint)))
                 .source((p) -> new GTFluid.Source(this.state, this.burnTime, p))
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop());
         if (this.hasFluidBlock) {
             var block = builder.block()
-                    .color(() -> () -> (state, level, pos, index) -> {
-                        return IClientFluidTypeExtensions.of(state.getFluidState())
-                                .getTintColor(state.getFluidState(), level, pos);
-                    });
+                    .color(() -> () -> List.of(FluidTintSources.constant(tint)));
             if (blockLocalization != null) {
                 block.localization(blockLocalization);
             }
@@ -326,7 +314,6 @@ public class FluidBuilder {
                     .properties(p -> p.craftRemainder(Items.BUCKET).stacksTo(1))
                     .setData(ProviderType.LANG, NonNullBiConsumer.noop())
                     .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                    .color(() -> () -> GTBucketItem::color)
                     .register();
         } else {
             // noinspection DataFlowIssue
@@ -352,23 +339,14 @@ public class FluidBuilder {
         name = key.getRegistryNameFor(material);
     }
 
+    /** Resolve icon-set inheritance during resource preparation, before the fluid model worker reads the pair. */
     @ApiStatus.Internal
     public void determineTextures(Material material, FluidStorageKey key) {
-        if (still == null) {
-            still = hasCustomStill || material.isNull() ?
-                    ResourceLocation.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name) :
-                    key.getIconType().getBlockTexturePath(material.getMaterialIconSet(), true);
-        }
-
-        if (flowing == null) {
-            if (hasCustomFlowing) {
-                flowing = ResourceLocation.fromNamespaceAndPath(material.getModid(),
-                        "block/fluids/fluid." + name + "_flow");
-            } else {
-                // FIXME flowing textures should be 32x32, twice the dimensions of still textures.
-                flowing = still;
-            }
-        }
+        still = hasCustomStill || material.isNull() ?
+                Identifier.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name) :
+                key.getIconType().getBlockTexturePath(material.getMaterialIconSet(), false);
+        flowing = hasCustomFlowing ?
+                Identifier.fromNamespaceAndPath(material.getModid(), "block/fluids/fluid." + name + "_flow") : still;
     }
 
     private void determineTemperature(Material material) {

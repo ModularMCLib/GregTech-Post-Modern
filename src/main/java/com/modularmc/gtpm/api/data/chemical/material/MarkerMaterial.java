@@ -2,7 +2,7 @@ package com.modularmc.gtpm.api.data.chemical.material;
 
 import com.modularmc.registrate.localization.LocalizationDeclaration;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.Consumer;
 
@@ -15,16 +15,16 @@ import java.util.function.Consumer;
  */
 public final class MarkerMaterial extends Material {
 
-    private final ResourceLocation resourceLocation;
+    private final Identifier resourceLocation;
 
-    public MarkerMaterial(ResourceLocation resourceLocation) {
+    public MarkerMaterial(Identifier resourceLocation) {
         super(resourceLocation);
         this.resourceLocation = resourceLocation;
         // TODO
         // OreDictUnifier.registerMarkerMaterial(this);
     }
 
-    MarkerMaterial(ResourceLocation resourceLocation, Consumer<LocalizationDeclaration.Builder> configure) {
+    MarkerMaterial(Identifier resourceLocation, Consumer<LocalizationDeclaration.Builder> configure) {
         super(resourceLocation, configure);
         this.resourceLocation = resourceLocation;
     }

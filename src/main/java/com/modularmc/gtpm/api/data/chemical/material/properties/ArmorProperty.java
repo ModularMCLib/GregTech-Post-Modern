@@ -4,49 +4,39 @@ import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
-import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 
-import com.modularmc.mmclutils.api.function.Memoization;
-
-import net.minecraft.Util;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.equipment.ArmorMaterials;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
 import com.google.common.base.Preconditions;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Range;
+import org.jspecify.annotations.Nullable;
 
 import java.util.*;
-import java.util.function.Supplier;
 
 // TODO document
 public class ArmorProperty implements IMaterialProperty {
-
-    private static final EnumMap<ArmorItem.Type, Integer> HEALTH_FUNCTION_FOR_TYPE = Util.make(
-            new EnumMap<>(ArmorItem.Type.class), (map) -> {
-                map.put(ArmorItem.Type.BOOTS, 13);
-                map.put(ArmorItem.Type.LEGGINGS, 15);
-                map.put(ArmorItem.Type.CHESTPLATE, 16);
-                map.put(ArmorItem.Type.HELMET, 11);
-            });
 
     @Getter
     @Setter
     @Range(from = 0, to = Integer.MAX_VALUE)
     private int durabilityMultiplier;
     @Setter
-    private Map<ArmorItem.Type, Integer> protectionValues;
+    private Map<ArmorType, Integer> protectionValues;
     @Setter
     private int enchantability;
     @Setter
@@ -57,34 +47,27 @@ public class ArmorProperty implements IMaterialProperty {
     private float knockbackResistance;
 
     @Setter
-    private Supplier<@Nullable Ingredient> repairIngredient;
+    private @Nullable TagKey<Item> repairIngredient;
+    @Getter
     private boolean noRepair;
-
     @Setter
-    private ResourceLocation textureName = GTPM.id("metal");
+    private ResourceKey<EquipmentAsset> asset = ResourceKey.create(EquipmentAssets.ROOT_ID, GTPM.id("metal"));
     @Getter
     @Setter
-    private CustomTextureGetter customTextureGetter = (stack, entity, slot, overlay) -> null;
-
+    private @Nullable CustomTextureGetter customTextureGetter;
     @Getter
     @Setter
     private boolean dyeable;
-
     @Getter
-    @Setter
-    private List<ArmorMaterial.Layer> layers = null;
-
-    @Getter
-    private Holder<ArmorMaterial> armorMaterial;
-    private Material material;
+    private ArmorMaterial armorMaterial;
 
     public ArmorProperty(int durabilityMultiplier, int[] protectionValues) {
         this.durabilityMultiplier = durabilityMultiplier;
-        this.protectionValues = Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-            for (int i = 0; i < 4; i++) {
-                map.put(ArmorItem.Type.values()[i], protectionValues[i]);
-            }
-        });
+        this.protectionValues = new EnumMap<>(ArmorType.class);
+        this.protectionValues.put(ArmorType.HELMET, protectionValues[0]);
+        this.protectionValues.put(ArmorType.CHESTPLATE, protectionValues[1]);
+        this.protectionValues.put(ArmorType.LEGGINGS, protectionValues[2]);
+        this.protectionValues.put(ArmorType.BOOTS, protectionValues[3]);
         this.sound = SoundEvents.ARMOR_EQUIP_IRON;
         this.toughness = 0;
         this.knockbackResistance = 0;
@@ -92,27 +75,10 @@ public class ArmorProperty implements IMaterialProperty {
 
     @Override
     public void verifyProperty(MaterialProperties properties) {
-        if (this.material == null) {
-            this.material = properties.getMaterial();
-        }
-
-        if (this.repairIngredient == null && noRepair) {
-            this.repairIngredient = () -> null;
-        } else if (this.repairIngredient == null) {
-            this.repairIngredient = Memoization
-                    .memoize(() -> Ingredient.of(ChemicalHelper.getTag(TagPrefix.plate, material)));
-        }
-
-        if (this.layers == null) {
-            this.layers = List.of(new ArmorMaterial.Layer(this.textureName, "", this.dyeable));
-        }
-        if (this.armorMaterial == null) {
-            GTRegistrate registrate = GTRegistrate.createIgnoringListenerErrors(this.material.getModid());
-            this.armorMaterial = registrate.generic(this.material.getName(), Registries.ARMOR_MATERIAL,
-                    () -> new ArmorMaterial(protectionValues, enchantability, sound, repairIngredient,
-                            layers, toughness, knockbackResistance))
-                    .register();
-        }
+        var repairTag = repairIngredient != null ? repairIngredient :
+                ChemicalHelper.getTag(TagPrefix.plate, properties.getMaterial());
+        armorMaterial = new ArmorMaterial(durabilityMultiplier, protectionValues, enchantability, sound,
+                toughness, knockbackResistance, repairTag, asset);
     }
 
     @SuppressWarnings("unused") // API, need to treat all of these as used
@@ -128,7 +94,7 @@ public class ArmorProperty implements IMaterialProperty {
          *                             Ordered as Helmet, Chestplate, Leggings, Boots.
          * @throws IllegalArgumentException If the protectionValues array parameter does not have exactly 4 entries.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see ArmorMaterials
          */
         public static ArmorProperty.Builder of(int durabilityMultiplier, int[] protectionValues) {
             Preconditions.checkArgument(protectionValues != null && protectionValues.length == 4,
@@ -159,7 +125,7 @@ public class ArmorProperty implements IMaterialProperty {
         /**
          * Set the protection value for a specific piece of armor made from this Material.
          */
-        public ArmorProperty.Builder protectionValue(ArmorItem.Type type, int value) {
+        public ArmorProperty.Builder protectionValue(ArmorType type, int value) {
             armorProperty.protectionValues.put(type, value);
             return this;
         }
@@ -169,20 +135,16 @@ public class ArmorProperty implements IMaterialProperty {
          *
          * @throws IllegalArgumentException If the provided map does not have a value for all 4 armor pieces.
          */
-        public ArmorProperty.Builder protectionValues(Map<ArmorItem.Type, Integer> protectionValues) {
+        public ArmorProperty.Builder protectionValues(Map<ArmorType, Integer> protectionValues) {
             Preconditions.checkArgument(protectionValues != null && protectionValues.size() == 4,
                     "protectionValues must have 4 entries!");
             armorProperty.protectionValues = protectionValues;
             return this;
         }
 
-        public ArmorProperty.Builder repairIngredient(@Nullable Supplier<Ingredient> repairIngredient) {
-            if (repairIngredient == null) {
-                armorProperty.repairIngredient = () -> null;
-                armorProperty.noRepair = true;
-            } else {
-                armorProperty.repairIngredient = Memoization.memoize(repairIngredient);
-            }
+        public ArmorProperty.Builder repairIngredient(@Nullable TagKey<Item> repairIngredient) {
+            armorProperty.repairIngredient = repairIngredient;
+            armorProperty.noRepair = repairIngredient == null;
             return this;
         }
 
@@ -190,7 +152,7 @@ public class ArmorProperty implements IMaterialProperty {
          * Set the toughness granted for wearing armors made of this Material.
          * Diamond is 2, Netherite is 3, other armors are 0.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see ArmorMaterials
          * @see <a href="https://minecraft.wiki/w/Armor#Armor_toughness">Armor Toughness - Minecraft Wiki</a>
          */
         public ArmorProperty.Builder toughness(float toughness) {
@@ -202,7 +164,7 @@ public class ArmorProperty implements IMaterialProperty {
          * Set the knockback resistance granted for wearing armor made of this Material.<br>
          * Netherite is 0.1 (10%), other armors are 0.
          *
-         * @see net.minecraft.world.item.ArmorMaterials
+         * @see ArmorMaterials
          */
         public ArmorProperty.Builder knockbackResistance(float knockbackResistance) {
             armorProperty.knockbackResistance = knockbackResistance;
@@ -217,12 +179,8 @@ public class ArmorProperty implements IMaterialProperty {
             return this;
         }
 
-        public ArmorProperty.Builder layers(ArmorMaterial.Layer... layers) {
-            return layers(Arrays.asList(layers));
-        }
-
-        public ArmorProperty.Builder layers(List<ArmorMaterial.Layer> layers) {
-            armorProperty.layers = layers;
+        public ArmorProperty.Builder asset(ResourceKey<EquipmentAsset> asset) {
+            armorProperty.asset = asset;
             return this;
         }
 
@@ -242,7 +200,6 @@ public class ArmorProperty implements IMaterialProperty {
     @FunctionalInterface
     public interface CustomTextureGetter {
 
-        ResourceLocation getCustomTexture(ItemStack stack, Entity entity, EquipmentSlot slot,
-                                          ArmorMaterial.Layer layer);
+        @Nullable Identifier getCustomTexture(ItemStack stack, EquipmentSlot slot, Identifier layer);
     }
 }

@@ -1,17 +1,17 @@
 package com.modularmc.gtpm.api.data.chemical.material.info;
 
 import com.modularmc.gtpm.GTPM;
-import com.modularmc.gtpm.common.data.models.GTModels;
 
 import com.lowdragmc.lowdraglib2.utils.ResourceHelper;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.base.CaseFormat;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
+import com.modularmc.gtpm.common.data.models.GTMachineModels;
 import org.apache.logging.log4j.util.Strings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -107,17 +107,17 @@ public record MaterialIconType(String name) {
     public static final MaterialIconType crop = new MaterialIconType("crop");
     public static final MaterialIconType essence = new MaterialIconType("essence");
 
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_MODEL_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> ITEM_MODEL_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_TEXTURE_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> ITEM_TEXTURE_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> ITEM_TEXTURE_CACHE_SECONDARY = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> ITEM_TEXTURE_CACHE_SECONDARY = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_MODEL_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> BLOCK_MODEL_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_TEXTURE_CACHE = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> BLOCK_TEXTURE_CACHE = HashBasedTable
             .create();
-    private static final Table<MaterialIconType, MaterialIconSet, ResourceLocation> BLOCK_TEXTURE_CACHE_SECONDARY = HashBasedTable
+    private static final Table<MaterialIconType, MaterialIconSet, Identifier> BLOCK_TEXTURE_CACHE_SECONDARY = HashBasedTable
             .create();
 
     public MaterialIconType(String name) {
@@ -133,11 +133,11 @@ public record MaterialIconType(String name) {
         return ICON_TYPES.get(name);
     }
 
-    public ResourceLocation getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
+    public Identifier getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
         return getBlockTexturePath(materialIconSet, null, doReadCache);
     }
 
-    public ResourceLocation getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
+    public Identifier getBlockTexturePath(@NotNull MaterialIconSet materialIconSet, @Nullable String suffix,
                                                 boolean doReadCache) {
         if (doReadCache) {
             if (suffix == null || suffix.isBlank()) {
@@ -155,10 +155,10 @@ public record MaterialIconType(String name) {
         // noinspection ConstantConditions
         if (!GTPM.isClientSide() || Minecraft.getInstance() == null ||
                 Minecraft.getInstance().getResourceManager() == null)
-            return GTModels.BLANK_TEXTURE; // check minecraft for null for CI environments
+            return GTMachineModels.BLANK_TEXTURE; // check minecraft for null for CI environments
         if (!iconSet.isRootIconset) {
             while (!iconSet.isRootIconset) {
-                ResourceLocation location = GTPM
+                Identifier location = GTPM
                         .id(String.format("textures/block/material_sets/%s/%s%s.png", iconSet.name, this.name, suffix));
                 if (ResourceHelper.isResourceExist(location) || ResourceHelper.isResourceExistRaw(location))
                     break;
@@ -166,11 +166,11 @@ public record MaterialIconType(String name) {
             }
         }
 
-        ResourceLocation location = GTPM
+        Identifier location = GTPM
                 .id(String.format("textures/block/material_sets/%s/%s%s.png", iconSet.name, this.name, suffix));
         if (!suffix.isEmpty() && !ResourceHelper.isResourceExist(location) &&
                 !ResourceHelper.isResourceExistRaw(location)) {
-            return GTModels.BLANK_TEXTURE;
+            return GTMachineModels.BLANK_TEXTURE;
         }
         location = GTPM.id(String.format("block/material_sets/%s/%s%s", iconSet.name, this.name, suffix));
         if (suffix.isEmpty()) {
@@ -183,7 +183,7 @@ public record MaterialIconType(String name) {
     }
 
     @NotNull
-    public ResourceLocation getBlockModelPath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
+    public Identifier getBlockModelPath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
         if (doReadCache) {
             if (BLOCK_MODEL_CACHE.contains(this, materialIconSet)) {
                 return BLOCK_MODEL_CACHE.get(this, materialIconSet);
@@ -195,7 +195,7 @@ public record MaterialIconType(String name) {
         if (!iconSet.isRootIconset && GTPM.isClientSide() && Minecraft.getInstance() != null &&
                 Minecraft.getInstance().getResourceManager() != null) { // check minecraft for null for CI environments
             while (!iconSet.isRootIconset) {
-                ResourceLocation location = GTPM
+                Identifier location = GTPM
                         .id(String.format("models/block/material_sets/%s/%s.json", iconSet.name, this.name));
                 if (ResourceHelper.isResourceExist(location) || ResourceHelper.isResourceExistRaw(location))
                     break;
@@ -203,14 +203,14 @@ public record MaterialIconType(String name) {
             }
         }
 
-        ResourceLocation location = GTPM.id(String.format("block/material_sets/%s/%s", iconSet.name, this.name));
+        Identifier location = GTPM.id(String.format("block/material_sets/%s/%s", iconSet.name, this.name));
         ITEM_MODEL_CACHE.put(this, materialIconSet, location);
 
         return location;
     }
 
     @NotNull
-    public ResourceLocation getItemModelPath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
+    public Identifier getItemModelPath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
         if (doReadCache) {
             if (ITEM_MODEL_CACHE.contains(this, materialIconSet)) {
                 return ITEM_MODEL_CACHE.get(this, materialIconSet);
@@ -222,7 +222,7 @@ public record MaterialIconType(String name) {
         if (!iconSet.isRootIconset && GTPM.isClientSide() && Minecraft.getInstance() != null &&
                 Minecraft.getInstance().getResourceManager() != null) { // check minecraft for null for CI environments
             while (!iconSet.isRootIconset) {
-                ResourceLocation location = GTPM
+                Identifier location = GTPM
                         .id(String.format("models/item/material_sets/%s/%s.json", iconSet.name, this.name));
                 if (ResourceHelper.isResourceExist(location) || ResourceHelper.isResourceExistRaw(location))
                     break;
@@ -230,19 +230,19 @@ public record MaterialIconType(String name) {
             }
         }
 
-        ResourceLocation location = GTPM.id(String.format("item/material_sets/%s/%s", iconSet.name, this.name));
+        Identifier location = GTPM.id(String.format("item/material_sets/%s/%s", iconSet.name, this.name));
         ITEM_MODEL_CACHE.put(this, materialIconSet, location);
 
         return location;
     }
 
     @Nullable
-    public ResourceLocation getItemTexturePath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
+    public Identifier getItemTexturePath(@NotNull MaterialIconSet materialIconSet, boolean doReadCache) {
         return getItemTexturePath(materialIconSet, null, doReadCache);
     }
 
     @Nullable
-    public ResourceLocation getItemTexturePath(@NotNull MaterialIconSet materialIconSet, String suffix,
+    public Identifier getItemTexturePath(@NotNull MaterialIconSet materialIconSet, String suffix,
                                                boolean doReadCache) {
         if (doReadCache) {
             if (suffix == null || suffix.isBlank()) {
@@ -261,7 +261,7 @@ public record MaterialIconType(String name) {
         if (!iconSet.isRootIconset && GTPM.isClientSide() && Minecraft.getInstance() != null &&
                 Minecraft.getInstance().getResourceManager() != null) { // check minecraft for null for CI environments
             while (!iconSet.isRootIconset) {
-                ResourceLocation location = GTPM
+                Identifier location = GTPM
                         .id(String.format("textures/item/material_sets/%s/%s%s.png", iconSet.name, this.name, suffix));
                 if (ResourceHelper.isResourceExist(location) || ResourceHelper.isResourceExistRaw(location))
                     break;
@@ -269,7 +269,7 @@ public record MaterialIconType(String name) {
             }
         }
 
-        ResourceLocation location = GTPM
+        Identifier location = GTPM
                 .id(String.format("textures/item/material_sets/%s/%s%s.png", iconSet.name, this.name, suffix));
         if (!suffix.isEmpty() && !ResourceHelper.isResourceExist(location) &&
                 !ResourceHelper.isResourceExistRaw(location)) {

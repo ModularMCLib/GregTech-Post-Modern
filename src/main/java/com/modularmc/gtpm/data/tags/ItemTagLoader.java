@@ -13,7 +13,7 @@ import com.modularmc.registrate.localization.annotation.TransKey;
 import com.modularmc.registrate.localization.annotation.ZhCN;
 import com.modularmc.registrate.providers.RegistrateItemTagsProvider;
 
-import net.minecraft.data.tags.IntrinsicHolderTagsProvider;
+import net.minecraft.data.tags.TagAppender;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -112,11 +112,11 @@ public class ItemTagLoader {
                 .addTag(CustomTags.ZPM_CIRCUITS)
                 .addTag(CustomTags.UV_CIRCUITS)
                 .addTag(CustomTags.UHV_CIRCUITS)
-                .addOptionalTag(CustomTags.UEV_CIRCUITS.location())
-                .addOptionalTag(CustomTags.UIV_CIRCUITS.location())
-                .addOptionalTag(CustomTags.UXV_CIRCUITS.location())
-                .addOptionalTag(CustomTags.OpV_CIRCUITS.location())
-                .addOptionalTag(CustomTags.MAX_CIRCUITS.location());
+                .addOptionalTag(CustomTags.UEV_CIRCUITS)
+                .addOptionalTag(CustomTags.UIV_CIRCUITS)
+                .addOptionalTag(CustomTags.UXV_CIRCUITS)
+                .addOptionalTag(CustomTags.OpV_CIRCUITS)
+                .addOptionalTag(CustomTags.MAX_CIRCUITS);
 
         provider.tag(CustomTags.BATTERIES)
                 .addTag(CustomTags.ULV_BATTERIES)
@@ -139,8 +139,8 @@ public class ItemTagLoader {
                 .add(GTMaterialItems.MATERIAL_ITEMS.get(gem, Sodalite).get());
     }
 
-    private static IntrinsicHolderTagsProvider.IntrinsicTagAppender<Item> addTag(RegistrateItemTagsProvider provider,
-                                                                                 TagPrefix prefix, Material material) {
+    private static TagAppender<Item, Item> addTag(RegistrateItemTagsProvider provider,
+                                                  TagPrefix prefix, Material material) {
         return provider.tag(ChemicalHelper.getTag(prefix, material));
     }
 }

@@ -8,32 +8,34 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.data.chemical.material.stack.MaterialEntry;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.api.item.IGTTool;
-import com.modularmc.gtpm.api.item.TagPrefixItem;
 import com.modularmc.gtpm.api.item.datacomponents.ToolBehaviors;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
 import com.modularmc.gtpm.api.item.tool.IGTToolDefinition;
-import com.modularmc.gtpm.api.item.tool.MaterialToolTier;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.registry.registrate.GTRegistrate;
 import com.modularmc.gtpm.common.item.armor.GTArmorItem;
 
+import com.modularmc.gtpm.common.item.tool.behavior.DisableShieldBehavior;
 import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.ItemEntry;
 import com.modularmc.registrate.util.entry.ItemProviderEntry;
 import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
-import net.minecraft.world.item.component.Unbreakable;
+import net.minecraft.world.item.component.Weapon;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -72,9 +74,9 @@ public class GTMaterialItems {
             GTRegistries.MATERIALS.stream().filter(mat -> mat.hasProperty(PropertyKey.TOOL)).toList(),
             GTToolType.getTypes().values().stream().toList());
 
-    public static final Table<Material, ArmorItem.Type, ItemEntry<? extends ArmorItem>> ARMOR_ITEMS = ArrayTable.create(
+    public static final Table<Material, ArmorType, ItemEntry<GTArmorItem>> ARMOR_ITEMS = ArrayTable.create(
             GTRegistries.MATERIALS.stream().filter(mat -> mat.hasProperty(PropertyKey.ARMOR)).toList(),
-            Arrays.asList(ArmorItem.Type.values()));
+            Arrays.asList(ArmorType.values()));
 
     // spotless:on
 
@@ -103,8 +105,7 @@ public class GTMaterialItems {
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
                 .transform(GTItems.unificationItem(tagPrefix, material))
                 .properties(p -> p.stacksTo(tagPrefix.maxStackSize()))
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> () -> TagPrefixItem.tintColor(material))
+                .removeData(ProviderType.ITEM_MODEL)
                 .onRegister(GTItems::cauldronInteraction)
                 .register());
     }
@@ -127,15 +128,15 @@ public class GTMaterialItems {
 
     @SuppressWarnings("unchecked")
     private static void generateTool(final Material material, final GTToolType toolType, GTRegistrate registrate) {
-        final MaterialToolTier tier = material.getToolTier();
+        final ToolMaterial tier = material.getToolTier();
         // spotless:off
         TOOL_ITEMS.put(material, toolType, (ItemProviderEntry<Item, ? extends IGTTool>) (ItemProviderEntry<Item, ?>) registrate
-                .item(toolType.idFormat.formatted(tier.material.getName()), p -> toolType.constructor.create(toolType, tier, material, toolType.toolDefinition, p).asItem())
+                .item(toolType.idFormat.formatted(material.getName()), p -> toolType.constructor.create(toolType, tier, material, toolType.toolDefinition, p).asItem())
                 .properties(p -> {
                     if (!toolType.toolDefinition.getAoEDefinition().isZero()) {
                         p.component(GTDataComponents.AOE, toolType.toolDefinition.getAoEDefinition());
                     }
-                    return p.craftRemainder(Items.AIR);
+                    return p;
                 })
                 .properties(p -> {
                     IGTToolDefinition toolStats = toolType.toolDefinition;
@@ -144,13 +145,14 @@ public class GTMaterialItems {
 
                     Tool tool = toolStats.getTool();
                     List<Tool.Rule> rules = new ArrayList<>(tool.rules());
-                    rules.add(Tool.Rule.deniesDrops(tier.getIncorrectBlocksForDrops()));
+                    var blocks = BuiltInRegistries.acquireBootstrapRegistrationLookup(BuiltInRegistries.BLOCK);
+                    rules.add(Tool.Rule.deniesDrops(blocks.getOrThrow(tier.incorrectBlocksForDrops())));
 
-                    float harvestSpeed = toolStats.getEfficiencyMultiplier() * tier.getSpeed() + toolStats.getBaseEfficiency();
+                    float harvestSpeed = toolStats.getEfficiencyMultiplier() * tier.speed() + toolStats.getBaseEfficiency();
                     for (TagKey<Block> tag : toolType.harvestTags) {
-                        rules.add(Tool.Rule.minesAndDrops(tag, harvestSpeed));
+                        rules.add(Tool.Rule.minesAndDrops(blocks.getOrThrow(tag), harvestSpeed));
                     }
-                    p.component(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()));
+                    p.component(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock(), tool.canDestroyBlocksInCreative()));
                     p.component(GTDataComponents.TOOL_BEHAVIORS, new ToolBehaviors(toolType.toolDefinition.getBehaviors()));
 
 
@@ -159,20 +161,18 @@ public class GTMaterialItems {
                     // represents a tool that should always have an attack damage value of 0
                     // formatted like this to have attackDamage be final for the lambda.
                     if (baseDamage != Float.MIN_VALUE) {
-                        attackDamage = toolProperty.getAttackDamage() + baseDamage;
+                        attackDamage = tier.attackDamageBonus() + baseDamage;
                     }
                     ItemAttributeModifiers modifiers = ItemAttributeModifiers.builder()
                             .add(Attributes.ATTACK_DAMAGE,
                                     new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, attackDamage, AttributeModifier.Operation.ADD_VALUE),
-                                    EquipmentSlotGroup.MAINHAND)
+                                    EquipmentSlotGroup.MAINHAND, ItemAttributeModifiers.Display.hidden())
                             .add(Attributes.ATTACK_SPEED,
                                     new AttributeModifier(Item.BASE_ATTACK_SPEED_ID,
                                             toolStats.getEfficiencyMultiplier() * toolProperty.getAttackSpeed() + toolStats.getAttackSpeed(),
                                             AttributeModifier.Operation.ADD_VALUE),
-                                    EquipmentSlotGroup.MAINHAND)
-                            .build()
-                            // don't show the normal vanilla damage and attack speed tooltips, we handle those ourselves
-                            .withTooltip(false);
+                                    EquipmentSlotGroup.MAINHAND, ItemAttributeModifiers.Display.hidden())
+                            .build();
                     p.attributes(modifiers);
 
                     // Durability formula we are working with:
@@ -182,7 +182,7 @@ public class GTMaterialItems {
                     // Subtracts 1 internally since Minecraft treats "0" as a valid
                     // durability, but we don't want to display this.
 
-                    int durability = toolProperty.getDurability() * toolProperty.getDurabilityMultiplier();
+                    int durability = tier.durability();
 
                     // Most Tool Definitions do not set a base durability, which will lead
                     // to ignoring the multiplier if present. So
@@ -194,8 +194,13 @@ public class GTMaterialItems {
                     }
 
                     p.durability(durability - 1);
+                    if (tier.enchantmentValue() > 0) p.enchantable(tier.enchantmentValue());
+                    p.repairable(tier.repairItems());
+                    if (toolStats.getBehaviors().contains(DisableShieldBehavior.INSTANCE)) {
+                        p.component(DataComponents.WEAPON, new Weapon(0, Weapon.AXE_DISABLES_BLOCKING_FOR_SECONDS));
+                    }
                     if (toolProperty.isUnbreakable()) {
-                        p.component(DataComponents.UNBREAKABLE, new Unbreakable(true));
+                        p.component(DataComponents.UNBREAKABLE, Unit.INSTANCE);
                     }
 
                     // Set behaviours
@@ -206,8 +211,7 @@ public class GTMaterialItems {
                     return p;
                 })
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-                .color(() -> () -> IGTTool::tintColor)
+                .removeData(ProviderType.ITEM_MODEL)
                 .register());
         // spotless:on
     }
@@ -215,7 +219,7 @@ public class GTMaterialItems {
     // Material Armors
     public static void generateArmors() {
         REGISTRATE.creativeModeTab(TOOL);
-        for (ArmorItem.Type type : ArmorItem.Type.values()) {
+        for (ArmorType type : ArmorType.values()) {
             if (type.getSlot().getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
 
             for (Material material : GTRegistries.MATERIALS) {
@@ -227,28 +231,32 @@ public class GTMaterialItems {
         }
     }
 
-    private static void generateArmor(final Material material, final ArmorItem.Type type, GTRegistrate registrate) {
+    private static void generateArmor(final Material material, final ArmorType type, GTRegistrate registrate) {
         final ArmorProperty property = material.getProperty(PropertyKey.ARMOR);
         String id = "%s_%s".formatted(material.getName(), type.getName());
         ARMOR_ITEMS.put(material, type, registrate
                 .item(id, p -> new GTArmorItem(type, p, material, property))
-                .properties(p -> p.durability(type.getDurability(property.getDurabilityMultiplier())))
                 .setData(ProviderType.LANG, NonNullBiConsumer.noop())
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+                .removeData(ProviderType.ITEM_MODEL)
                 .clientExtension(() -> () -> new IClientItemExtensions() {
 
                     @Override
-                    public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity,
-                                                      ArmorMaterial.Layer layer, int layerIdx, int fallbackColor) {
+                    public Identifier getArmorTexture(ItemStack stack, EquipmentClientInfo.LayerType layerType,
+                                                      EquipmentClientInfo.Layer layer, Identifier defaultTexture) {
+                        var custom = property.getCustomTextureGetter();
+                        return custom == null ? defaultTexture : custom.getCustomTexture(stack, type.getSlot(), layer.textureId());
+                    }
+
+                    @Override
+                    public int getArmorLayerTintColor(ItemStack stack, EquipmentClientInfo.Layer layer, int layerIdx, int fallbackColor) {
                         int maxColors = material.getMaterialInfo().getColors().size();
-                        if (layerIdx >= 0 && layerIdx < maxColors) {
+                        if (layerIdx < maxColors) {
                             return material.getLayerARGB(layerIdx);
                         }
-                        return IClientItemExtensions.super.getArmorLayerTintColor(stack, entity, layer, layerIdx,
+                        return IClientItemExtensions.super.getArmorLayerTintColor(stack, layer, layerIdx,
                                 fallbackColor);
                     }
                 })
-                .color(() -> () -> TagPrefixItem.tintColor(material))
                 .register());
     }
 }
