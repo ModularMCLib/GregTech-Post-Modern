@@ -137,7 +137,7 @@ public final class NormalSprite {
 
     /**
      * 仅内置图集复用第二平面。混合图保留 RG，B 为增益（零表示未校正），A 为零。没有高光图时保留原法线，
-     * 第二平面改存金属用的法线、AO 和非零增益。此时第一平面内置渲染未用的高度位存放染色权重差。
+     * 第二平面改存金属法线、AO 和增益。副色蒙版复用第二套 AO 的位置，第一平面的 A 始终保留高度。
      */
     private static int @Nullable [] packSurface(int[] normals, int @Nullable [] specular,
                                                 MetalAlbedo.@Nullable Correction albedo) {
@@ -152,9 +152,19 @@ public final class NormalSprite {
         }
         if (albedo == null) return null;
         int[] metal = albedo.pixels();
+        boolean tint = false;
+        for (byte shift : albedo.tintShift()) {
+            if (shift != 0) {
+                tint = true;
+                break;
+            }
+        }
         for (int i = 0; i < metal.length; i++) {
-            normals[i] = normals[i] & 0xffffff | (128 + albedo.tintShift()[i]) << 24;
-            metal[i] = metal[i] & 0xffffff | albedo.gain()[i] << 24;
+            normals[i] = normals[i] & 0xffffff | metal[i] & 0xff000000;
+            // 增益 80..192 无损平移到 1..113。高位在整张精灵内一致，生成 mip 时不会混淆布局。
+            int gain = (albedo.gain()[i] & 255) - 79;
+            int blue = tint ? 128 + albedo.tintShift()[i] : metal[i] >>> 16 & 255;
+            metal[i] = metal[i] & 0xffff | blue << 16 | (tint ? gain | 128 : gain) << 24;
         }
         return metal;
     }

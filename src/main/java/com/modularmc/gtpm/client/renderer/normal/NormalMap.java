@@ -122,16 +122,16 @@ public final class NormalMap {
         var fixed = ModelEventHelper.textureSurface(sprite);
         var fallback = fixed == null ? Relief.SHARED : Relief.of(fixed.roughness(), fixed.metallic());
         boolean ctm = tile.width() != frame.width();
-        // CTM 模型的默认面也会切成四个象限，每个象限都可能与另一张图相接。
-        boolean split = ctm || ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite);
         int w = tile.width(), h = tile.height();
+        // CTM 的默认面按四个象限绘制。只有采样边界需要封住，子图内部仍然有高度。
+        boolean quadrants = !ctm && w % 2 == 0 && h % 2 == 0 && ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite);
         var field = new NormalMap(w, h);
         for (int y = 0; y < height; y += h) {
             for (int x = 0; x < width; x += w) {
                 int start = y * width + x;
                 field.read(pixels, specular, fallback, start, width, !ctm);
                 field.filter();
-                field.encode(pixels, start, width, split);
+                field.encode(pixels, start, width, quadrants);
             }
         }
     }
@@ -219,7 +219,22 @@ public final class NormalMap {
         return c - median > 0.04f ? c + (median - c) * 0.65f : c;
     }
 
-    private void encode(int[] pixels, int start, int stride, boolean split) {
+    private void encode(int[] pixels, int start, int stride, boolean quadrants) {
+        int spanX = quadrants ? width / 2 : width;
+        int spanY = quadrants ? height / 2 : height;
+        // 复用滤波暂存区，分别沿两个轴寻找附近的外露面。暗金属和亮金属使用相同的相对落差。
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int i = y * width + x;
+                float peak = -1f;
+                int left = x - x % spanX;
+                for (int u = Math.max(left, x - 2); u <= Math.min(left + spanX - 1, x + 2); u++) {
+                    int j = y * width + u;
+                    if (light[j] >= 0) peak = Math.max(peak, relief[j]);
+                }
+                clean[i] = peak;
+            }
+        }
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 int i = y * width + x, dst = start + y * stride + x;
@@ -234,8 +249,18 @@ public final class NormalMap {
                 float scale = 127f / (float) Math.sqrt(1f + dx * dx + dy * dy);
                 float recess = (l + r + t + b) * 0.25f - relief[i];
                 float ao = continuous ? 1f : 1f - Math.clamp(recess * surface.ao, 0f, 0.38f);
-                // 保留法线和 AO，统一分割面的高度，防止光影视差射线跨越子图边界。
-                int h = split ? 255 : 192 + Math.round(Math.clamp(relief[i], 0f, 1f) * 63f);
+                int h = 255;
+                int u = x % spanX, v = y % spanY;
+                if (!continuous && surface != Relief.GLASS && pixels[dst] >>> 24 == 255 &&
+                        u > 0 && v > 0 && u < spanX - 1 && v < spanY - 1) {
+                    float peak = clean[i];
+                    for (int j = Math.max(y - v, y - 2); j <= Math.min(y - v + spanY - 1, y + 2); j++) {
+                        peak = Math.max(peak, clean[j * width + x]);
+                    }
+                    // 只把结构落差写成凹陷，抛光留下的低对比度颗粒不参与视差。
+                    float depth = Math.clamp((peak - relief[i] - 0.02f) * 3.5f, 0f, 1f);
+                    h -= Math.round(depth * 63f);
+                }
                 pixels[dst] = Math.round(128f + dx * scale) | Math.round(128f + dy * scale) << 8 |
                         Math.round(255f * ao) << 16 | h << 24;
             }

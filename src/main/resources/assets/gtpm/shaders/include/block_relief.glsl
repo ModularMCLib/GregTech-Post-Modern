@@ -55,11 +55,18 @@ vec4 blockRelief(vec4 original, float tintAlpha, vec3 pos, vec2 uv, vec2 light, 
     float opacity = original.a;
     bool corrected = metal > 0.0 && (paired || (hasSpecular && specData.b > 0.0));
     if (corrected) {
+        float gain = specData.b * 255.0;
         if (paired) {
-            opacity = clamp(opacity + (normalData.a - 128.0 / 255.0) * tintAlpha, 0.0, tintAlpha);
-            normalData.rgb = specData.rgb;
+            normalData.rg = specData.rg;
+            gain = specData.a * 255.0 + 79.0;
+            if (specData.a > 0.5) {
+                gain -= 128.0;
+                opacity = clamp(opacity + (specData.b - 128.0 / 255.0) * tintAlpha, 0.0, tintAlpha);
+            } else {
+                normalData.b = specData.b;
+            }
         }
-        color *= (paired ? specData.a : specData.b) * (255.0 / 128.0);
+        color *= gain / 128.0;
     }
     float ao = normalData.b;
     float cavity = clamp((1.0 - ao) * 2.4, 0.0, 1.0);
