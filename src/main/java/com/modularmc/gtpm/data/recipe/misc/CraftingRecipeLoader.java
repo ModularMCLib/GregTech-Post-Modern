@@ -11,11 +11,14 @@ import com.modularmc.gtpm.common.pipelike.duct.DuctPipeType;
 import com.modularmc.gtpm.data.recipe.CustomTags;
 import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
 
@@ -284,7 +287,8 @@ public class CraftingRecipeLoader {
         ///////////////////////////////////////////////////
         // Special //
         ///////////////////////////////////////////////////
-        SpecialRecipeBuilder.special(FacadeCoverRecipe::new).save(provider, FacadeCoverRecipe.ID);
+        SpecialRecipeBuilder.special(() -> new FacadeCoverRecipe(CraftingBookCategory.MISC))
+                .save(provider, ResourceKey.create(Registries.RECIPE, FacadeCoverRecipe.ID));
     }
 
     private static void addDuctRecipes(@NotNull RecipeOutput provider, @NotNull Material material,

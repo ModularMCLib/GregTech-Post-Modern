@@ -20,8 +20,10 @@ import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 
 import com.modularmc.registrate.util.entry.ItemProviderEntry;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
 
 import org.apache.commons.lang3.ArrayUtils;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -1243,9 +1246,7 @@ public class MetaTileEntityLoader {
             // Leaves UHV+ machine recipes to be implemented by addons.
             if (machine != null) {
                 Object[] prepRecipe = prepareRecipe(machine.getTier(), Arrays.copyOf(recipe, recipe.length));
-                if (prepRecipe == null) {
-                    return;
-                }
+                if (prepRecipe == null) continue;
                 VanillaRecipeHelper.addShapedRecipe(provider, setMaterialInfoData, machine.getName(), machine.asStack(),
                         prepRecipe);
             }
@@ -1257,11 +1258,16 @@ public class MetaTileEntityLoader {
         registerMachineRecipe(provider, true, machines, recipe);
     }
 
-    private static Object[] prepareRecipe(int tier, Object... recipe) {
+    private static Object @Nullable [] prepareRecipe(int tier, Object... recipe) {
         for (int i = 3; i < recipe.length; i++) {
-            if (recipe[i] instanceof CraftingComponent) {
-                Object component = ((CraftingComponent) recipe[i]).get(tier);
-                recipe[i] = component;
+            if (recipe[i] instanceof CraftingComponent component) {
+                var value = component.get(tier);
+                // Addons supply the higher circuit tiers. Skip only the tier whose input is unavailable.
+                if (value instanceof TagKey<?> tag && tag.cast(BuiltInRegistries.ITEM.key())
+                        .flatMap(BuiltInRegistries.ITEM::get).filter(items -> items.size() > 0).isEmpty()) {
+                    return null;
+                }
+                recipe[i] = value;
             } else if (recipe[i] instanceof Item item) {
                 recipe[i] = new ItemStack(item);
             } else if (recipe[i] instanceof Block block) {

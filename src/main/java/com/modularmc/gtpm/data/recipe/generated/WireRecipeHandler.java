@@ -12,7 +12,7 @@ import com.modularmc.gtpm.data.recipe.VanillaRecipeHelper;
 import com.modularmc.gtpm.data.recipe.builder.GTRecipeBuilder;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.data.recipes.RecipeOutput;
 
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
