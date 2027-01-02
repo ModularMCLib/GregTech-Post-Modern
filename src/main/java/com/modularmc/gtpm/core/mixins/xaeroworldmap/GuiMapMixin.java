@@ -3,7 +3,6 @@ package com.modularmc.gtpm.core.mixins.xaeroworldmap;
 import com.modularmc.gtpm.GTPM;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.integration.map.ButtonState;
-import com.modularmc.gtpm.integration.map.xaeros.worldmap.gui.GuiTexturedButtonWithSize;
 
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
@@ -11,7 +10,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,8 +17,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import xaero.lib.client.gui.widget.Tooltip;
-import xaero.map.MapProcessor;
-import xaero.map.gui.*;
+import xaero.lib.client.gui.ScreenBase;
+import xaero.map.gui.GuiMap;
+import xaero.map.gui.GuiTexturedButton;
+import xaero.map.gui.IRightClickableElement;
 
 @Mixin(value = GuiMap.class, remap = false)
 public abstract class GuiMapMixin extends ScreenBase implements IRightClickableElement {
@@ -28,11 +28,11 @@ public abstract class GuiMapMixin extends ScreenBase implements IRightClickableE
     @Shadow
     public abstract <T extends GuiEventListener & Renderable & NarratableEntry> T addButton(T guiEventListener);
 
-    protected GuiMapMixin(Screen parent, Screen escape, MapProcessor mapProcessor, Entity player) {
+    protected GuiMapMixin(Screen parent, Screen escape) {
         super(parent, escape, Component.translatable("gui.xaero_world_map_screen"));
     }
 
-    @Inject(method = "init", at = @At("TAIL"), remap = true)
+    @Inject(method = "init", at = @At("TAIL"))
     private void gtceu$injectInitGui(CallbackInfo ci) {
         if (!GTPMConfigHolder.INSTANCE.compat.minimap.toggle.xaerosMapIntegration) return;
         int startX, startY, xOffset, yOffset;
@@ -111,15 +111,15 @@ public abstract class GuiMapMixin extends ScreenBase implements IRightClickableE
 
         int offset = 0;
         for (ButtonState.Button button : ButtonState.getAllButtons()) {
-            Button mapButton = new GuiTexturedButtonWithSize(
+            Button mapButton = new GuiTexturedButton(
                     startX + (20 * xOffset * offset), startY + (20 * yOffset * offset), 20, 20,
-                    0, ButtonState.isEnabled(button) ? 16 : 0, 16, 16, 16, 32,
+                    0, ButtonState.isEnabled(button) ? 16 : 0, 16, 16,
                     GTPM.id("textures/gui/widget/button_" + button.name + ".png"),
                     guiButton -> {
                         ButtonState.toggleButton(button);
-                        init(minecraft, width, height);
+                        rebuildWidgets();
                     },
-                    () -> new Tooltip("gtpm.button." + button.name));
+                    () -> new Tooltip("gtpm.button." + button.name), 16, 32);
 
             addButton(mapButton);
             offset++;

@@ -11,20 +11,20 @@ import com.modularmc.registrate.localization.annotation.ZhCN;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
 
-import dev.ftb.mods.ftbchunks.client.gui.LargeMapScreen;
+import dev.ftb.mods.ftbchunks.client.gui.map.LargeMapScreen;
+import dev.ftb.mods.ftblibrary.client.gui.widget.BaseScreen;
+import dev.ftb.mods.ftblibrary.client.gui.widget.Button;
+import dev.ftb.mods.ftblibrary.client.gui.widget.SimpleButton;
 import dev.ftb.mods.ftblibrary.icon.Icons;
 import dev.ftb.mods.ftblibrary.icon.ItemIcon;
-import dev.ftb.mods.ftblibrary.ui.BaseScreen;
-import dev.ftb.mods.ftblibrary.ui.Button;
-import dev.ftb.mods.ftblibrary.ui.SimpleButton;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @TransKey("gtpm.button.hide_depleted")
@@ -34,7 +34,7 @@ import java.util.List;
 public abstract class LargeMapScreenMixin extends BaseScreen {
 
     @Unique
-    private final List<Button> gtceu$injectedWidgets = new ArrayList<>();
+    private final List<Button> gtceu$injectedWidgets = new ObjectArrayList<>();
 
     @Inject(method = "addWidgets", at = @At(value = "TAIL"))
     private void gtceu$injectAddWidgets(CallbackInfo ci) {
@@ -43,8 +43,8 @@ public abstract class LargeMapScreenMixin extends BaseScreen {
         var prefix = "gtpm.button.";
         for (var button : ButtonState.getAllButtons()) {
             var icon = switch (button.name) {
-                case "ore_veins" -> ItemIcon.getItemIcon(Items.RAW_IRON);
-                case "bedrock_fluids" -> ItemIcon.getItemIcon(Items.BUCKET);
+                case "ore_veins" -> ItemIcon.ofItem(Items.RAW_IRON);
+                case "bedrock_fluids" -> ItemIcon.ofItem(Items.BUCKET);
                 default -> Icons.INFO;
             };
             var buttonWidget = new SimpleButton(this, Component.translatable(prefix + button.name),
@@ -56,8 +56,9 @@ public abstract class LargeMapScreenMixin extends BaseScreen {
             gtceu$injectedWidgets.add(buttonWidget);
         }
         var hideDepletedButton = new SimpleButton(this, Component.translatable("gtpm.button.hide_depleted"),
-                ItemIcon.getItemIcon(Items.SPYGLASS), (b, m) -> {
+                ItemIcon.ofItem(Items.SPYGLASS), (b, m) -> {
                     FTBChunksOptions.toggleLayer("hide_depleted", !FTBChunksOptions.showLayer("hide_depleted"));
+                    refreshWidgets();
                 }) {
 
             @Override

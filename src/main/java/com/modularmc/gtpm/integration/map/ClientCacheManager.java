@@ -8,7 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.loading.FMLPaths;
@@ -77,7 +77,7 @@ public class ClientCacheManager {
             for (String dimFilePrefix : cacheInfo.dimFilePrefixes) {
                 for (File dimFile : getDimFiles(cacheInfo.cacheFolder, dimFilePrefix)) {
                     ResourceKey<Level> dimId = ResourceKey.create(Registries.DIMENSION,
-                            ResourceLocation.bySeparator(
+                            Identifier.bySeparator(
                                     dimFile.getName().substring(dimFilePrefix.length() + filePrefix.length(),
                                             dimFile.getName().length() - fileEnding.length()),
                                     resourceLocationSeparator));
@@ -115,8 +115,8 @@ public class ClientCacheManager {
                     DataComponentMap data = cache.saveDimFile(dimFilePrefix, dim, provider);
                     if (data == null) continue;
                     File dimFile = new File(cacheInfo.cacheFolder,
-                            dimFilePrefix + filePrefix + dim.location().getNamespace() + "=" +
-                                    dim.location().getPath() + fileEnding);
+                            dimFilePrefix + filePrefix + dim.identifier().getNamespace() + "=" +
+                                    dim.identifier().getPath() + fileEnding);
                     try {
                         writeComponents(data, dimFile, provider);
                     } catch (IOException e) {

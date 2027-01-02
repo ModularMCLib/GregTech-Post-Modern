@@ -1,6 +1,8 @@
 package com.modularmc.gtpm.integration.map.cache;
 
 import com.modularmc.gtpm.api.data.worldgen.ores.GeneratedVeinMetadata;
+import com.modularmc.gtpm.api.sync_system.ContextualFieldCodec;
+import com.modularmc.gtpm.api.sync_system.FieldCodecs;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.datacomponents.OreProspectionCache;
 
@@ -17,6 +19,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 public class DimensionCache {
+
+    static {
+        FieldCodecs.registerContextual(DimensionCache.class, (ContextualFieldCodec<DimensionCache>) context ->
+                DataComponentMap.CODEC.xmap(components -> {
+                    DimensionCache cache = context.currentValue();
+                    cache.readComponents(components, context.lookup());
+                    return cache;
+                }, cache -> cache.saveComponents(context.lookup())));
+    }
 
     @Getter
     private final ConcurrentMap<GridPos, GridCache> cache = new ConcurrentHashMap<>();

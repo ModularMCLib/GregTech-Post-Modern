@@ -37,7 +37,6 @@
 		"client.normal.sodium.SodiumWorldRendererMixin",
 		"client.normal.sodium.TerrainPassesMixin",
 		"dev.client.KeyboardHandlerMixin",
-		"ftbchunks.FTBChunksClientMixin",
 		"ftbchunks.LargeMapScreenMixin",
 		"ftbchunks.RegionMapPanelMixin",
 		"iris.AnimationStateAccessor",

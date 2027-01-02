@@ -9,13 +9,15 @@ import com.modularmc.gtpm.integration.map.xaeros.XaerosRenderer;
 
 import com.modularmc.mmclutils.utils.ColorUtils;
 
+import com.lowdragmc.lowdraglib2.utils.FluidHelperClient;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 import xaero.map.highlight.ChunkHighlighter;
 
@@ -52,11 +54,9 @@ public class FluidChunkHighlighter extends ChunkHighlighter {
         var bottomFluid = dimensionMap.get(new ChunkPos(chunkX, chunkZ + 1));
         var leftFluid = dimensionMap.get(new ChunkPos(chunkX - 1, chunkZ));
 
-        int color = IClientFluidTypeExtensions.of(vein.fluid()).getTintColor();
         Material material = ChemicalHelper.getMaterial(vein.fluid());
-        if (!material.isNull()) {
-            color = material.getMaterialARGB();
-        }
+        int color = material.isNull() ? FluidHelperClient.getColor(new FluidStack(vein.fluid(), 1)) :
+                material.getMaterialARGB();
         color = ColorUtils.argbToRgba(ColorUtils.swapRedBlue(color)) & 0xFFFFFF00;
 
         int centerColor = color | 255 * FILL_OPACITY / 100;
