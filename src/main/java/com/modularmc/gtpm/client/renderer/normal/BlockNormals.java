@@ -70,8 +70,7 @@ public final class BlockNormals {
             var frame = animation.calculateFrameSize(w, h);
             int[] normals = image.getPixelsRGBA();
             int[] specular = NormalSprite.loadSpecular(resources, sprite, w, h, frame);
-            var albedo = specular != null || BlockSurface.isMetalTexture(sprite) ?
-                    MetalAlbedo.separate(sprite, normals, w, frame, specular) : null;
+            var albedo = NormalMap.separateAlbedo(sprite, normals, w, h, frame, specular);
             if (albedo == null || specular != null) NormalMap.generateNormal(sprite, normals, w, h, frame, specular);
             if (albedo != null) {
                 int[] metal = albedo.pixels().clone();

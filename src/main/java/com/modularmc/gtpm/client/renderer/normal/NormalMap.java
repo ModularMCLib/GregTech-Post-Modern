@@ -88,29 +88,43 @@ public final class NormalMap {
     }
 
     /** 底色和法线必须按相同的动画帧和连接纹理子图划分采样范围。 */
-    public static int tileGrid(ResourceLocation sprite, FrameSize frame) {
-        return sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0 ? 4 : 1;
-    }
-
-    /** 同尺寸的高光图提供逐像素材质。没有声明的共享底图使用中性起伏，由顶点材质控制最终强度。 */
-    public static void generateNormal(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+    private static FrameSize tileSize(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
                                       int @Nullable [] specular) {
         if (width <= 0 || height <= 0 || frame.width() <= 0 || frame.height() <= 0 ||
                 width % frame.width() != 0 || height % frame.height() != 0 || pixels.length != (long) width * height ||
                 (specular != null && specular.length != pixels.length)) {
             throw new IllegalArgumentException("Invalid sprite dimensions for " + sprite);
         }
+        if (sprite.getPath().endsWith("_ctm") && frame.width() % 4 == 0 && frame.height() % 4 == 0) {
+            return new FrameSize(frame.width() / 4, frame.height() / 4);
+        }
+        return frame;
+    }
+
+    /** 共用图先按模型和贴图元数据筛选，只有储存块的染色层允许分离副色权重。 */
+    public static MetalAlbedo.@Nullable Correction separateAlbedo(ResourceLocation sprite, int[] pixels, int width,
+                                                                  int height, FrameSize frame,
+                                                                  int @Nullable [] specular) {
+        if (specular == null && !BlockSurface.isMetalTexture(sprite)) return null;
+        var tile = tileSize(sprite, pixels, width, height, frame, specular);
+        return MetalAlbedo.separate(pixels, width, tile, specular,
+                specular == null && BlockSurface.isStorageLayer(sprite));
+    }
+
+    /** 同尺寸的高光图提供逐像素材质。没有声明的共享底图使用中性起伏，由顶点材质控制最终强度。 */
+    public static void generateNormal(ResourceLocation sprite, int[] pixels, int width, int height, FrameSize frame,
+                                      int @Nullable [] specular) {
+        var tile = tileSize(sprite, pixels, width, height, frame, specular);
         if (emissive(sprite.getPath())) {
             Arrays.fill(pixels, FLAT);
             return;
         }
         var fixed = ModelEventHelper.textureSurface(sprite);
         var fallback = fixed == null ? Relief.SHARED : Relief.of(fixed.roughness(), fixed.metallic());
-        int grid = tileGrid(sprite, frame);
-        boolean ctm = grid > 1;
+        boolean ctm = tile.width() != frame.width();
         // CTM 模型的默认面也会切成四个象限，每个象限都可能与另一张图相接。
         boolean split = ctm || ModelEventHelper.CTM_SPRITE_CACHE.containsKey(sprite);
-        int w = frame.width() / grid, h = frame.height() / grid;
+        int w = tile.width(), h = tile.height();
         var field = new NormalMap(w, h);
         for (int y = 0; y < height; y += h) {
             for (int x = 0; x < width; x += w) {

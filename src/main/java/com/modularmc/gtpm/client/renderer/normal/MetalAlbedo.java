@@ -1,9 +1,6 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
-import com.modularmc.gtpm.client.util.ModelEventHelper;
-
 import net.minecraft.client.resources.metadata.animation.FrameSize;
-import net.minecraft.resources.ResourceLocation;
 
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -51,15 +48,11 @@ public final class MetalAlbedo {
      * 输入为已校验帧布局的 RGBA 快照。只在找到成片的斜向明暗时分配底色副本，未命中返回空。
      * 共享图在此仅生成候选，实际是否使用由绘制该面的材料决定。
      */
-    public static @Nullable Correction separate(ResourceLocation id, int[] source, int stride, FrameSize frame,
-                                                int @Nullable [] specular) {
-        var surface = ModelEventHelper.textureSurface(id);
-        if (specular == null && surface != null && !surface.metallic()) return null;
-        int grid = NormalMap.tileGrid(id, frame);
-        int w = frame.width() / grid, h = frame.height() / grid;
+    public static @Nullable Correction separate(int[] source, int stride, FrameSize size, int @Nullable [] specular,
+                                                boolean storage) {
+        int w = size.width(), h = size.height();
         if (w < 5 || h < 5) return null;
 
-        boolean storage = specular == null && BlockSurface.isStorageLayer(id);
         var tile = new MetalAlbedo(w, h, stride, source);
         for (int y = 0; y < source.length / stride; y += h) {
             for (int x = 0; x < stride; x += w) {

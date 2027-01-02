@@ -128,7 +128,7 @@ public final class NormalSprite {
         }
 
         int[] specular = loadSpecular(resources, id, w, h, size);
-        var albedo = manualNormal.isPresent() ? null : MetalAlbedo.separate(id, normals, w, size, specular);
+        var albedo = manualNormal.isPresent() ? null : NormalMap.separateAlbedo(id, normals, w, h, size, specular);
         if (manualNormal.isEmpty()) NormalMap.generateNormal(id, normals, w, h, size, specular);
         if (albedo != null) NormalMap.generateNormal(id, albedo.pixels(), w, h, size, specular);
         specular = packSurface(normals, specular, albedo);

@@ -7,6 +7,7 @@ import com.modularmc.gtpm.api.block.MaterialPipeBlock;
 import com.modularmc.gtpm.api.block.MetaMachineBlock;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
 import com.modularmc.gtpm.client.model.ctm.CTMBakedModel;
+import com.modularmc.gtpm.client.model.pipe.BakedPipeModel;
 import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.common.block.BatteryBlock;
 import com.modularmc.gtpm.common.block.CableBlock;
@@ -75,19 +76,21 @@ public final class BlockSurface {
         var random = RandomSource.create(0);
         var faces = Direction.values();
         for (var block : BuiltInRegistries.BLOCK) {
-            if (block instanceof MetaMachineBlock || block instanceof CableBlock) continue;
+            if (block instanceof MetaMachineBlock) continue;
             int material = surfaces.bound.getOrDefault(block, surfaces.fallback.getInt(block));
             if ((material & 8) == 0) continue;
             boolean storage = block instanceof MaterialBlock b && b.tagPrefix == TagPrefix.block;
-            if (!storage && !GTPM.MODS.IRIS.isLoaded()) continue;
             var state = block.defaultBlockState();
             var model = event.getModels().get(BlockModelShaper.stateToModelLocation(state));
             if (model instanceof CTMBakedModel<?> ctm) model = ctm.getParent();
-            if (!(model instanceof CompositeModel.Baked || model instanceof SimpleBakedModel)) continue;
+            // 管道的物品形态同时包含中心和连接段，不需要读取世界或方块实体。
+            boolean pipe = model instanceof BakedPipeModel;
+            if (!(model instanceof CompositeModel.Baked || model instanceof SimpleBakedModel || pipe)) continue;
             if (!(storage ? storageModels : panelModels).add(model)) continue;
             for (int i = 0; i <= faces.length; i++) {
                 var face = i == faces.length ? null : faces[i];
-                for (var quad : model.getQuads(state, face, random, ModelData.EMPTY, null)) {
+                for (var quad : model.getQuads(pipe ? null : state, face, random, ModelData.EMPTY, null)) {
+                    if ((packed(state, quad.getTintIndex(), quad.getSprite()) & 8) == 0) continue;
                     var sprite = quad.getSprite().contents().name();
                     // 机壳也可能染色，只有储存块的染色面把 alpha 用作副色权重。
                     var target = storage && quad.isTinted() ? layers : panels;
@@ -105,7 +108,7 @@ public final class BlockSurface {
         return textures.storage.contains(sprite);
     }
 
-    /** 外部光影没有逐面材质数据，只对有贴图声明或由烘焙模型确认的金属启用底色校正。 */
+    /** 只给有贴图声明或由烘焙模型确认的金属准备底色校正。 */
     public static boolean isMetalTexture(ResourceLocation sprite) {
         var fixed = ModelEventHelper.textureSurface(sprite);
         if (fixed != null) return fixed.metallic();
