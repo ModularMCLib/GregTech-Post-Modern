@@ -242,7 +242,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
     }
 
     protected void transferEnergyTick() {
-        if (!getLevel().isClientSide) {
+        if (!getLevel().isClientSide()) {
             if (getOffsetTimer() % 20 == 0) {
                 // active here is just used for rendering
                 getWorkLogic()
@@ -316,7 +316,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
             textList.add(Component
                     .translatable("gtpm.multiblock.power_substation.average_in",
                             averageInputComponent.setStyle(styleGreen))
-                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(
                             Component.translatable("gtpm.multiblock.power_substation.average_in_hover")))));
 
             MutableComponent averageOutputComponent = Component.literal(
@@ -324,7 +324,7 @@ public class PowerSubstationMachine extends WorkableMultiblockMachine
             textList.add(Component
                     .translatable("gtpm.multiblock.power_substation.average_out",
                             averageOutputComponent.setStyle(styleRed))
-                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    .withStyle(Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(
                             Component.translatable("gtpm.multiblock.power_substation.average_out_hover")))));
 
             long netPerSecond = (long) ((inputPerSec - outputPerSec) / 20.0 *

@@ -21,18 +21,15 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.List;
-
-import javax.annotation.ParametersAreNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 
 import static com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredicate.abilities;
 
@@ -47,8 +44,7 @@ import static com.modularmc.gtpm.api.multiblock.structurepredicate.PatternPredic
 @VariantZhCN(id = "max_input", value = "§a最大输入：§f%s EU/t")
 @VariantEnUS(id = "max_output", value = "§cMax Output: §f%s EU/t")
 @VariantZhCN(id = "max_output", value = "§c最大输出：§f%s EU/t")
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine {
 
     private EnergyContainerList powerOutput;
@@ -132,7 +128,6 @@ public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine 
         converterSubscription.updateSubscription();
     }
 
-    @NotNull
     private List<IMultiPart> getPrioritySortedParts() {
         return getParts().stream().sorted(Comparator.comparingInt(part -> {
             if (part instanceof MetaMachine partMachine) {
@@ -195,7 +190,7 @@ public class ActiveTransformerMachine extends WorkableElectricMultiblockMachine 
     }
 
     @Override
-    public void addDisplayText(@NotNull List<Component> textList) {
+    public void addDisplayText(List<Component> textList) {
         boolean formed = isFormed();
         boolean workingEnabled = isWorkingEnabled();
         boolean active = isActive();

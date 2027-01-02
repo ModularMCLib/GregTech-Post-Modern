@@ -12,27 +12,28 @@ import com.modularmc.gtpm.api.machine.TickableSubscription;
 import com.modularmc.gtpm.api.recipe.GTRecipe;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
+import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.machine.trait.EnvironmentalExplosionTrait;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.utils.GTUtil;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long> implements IEnergyContainer {
 
     public static final MachineTraitType<NotifiableEnergyContainer> TYPE = new MachineTraitType<>(
@@ -161,7 +162,7 @@ public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long
     }
 
     public void serverTick() {
-        if (getMachine().getLevel().isClientSide)
+        if (getMachine().getLevel().isClientSide())
             return;
         if (getEnergyStored() >= getOutputVoltage() && getOutputVoltage() > 0 && getOutputAmperage() > 0) {
             long outputVoltage = getOutputVoltage();
@@ -185,31 +186,18 @@ public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long
         }
     }
 
-    public boolean dischargeOrRechargeEnergyContainers(IItemHandlerModifiable itemHandler, int slotIndex,
-                                                       boolean simulate) {
-        var stackInSlot = itemHandler.getStackInSlot(slotIndex).copy();
-        if (stackInSlot.isEmpty()) { // no stack to charge/discharge
-            return false;
-        }
-
-        var electricItem = GTCapabilityHelper.getElectricItem(stackInSlot);
+    public boolean dischargeOrRechargeEnergyContainers(CustomItemStackHandler inventory, int slot, boolean simulate) {
+        var stack = ItemUtil.getStack(inventory, slot);
+        if (stack.isEmpty()) return false;
+        var electricItem = GTCapabilityHelper.getElectricItem(stack);
         if (electricItem != null) {
-            if (handleElectricItem(electricItem, simulate)) {
-                if (!simulate) {
-                    itemHandler.setStackInSlot(slotIndex, stackInSlot);
-                }
-                return true;
-            }
-        } else if (GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE) {
-            IEnergyStorage energyStorage = GTCapabilityHelper.getForgeEnergyItem(stackInSlot);
-            if (energyStorage != null && handleForgeEnergyItem(energyStorage, simulate)) {
-                if (!simulate) {
-                    itemHandler.setStackInSlot(slotIndex, stackInSlot);
-                }
-                return true;
-            }
+            if (!handleElectricItem(electricItem, simulate)) return false;
+            if (!simulate) inventory.set(slot, stack);
+            return true;
         }
-        return false;
+        if (!GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE) return false;
+        var storage = ItemAccess.forHandlerIndexStrict(inventory, slot).getCapability(Capabilities.Energy.ITEM);
+        return storage != null && handleForgeEnergyItem(storage, simulate);
     }
 
     private boolean handleElectricItem(IElectricItem electricItem, boolean simulate) {
@@ -233,7 +221,7 @@ public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long
 
         // Else, check if we have above 2/3rds charge
         if (chargePercent > 0.66) {
-            long chargedBy = electricItem.charge(getEnergyStored(), chargeTier, false, false);
+            long chargedBy = electricItem.charge(getEnergyStored(), chargeTier, false, simulate);
             if (!simulate) {
                 removeEnergy(chargedBy);
             }
@@ -242,18 +230,18 @@ public class NotifiableEnergyContainer extends NotifiableRecipeHandlerTrait<Long
         return false;
     }
 
-    private boolean handleForgeEnergyItem(IEnergyStorage energyStorage, boolean simulate) {
+    private boolean handleForgeEnergyItem(EnergyHandler energyStorage, boolean simulate) {
         int machineTier = GTUtil.getTierByVoltage(Math.max(getInputVoltage(), getOutputVoltage()));
         double chargePercent = getEnergyStored() / (getEnergyCapacity() * 1.0);
 
-        if (chargePercent > 0.66) { // 2/3rds full
-            long chargedBy = FeCompat.insertEu(energyStorage, GTValues.V[machineTier], simulate);
-            if (!simulate) {
-                removeEnergy(chargedBy);
-            }
-            return chargedBy > 0;
+        if (chargePercent <= 0.66) return false;
+        long charged;
+        try (var transaction = Transaction.openRoot()) {
+            charged = FeCompat.insertEu(energyStorage, Math.min(getEnergyStored(), GTValues.V[machineTier]), transaction);
+            if (!simulate) transaction.commit();
         }
-        return false;
+        if (!simulate) removeEnergy(charged);
+        return charged > 0;
     }
 
     @Override

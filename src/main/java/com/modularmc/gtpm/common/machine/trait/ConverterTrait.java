@@ -12,7 +12,10 @@ import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.api.sync_system.annotations.SyncToClient;
 import com.modularmc.gtpm.common.machine.electric.ConverterMachine;
 
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import lombok.Getter;
 
@@ -81,9 +84,9 @@ public class ConverterTrait extends NotifiableEnergyContainer {
             var fontFacing = getMachine().getFrontFacing();
             var energyContainer = GTCapabilityHelper.getForgeEnergy(getLevel(),
                     getBlockPos().relative(fontFacing), fontFacing.getOpposite());
-            if (energyContainer != null && energyContainer.canReceive()) {
+            if (energyContainer != null) {
                 var energyUsed = FeCompat.insertEu(energyContainer,
-                        Math.min(getEnergyStored(), voltage * amps), false);
+                        Math.min(getEnergyStored(), voltage * amps), null);
                 if (energyUsed > 0) {
                     setEnergyStored(getEnergyStored() - energyUsed);
                 }
@@ -95,7 +98,7 @@ public class ConverterTrait extends NotifiableEnergyContainer {
     // ***** Forge Energy ******//
     //////////////////////////////
 
-    public class FEContainer extends MachineTrait implements IEnergyStorage {
+    public class FEContainer extends MachineTrait implements EnergyHandler {
 
         public static final MachineTraitType<FEContainer> TYPE = new MachineTraitType<>(FEContainer.class);
 
@@ -104,54 +107,53 @@ public class ConverterTrait extends NotifiableEnergyContainer {
             return TYPE;
         }
 
-        public FEContainer() {
-            super();
-        }
+        private long pendingEu;
+        private final SnapshotJournal<Long> journal = new SnapshotJournal<>() {
 
-        @Override
-        public int receiveEnergy(int maxReceive, boolean simulate) {
-            if (!feToEu || maxReceive <= 0) return 0;
-            int received = (int) (Math.min(this.getMaxLongEnergyStored() - this.getLongEnergyStored(), maxReceive));
-            received -= received % FeCompat.ratio(true); // avoid rounding issues
-            if (!simulate) {
-                addEnergy(FeCompat.toEu(received, FeCompat.ratio(true)));
+            @Override
+            protected Long createSnapshot() {
+                return pendingEu;
             }
-            return received;
-        }
 
-        public long getMaxLongEnergyStored() {
-            return FeCompat.toFeLong(ConverterTrait.this.getEnergyCapacity(), FeCompat.ratio(feToEu));
-        }
+            @Override
+            protected void revertToSnapshot(Long previous) {
+                pendingEu = previous;
+            }
 
-        public long getLongEnergyStored() {
-            return FeCompat.toFeLong(ConverterTrait.this.getEnergyStored(), FeCompat.ratio(feToEu));
+            @Override
+            protected void onRootCommit(Long previous) {
+                long amount = pendingEu;
+                pendingEu = 0;
+                addEnergy(amount);
+            }
+        };
+
+        @Override
+        public int insert(int amount, TransactionContext transaction) {
+            TransferPreconditions.checkNonNegative(amount);
+            if (!feToEu) return 0;
+            int ratio = FeCompat.ratio(true);
+            long accepted = Math.min(getEnergyCanBeInserted() - pendingEu, amount / ratio);
+            if (accepted <= 0) return 0;
+            journal.updateSnapshots(transaction);
+            pendingEu += accepted;
+            return (int) (accepted * ratio);
         }
 
         @Override
-        public int extractEnergy(int maxExtract, boolean simulate) {
+        public int extract(int amount, TransactionContext transaction) {
+            TransferPreconditions.checkNonNegative(amount);
             return 0;
         }
 
         @Override
-        public int getEnergyStored() {
-            return FeCompat.toFeBounded(ConverterTrait.this.getEnergyStored(), FeCompat.ratio(feToEu),
-                    Integer.MAX_VALUE);
+        public long getAmountAsLong() {
+            return FeCompat.toFeLong(getEnergyStored() + pendingEu, FeCompat.ratio(feToEu));
         }
 
         @Override
-        public int getMaxEnergyStored() {
-            return FeCompat.toFeBounded(ConverterTrait.this.getEnergyCapacity(), FeCompat.ratio(feToEu),
-                    Integer.MAX_VALUE);
-        }
-
-        @Override
-        public boolean canExtract() {
-            return false;
-        }
-
-        @Override
-        public boolean canReceive() {
-            return feToEu;
+        public long getCapacityAsLong() {
+            return FeCompat.toFeLong(getEnergyCapacity(), FeCompat.ratio(feToEu));
         }
     }
 }

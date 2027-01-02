@@ -8,14 +8,10 @@ import com.modularmc.gtpm.api.machine.trait.NotifiableEnergyContainer;
 import com.modularmc.gtpm.api.sync_system.annotations.SaveField;
 import com.modularmc.gtpm.common.machine.trait.EnvironmentalExplosionTrait;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-
 import lombok.Getter;
+import org.jspecify.annotations.NullMarked;
 
-import javax.annotation.ParametersAreNonnullByDefault;
-
-@ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class EnergyHatchPartMachine extends TieredIOPartMachine {
 
     @SaveField
