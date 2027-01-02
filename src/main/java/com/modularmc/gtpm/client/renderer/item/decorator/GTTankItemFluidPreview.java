@@ -2,24 +2,25 @@ package com.modularmc.gtpm.client.renderer.item.decorator;
 
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
-import com.lowdragmc.lowdraglib2.gui.util.DrawerHelper;
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+import com.lowdragmc.lowdraglib2.gui.util.DrawerHelperClient;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Range;
 
 /**
- * An Item Decorator to render contained fluid icons for items with {@link Capabilities.FluidHandler#ITEM}.
+ * An Item Decorator to render contained fluid icons for items with {@link Capabilities.Fluid#ITEM}.
  * <p>
  * The fluid type count can be up to 4, set by {@link #setMaxRenderCount(int)}, 1 by default.
  *
@@ -30,7 +31,7 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     public static final GTTankItemFluidPreview DRUM = new GTTankItemFluidPreview() {
 
         @Override
-        public boolean render(GuiGraphics guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+        public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
             if (!GTPMConfigHolder.INSTANCE.client.tankItemFluidPreview.drum) return false;
             return super.render(guiGraphics, font, itemStack, x, y);
         }
@@ -39,7 +40,7 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     public static final GTTankItemFluidPreview QUANTUM_TANK = new GTTankItemFluidPreview() {
 
         @Override
-        public boolean render(GuiGraphics guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+        public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
             if (!GTPMConfigHolder.INSTANCE.client.tankItemFluidPreview.quantumTank) return false;
             return super.render(guiGraphics, font, itemStack, x, y);
         }
@@ -77,31 +78,30 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     }
 
     @Override
-    public boolean render(GuiGraphics guiGraphics, Font font, ItemStack itemStack, int x, int y) {
-        if (isRequireShiftKeyDown() && !Screen.hasShiftDown()) {
+    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+        if (isRequireShiftKeyDown() && !Minecraft.getInstance().hasShiftDown()) {
             return false;
         }
 
-        IFluidHandlerItem fluidHandler = itemStack.getCapability(Capabilities.FluidHandler.ITEM);
+        var fluidHandler = ItemAccess.forStack(itemStack).oneByOne().getCapability(Capabilities.Fluid.ITEM);
         if (fluidHandler == null) {
             return false;
         }
 
-        if (isRenderOnTopOfItem()) {
-            RenderSystem.disableDepthTest();
-        }
+        var context = GUIContext.of(guiGraphics, 0, 0, 0);
 
-        for (int index = 0, renderedCount = 0; index < fluidHandler.getTanks() &&
+        for (int index = 0, renderedCount = 0; index < fluidHandler.size() &&
                 renderedCount < getMaxRenderCount(); index++) {
-            FluidStack fluidInTank = fluidHandler.getFluidInTank(index);
+            FluidStack fluidInTank = FluidUtil.getStack(fluidHandler, index);
             if (fluidInTank.isEmpty()) {
                 continue;
             }
-            DrawerHelper.drawFluidForGui(guiGraphics, fluidInTank,
+            if (renderedCount == 0 && isRenderOnTopOfItem()) guiGraphics.nextStratum();
+            DrawerHelperClient.drawFluidForGui(context, fluidInTank,
                     x + OFFSET[renderedCount][0], y + OFFSET[renderedCount][1], 8.0F, 8.0F, -1);
             renderedCount++;
         }
 
-        return true;
+        return false;
     }
 }

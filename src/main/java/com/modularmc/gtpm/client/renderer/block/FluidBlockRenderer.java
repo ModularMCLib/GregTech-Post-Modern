@@ -1,223 +1,144 @@
 package com.modularmc.gtpm.client.renderer.block;
 
+import com.modularmc.gtpm.client.model.ModelSubmission;
 import com.modularmc.gtpm.client.util.RenderUtil;
 import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.client.render.geometry.VertexWriters;
 
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import lombok.Data;
-import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static com.modularmc.gtpm.client.util.RenderUtil.*;
 
-public class FluidBlockRenderer {
+/** Immutable fluid layer configuration shared by all the baked orientations of a machine. */
+public record FluidBlockRenderer(float offsetX, float offsetY, float offsetZ, float offsetFace,
+                                 boolean overwriteLight, int light) {
 
-    public static final MapCodec<FluidBlockRenderer> CODEC = Properties.CODEC
-            .xmap(FluidBlockRenderer::new, FluidBlockRenderer::getProperties);
+    public static final MapCodec<FluidBlockRenderer> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.FLOAT.optionalFieldOf("offset_x", 0f).forGetter(FluidBlockRenderer::offsetX),
+            Codec.FLOAT.optionalFieldOf("offset_y", 0f).forGetter(FluidBlockRenderer::offsetY),
+            Codec.FLOAT.optionalFieldOf("offset_z", 0f).forGetter(FluidBlockRenderer::offsetZ),
+            Codec.FLOAT.optionalFieldOf("offset_face", 0f).forGetter(FluidBlockRenderer::offsetFace),
+            Codec.BOOL.optionalFieldOf("overwrite_light", false).forGetter(FluidBlockRenderer::overwriteLight),
+            Codec.intRange(0, LightEngine.MAX_LEVEL).optionalFieldOf("block_light", 0)
+                    .forGetter(layer -> LightCoordsUtil.block(layer.light)),
+            Codec.intRange(0, LightEngine.MAX_LEVEL).optionalFieldOf("sky_light", 0)
+                    .forGetter(layer -> LightCoordsUtil.sky(layer.light))
+    ).apply(instance, (x, y, z, face, forced, block, sky) ->
+            new FluidBlockRenderer(x, y, z, face, forced, LightCoordsUtil.pack(block, sky))));
 
-    @Getter
-    private final Properties properties;
-
-    protected FluidBlockRenderer(Properties properties) {
-        this.properties = properties;
-    }
-
-    public Vector3f[] transformVertices(Vector3fc[] vertices, Direction face) {
-        float offsetX = properties.offsetX, offsetY = properties.offsetY, offsetZ = properties.offsetZ;
-
+    private Vector3f[] transformVertices(Vector3fc[] vertices, Direction face) {
+        float x = offsetX, y = offsetY, z = offsetZ;
         switch (face.getAxis()) {
-            case X -> offsetX += properties.offsetFace;
-            case Y -> offsetY += properties.offsetFace;
-            case Z -> offsetZ += properties.offsetFace;
+            case X -> x += offsetFace;
+            case Y -> y += offsetFace;
+            case Z -> z += offsetFace;
         }
 
         var newVertices = new Vector3f[vertices.length];
         for (int i = 0; i < vertices.length; i++) {
-            newVertices[i] = RenderUtil.transformVertex(vertices[i], face, offsetX, offsetY, offsetZ);
+            newVertices[i] = RenderUtil.transformVertex(vertices[i], face, x, y, z);
         }
         return newVertices;
     }
 
-    public void drawBlocks(Set<BlockPos> offsets, PoseStack poseStack, VertexConsumer consumer,
-                           Fluid fluid, RenderUtil.FluidTextureType texture,
-                           int combinedOverlay, int combinedLight) {
-        var fluidClientInfo = IClientFluidTypeExtensions.of(fluid);
-        var sprite = texture.map(fluidClientInfo);
-        float u0 = sprite.getU0(), v0 = sprite.getV0(), u1 = sprite.getU1(), v1 = sprite.getV1();
-        int color = fluidClientInfo.getTintColor();
-
+    /** Build only the external faces of a connected volume. */
+    public ModelSubmission extractBlocks(Set<BlockPos> offsets, Fluid fluid, BlockPos origin, BlockAndTintGetter level) {
+        var faces = new EnumMap<Direction, Collection<BlockPos>>(Direction.class);
         for (var pos : offsets) {
-            poseStack.pushPose();
-            poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-
             for (var direction : GTUtil.DIRECTIONS) {
-                if (offsets.contains(pos.relative(direction))) continue;
-                if (direction.getAxis() != Direction.Axis.Y) direction = direction.getOpposite();
-
-                drawFace(poseStack.last(), consumer,
-                        transformVertices(getVertices(direction), direction), getNormal(direction),
-                        u0, u1, v0, v1, color, combinedOverlay, combinedLight);
+                if (!offsets.contains(pos.relative(direction))) {
+                    faces.computeIfAbsent(direction, key -> new ObjectArrayList<>()).add(pos);
+                }
             }
-            poseStack.popPose();
         }
+        return extract(faces, fluid, origin, level);
     }
 
-    public void drawPlanes(Direction[] faces, Map<Direction, Collection<BlockPos>> directionalOffsets,
-                           PoseStack poseStack, VertexConsumer consumer, Fluid fluid,
-                           RenderUtil.FluidTextureType texture, int combinedOverlay, int combinedLight) {
-        for (Direction face : faces) {
-            if (!directionalOffsets.containsKey(face)) continue;
-
-            drawPlane(face, directionalOffsets.get(face), poseStack, consumer,
-                    fluid, texture, combinedOverlay, combinedLight);
-        }
-    }
-
-    public void drawPlane(Direction face, Collection<BlockPos> offsets,
-                          PoseStack poseStack, VertexConsumer consumer,
-                          Fluid fluid, RenderUtil.FluidTextureType texture,
-                          int combinedOverlay, BlockPos origin, @Nullable BlockAndTintGetter level) {
-        var fluidClientInfo = IClientFluidTypeExtensions.of(fluid);
-        var sprite = texture.map(fluidClientInfo);
+    /** Resolve sprite, tint and per-block light before the level can change under a queued draw. */
+    public ModelSubmission extract(Map<Direction, Collection<BlockPos>> faces, Fluid fluid,
+                                   BlockPos origin, BlockAndTintGetter level) {
+        var state = fluid.defaultFluidState();
+        var model = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(state);
+        var type = model.layer().translucent() ? Sheets.translucentBlockSheet() : Sheets.cutoutBlockSheet();
+        var sprite = model.stillMaterial().sprite();
         float u0 = sprite.getU0(), v0 = sprite.getV0(), u1 = sprite.getU1(), v1 = sprite.getV1();
-        int color = fluidClientInfo.getTintColor();
-        Vector3fc normal = getNormal(face);
-        Vector3f[] vertices = transformVertices(getVertices(face), face);
+        var tint = model.fluidTintSource();
+        var block = state.createLegacyBlock();
+        var planes = new ObjectArrayList<Plane>(faces.size());
+        faces.forEach((face, offsets) -> {
+            var direction = face.getAxis().isVertical() ? face : face.getOpposite();
+            var cells = new ObjectArrayList<Cell>(offsets.size());
+            for (var offset : offsets) {
+                var pos = origin.offset(offset);
+                int color = tint == null ? -1 : tint.colorInWorld(state, block, level, pos);
+                int light = overwriteLight ? this.light :
+                        LevelRenderer.getLightCoords(LevelRenderer.BrightnessGetter.DEFAULT, level, block, pos);
+                cells.add(new Cell(offset.immutable(), color, light));
+            }
+            planes.add(new Plane(transformVertices(getVertices(direction), direction), getNormal(direction), cells));
+        });
+        return (pose, collector, light, overlay) -> collector.submitCustomGeometry(pose, type, (matrix, buffer) -> {
+            var local = matrix.copy();
+            for (var plane : planes) {
+                for (var cell : plane.cells) {
+                    local.pose().set(matrix.pose()).translate(cell.offset.getX(), cell.offset.getY(), cell.offset.getZ());
+                    plane.draw(local, buffer, u0, u1, v0, v1, cell.color, overlay, cell.light);
+                }
+            }
+        });
+    }
 
-        for (BlockPos offset : offsets) {
-            poseStack.pushPose();
-            poseStack.translate(offset.getX(), offset.getY(), offset.getZ());
-            drawFace(poseStack.last(), consumer, vertices, normal,
-                    u0, u1, v0, v1, color,
-                    combinedOverlay, RenderUtil.getFluidLight(fluid, origin.offset(offset), level));
-            poseStack.popPose();
+    private record Cell(BlockPos offset, int color, int light) {}
+
+    private record Plane(Vector3f[] vertices, Vector3fc normal, List<Cell> cells) {
+
+        private void draw(PoseStack.Pose pose, VertexConsumer consumer, float u0, float u1, float v0, float v1,
+                          int color, int overlay, int light) {
+            VertexWriters.vertex(consumer, pose, vertices[0], color, u0, v1, overlay, light, normal);
+            VertexWriters.vertex(consumer, pose, vertices[1], color, u0, v0, overlay, light, normal);
+            VertexWriters.vertex(consumer, pose, vertices[2], color, u1, v0, overlay, light, normal);
+            VertexWriters.vertex(consumer, pose, vertices[3], color, u1, v1, overlay, light, normal);
         }
     }
 
-    public void drawPlane(Direction face, Collection<BlockPos> offsets, PoseStack poseStack, VertexConsumer consumer,
-                          Fluid fluid, RenderUtil.FluidTextureType texture, int combinedOverlay, int combinedLight) {
-        var fluidClientInfo = IClientFluidTypeExtensions.of(fluid);
-        var sprite = texture.map(fluidClientInfo);
-        float u0 = sprite.getU0(), v0 = sprite.getV0(), u1 = sprite.getU1(), v1 = sprite.getV1();
-        int color = fluidClientInfo.getTintColor();
-        Vector3fc normal = getNormal(face);
-        Vector3f[] vertices = transformVertices(getVertices(face), face);
+    public static final class Builder {
 
-        for (var offset : offsets) {
-            poseStack.pushPose();
-            poseStack.translate(offset.getX(), offset.getY(), offset.getZ());
-            drawFace(poseStack.last(), consumer, vertices, normal,
-                    u0, u1, v0, v1, color, combinedOverlay, combinedLight);
-            poseStack.popPose();
-        }
-    }
+        private float x, y, z, face;
+        private boolean forced;
+        private int light;
 
-    public void drawFace(Direction face, PoseStack.Pose pose, VertexConsumer consumer,
-                         Fluid fluid, RenderUtil.FluidTextureType texture,
-                         int combinedOverlay, int combinedLight) {
-        var fluidClientInfo = IClientFluidTypeExtensions.of(fluid);
-        var sprite = texture.map(fluidClientInfo);
-        float u0 = sprite.getU0(), v0 = sprite.getV0(), u1 = sprite.getU1(), v1 = sprite.getV1();
-        int color = fluidClientInfo.getTintColor();
-        Vector3fc normal = getNormal(face);
-        Vector3f[] vertices = transformVertices(getVertices(face), face);
-
-        drawFace(pose, consumer, vertices, normal, u0, u1, v0, v1, color, combinedOverlay, combinedLight);
-    }
-
-    public void drawFace(PoseStack.Pose pose, VertexConsumer consumer, Vector3f[] vertices, Vector3fc normal,
-                         float u0, float u1, float v0, float v1,
-                         int argb, int combinedOverlay, int combinedLight) {
-        if (properties.isOverwriteLight()) combinedLight = properties.getLight();
-
-        VertexWriters.vertex(consumer, pose, vertices[0], argb, u0, v1, combinedOverlay, combinedLight, normal);
-        VertexWriters.vertex(consumer, pose, vertices[1], argb, u0, v0, combinedOverlay, combinedLight, normal);
-        VertexWriters.vertex(consumer, pose, vertices[2], argb, u1, v0, combinedOverlay, combinedLight, normal);
-        VertexWriters.vertex(consumer, pose, vertices[3], argb, u1, v1, combinedOverlay, combinedLight, normal);
-    }
-
-    @Data
-    public static class Properties {
-
-        // spotless:off
-        public static final MapCodec<Properties> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-                Codec.FLOAT.optionalFieldOf("offset_x", 0.0f).forGetter(Properties::getOffsetX),
-                Codec.FLOAT.optionalFieldOf("offset_y", 0.0f).forGetter(Properties::getOffsetY),
-                Codec.FLOAT.optionalFieldOf("offset_z", 0.0f).forGetter(Properties::getOffsetZ),
-                Codec.FLOAT.optionalFieldOf("offset_face", 0.0f).forGetter(Properties::getOffsetFace),
-                Codec.BOOL.optionalFieldOf("overwrite_light", false).forGetter(Properties::isOverwriteLight),
-                Codec.intRange(0, LightEngine.MAX_LEVEL).optionalFieldOf("block_light", 0).forGetter(Properties::getBlockLight),
-                Codec.intRange(0, LightEngine.MAX_LEVEL).optionalFieldOf("sky_light", 0).forGetter(Properties::getSkyLight)
-        ).apply(instance, Properties::of));
-        // spotless:on
-
-        private float offsetX = 0;
-        private float offsetY = 0;
-        private float offsetZ = 0;
-        private float offsetFace = 0;
-        private boolean overwriteLight = false;
-        private int light = 0;
-
-        public Properties() {}
-
-        public static Properties of(float offsetX, float offsetY, float offsetZ, float offsetFace,
-                                    boolean overwriteLight, int light) {
-            Properties p = new Properties();
-            p.setOffsetX(offsetX);
-            p.setOffsetY(offsetY);
-            p.setOffsetZ(offsetZ);
-            p.setOffsetFace(offsetFace);
-            p.setOverwriteLight(overwriteLight);
-            p.setLight(light);
-            return p;
-        }
-
-        private int getBlockLight() {
-            return LightTexture.block(this.light);
-        }
-
-        private int getSkyLight() {
-            return LightTexture.sky(this.light);
-        }
-
-        private static Properties of(float offsetX, float offsetY, float offsetZ, float offsetFace,
-                                     boolean overwriteLight, int blockLight, int skyLight) {
-            return of(offsetX, offsetY, offsetZ, offsetFace, overwriteLight, LightTexture.pack(blockLight, skyLight));
-        }
-    }
-
-    public static class Builder {
-
-        private final Properties properties;
-
-        public Builder() {
-            properties = new Properties();
-        }
+        private Builder() {}
 
         public static Builder create() {
             return new Builder();
         }
 
         public Builder setFaceOffset(float offset) {
-            properties.setOffsetFace(offset);
+            face = offset;
             return this;
         }
 
@@ -226,26 +147,24 @@ public class FluidBlockRenderer {
         }
 
         public Builder setOffset(float offsetX, float offsetY, float offsetZ) {
-            properties.setOffsetX(offsetX);
-            properties.setOffsetY(offsetY);
-            properties.setOffsetZ(offsetZ);
+            x = offsetX;
+            y = offsetY;
+            z = offsetZ;
             return this;
         }
 
         public Builder setForcedLight(int light) {
-            properties.setLight(light);
-            properties.setOverwriteLight(true);
+            this.light = light;
+            forced = true;
             return this;
         }
 
         public Builder setForcedLight(int block, int sky) {
-            properties.setLight(LightTexture.pack(block, sky));
-            properties.setOverwriteLight(true);
-            return this;
+            return setForcedLight(LightCoordsUtil.pack(block, sky));
         }
 
         public FluidBlockRenderer getRenderer() {
-            return new FluidBlockRenderer(properties);
+            return new FluidBlockRenderer(x, y, z, face, forced, light);
         }
     }
 }

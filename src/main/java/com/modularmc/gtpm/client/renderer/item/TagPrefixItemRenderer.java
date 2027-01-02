@@ -2,19 +2,27 @@ package com.modularmc.gtpm.client.renderer.item;
 
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconSet;
 import com.modularmc.gtpm.api.data.chemical.material.info.MaterialIconType;
+import com.modularmc.gtpm.client.model.item.GTItemTintSource;
 import com.modularmc.gtpm.data.pack.GTDynamicResourcePack;
 
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.data.models.model.DelegatedModel;
+import net.minecraft.client.renderer.item.CuboidItemModelWrapper;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.models.model.DelegatedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
-import java.util.HashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public class TagPrefixItemRenderer {
 
-    private static final Set<TagPrefixItemRenderer> MODELS = new HashSet<>();
+    private static final Set<TagPrefixItemRenderer> MODELS = new ReferenceOpenHashSet<>();
+    private static final List<ItemTintSource> TINTS = List.of(new GTItemTintSource(0), new GTItemTintSource(1),
+            new GTItemTintSource(2), new GTItemTintSource(3));
 
     public static void create(Item item, MaterialIconType type, MaterialIconSet iconSet) {
         MODELS.add(new TagPrefixItemRenderer(item, type, iconSet));
@@ -22,11 +30,11 @@ public class TagPrefixItemRenderer {
 
     public static void reinitModels() {
         for (TagPrefixItemRenderer model : MODELS) {
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(model.item);
-            GTDynamicResourcePack.addItemModel(itemId,
-                    new DelegatedModel(model.type.getItemModelPath(model.iconSet, true)));
-            // ModelTemplates.FLAT_ITEM.create(GTDynamicResourcePack.getItemModelLocation(itemId),
-            // TextureMapping.layer0(itemId.withPrefix("item/")), GTDynamicResourcePack::addItemModel);
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(model.item);
+            Identifier geometry = itemId.withPrefix("item/");
+            GTDynamicResourcePack.addModel(geometry, new DelegatedModel(model.type.getItemModelPath(model.iconSet, true)));
+            GTDynamicResourcePack.addItemDefinition(itemId,
+                    new CuboidItemModelWrapper.Unbaked(geometry, Optional.empty(), TINTS));
         }
     }
 

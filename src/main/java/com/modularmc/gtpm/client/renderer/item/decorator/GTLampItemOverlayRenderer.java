@@ -4,17 +4,15 @@ import com.modularmc.gtpm.api.gui.GuiTextures;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.item.LampBlockItem;
 
+import com.lowdragmc.lowdraglib2.gui.ui.rendering.GUIContext;
+
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.IItemDecorator;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.NotNull;
 
-@OnlyIn(Dist.CLIENT)
 public class GTLampItemOverlayRenderer implements IItemDecorator {
 
     public static final GTLampItemOverlayRenderer INSTANCE = new GTLampItemOverlayRenderer();
@@ -22,7 +20,7 @@ public class GTLampItemOverlayRenderer implements IItemDecorator {
     private GTLampItemOverlayRenderer() {}
 
     @Override
-    public boolean render(@NotNull GuiGraphics graphics, @NotNull Font font,
+    public boolean render(@NotNull GuiGraphicsExtractor graphics, @NotNull Font font,
                           ItemStack stack, int xPosition, int yPosition) {
         LampBlockItem.LampData lampData = stack.get(GTDataComponents.LAMP_DATA);
         if (lampData == null) {
@@ -32,14 +30,13 @@ public class GTLampItemOverlayRenderer implements IItemDecorator {
             return false;
         }
 
-        RenderSystem.disableDepthTest();
+        var context = GUIContext.of(graphics, 0, 0, 0);
         if (!lampData.bloom()) {
-            GuiTextures.LAMP_NO_BLOOM.draw(graphics, 0, 0, xPosition, yPosition, 16, 16);
+            context.drawTexture(GuiTextures.LAMP_NO_BLOOM, xPosition, yPosition, 16, 16);
         }
         if (!lampData.lit()) {
-            GuiTextures.LAMP_NO_LIGHT.draw(graphics, 0, 0, xPosition, yPosition, 16, 16);
+            context.drawTexture(GuiTextures.LAMP_NO_LIGHT, xPosition, yPosition, 16, 16);
         }
-        RenderSystem.enableDepthTest();
         return true;
     }
 }
