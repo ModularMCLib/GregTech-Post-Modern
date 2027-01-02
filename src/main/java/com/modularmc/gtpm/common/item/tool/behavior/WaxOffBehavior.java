@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -27,6 +28,7 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import org.jetbrains.annotations.NotNull;
 
@@ -35,7 +37,7 @@ import java.util.List;
 public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
 
     public static final WaxOffBehavior INSTANCE = new WaxOffBehavior();
-    public static final Codec<WaxOffBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<WaxOffBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, WaxOffBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
@@ -45,7 +47,7 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
     protected WaxOffBehavior() {/**/}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == ItemAbilities.AXE_WAX_OFF;
     }
 
@@ -86,7 +88,7 @@ public class WaxOffBehavior implements IToolBehavior<WaxOffBehavior> {
 
         if (unwaxed) {
             level.playSound(player, pos, SoundEvents.AXE_WAX_OFF, SoundSource.BLOCKS, 1.0F, 1.0F);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }

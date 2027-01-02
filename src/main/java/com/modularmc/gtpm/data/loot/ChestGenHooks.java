@@ -8,10 +8,12 @@ import com.modularmc.mmclutils.api.inventory.ItemStackStrategy;
 import com.modularmc.mmclutils.utils.ArrayUtils;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -19,7 +21,6 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
@@ -43,8 +44,8 @@ import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 
 public final class ChestGenHooks {
 
-    private static final Map<ResourceLocation, List<GTLootEntryItem>> lootEntryItems = new Object2ObjectOpenHashMap<>();
-    private static final Map<ResourceLocation, NumberProvider> rollValues = new Object2ObjectOpenHashMap<>();
+    private static final Map<Identifier, List<GTLootEntryItem>> lootEntryItems = new Object2ObjectOpenHashMap<>();
+    private static final Map<Identifier, NumberProvider> rollValues = new Object2ObjectOpenHashMap<>();
 
     private static final List<LootItemCondition> NO_CONDITIONS = List.of();
 
@@ -52,7 +53,8 @@ public final class ChestGenHooks {
 
     public static void init() {
         NeoForge.EVENT_BUS.register(ChestGenHooks.class);
-        RandomWeightLootFunction.init();
+        REGISTRATE.generic("random_weight", Registries.LOOT_FUNCTION_TYPE, () -> RandomWeightLootFunction.CODEC)
+                .register();
     }
 
     @SubscribeEvent
@@ -61,7 +63,7 @@ public final class ChestGenHooks {
         LootPool mainPool = event.getTable().getPool("main");
         if (mainPool == null) return;
 
-        ResourceLocation name = event.getName();
+        Identifier name = event.getName();
         if (lootEntryItems.containsKey(name)) {
             List<GTLootEntryItem> entryItems = lootEntryItems.get(name);
             for (GTLootEntryItem entry : entryItems) {
@@ -89,15 +91,16 @@ public final class ChestGenHooks {
 
     public static void addItem(@NotNull ResourceKey<LootTable> lootTable, @NotNull ItemStack stack, int minAmount,
                                int maxAmount, int weight) {
-        RandomWeightLootFunction lootFunction = new RandomWeightLootFunction(stack, minAmount, maxAmount);
+        RandomWeightLootFunction lootFunction = new RandomWeightLootFunction(ItemStackTemplate.fromNonEmptyStack(stack),
+                minAmount, maxAmount);
         String modid = BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace();
         String entryName = createEntryName(stack, modid, weight, lootFunction);
         GTLootEntryItem itemEntry = new GTLootEntryItem(stack, weight, lootFunction, entryName);
-        lootEntryItems.computeIfAbsent(lootTable.location(), $ -> new ArrayList<>()).add(itemEntry);
+        lootEntryItems.computeIfAbsent(lootTable.identifier(), $ -> new ArrayList<>()).add(itemEntry);
     }
 
     public static void addRolls(ResourceKey<LootTable> lootTable, int minAdd, int maxAdd) {
-        rollValues.put(lootTable.location(), UniformGenerator.between(minAdd, maxAdd));
+        rollValues.put(lootTable.identifier(), UniformGenerator.between(minAdd, maxAdd));
     }
 
     private static final ItemStackStrategy HASH_STRATEGY = ItemStackStrategy.comparingAllButCount();
@@ -117,7 +120,7 @@ public final class ChestGenHooks {
 
         public GTLootEntryItem(@NotNull ItemStack stack, int weight, LootItemFunction lootFunction,
                                @NotNull String entryName) {
-            super(stack.getItemHolder(), weight, 1, NO_CONDITIONS, List.of(lootFunction));
+            super(stack.typeHolder(), weight, 1, NO_CONDITIONS, List.of(lootFunction));
             this.stack = stack;
             this.entryName = entryName;
         }
@@ -132,27 +135,22 @@ public final class ChestGenHooks {
         }
     }
 
-    public static class RandomWeightLootFunction extends LootItemConditionalFunction implements LootItemFunction {
+    public static class RandomWeightLootFunction extends LootItemConditionalFunction {
 
         public static final MapCodec<RandomWeightLootFunction> CODEC = RecordCodecBuilder.mapCodec(instance -> instance
                 .group(
-                        ItemStack.CODEC.fieldOf("stack").forGetter(val -> val.stack),
+                        ItemStackTemplate.CODEC.fieldOf("stack").forGetter(val -> val.stack),
                         ExtraCodecs.NON_NEGATIVE_INT.fieldOf("min").forGetter(val -> val.minAmount),
                         ExtraCodecs.NON_NEGATIVE_INT.fieldOf("max").forGetter(val -> val.maxAmount))
                 .apply(instance, RandomWeightLootFunction::new));
 
-        public static final LootItemFunctionType<RandomWeightLootFunction> TYPE = REGISTRATE
-                .registryEntry("random_weight", BuiltInRegistries.LOOT_FUNCTION_TYPE)
-                .definition(new LootItemFunctionType<>(CODEC))
-                .register();
-
-        private final ItemStack stack;
+        private final ItemStackTemplate stack;
         @Getter
         private final int minAmount;
         @Getter
         private final int maxAmount;
 
-        public RandomWeightLootFunction(@NotNull ItemStack stack, int minAmount, int maxAmount) {
+        public RandomWeightLootFunction(@NotNull ItemStackTemplate stack, int minAmount, int maxAmount) {
             super(NO_CONDITIONS);
             Preconditions.checkArgument(minAmount <= maxAmount, "minAmount must be <= maxAmount");
             this.stack = stack;
@@ -160,29 +158,21 @@ public final class ChestGenHooks {
             this.maxAmount = maxAmount;
         }
 
-        public static void init() {}
-
         @Override
-        public @NotNull LootItemFunctionType<RandomWeightLootFunction> getType() {
-            return TYPE;
+        public @NotNull MapCodec<RandomWeightLootFunction> codec() {
+            return CODEC;
         }
 
         @Override
         protected @NotNull ItemStack run(@NotNull ItemStack itemStack, @NotNull LootContext context) {
-            if (stack.getDamageValue() != 0) {
-                itemStack.setDamageValue(stack.getDamageValue());
-            }
-            if (!stack.isComponentsPatchEmpty()) {
-                itemStack.applyComponents(stack.getComponentsPatch());
-            }
-
+            itemStack.applyComponents(stack.components());
             if (minAmount == maxAmount) {
                 itemStack.setCount(minAmount);
                 return itemStack;
             }
 
             int count = Math.min(minAmount + context.getRandom().nextInt(maxAmount - minAmount + 1),
-                    stack.getMaxStackSize());
+                    itemStack.getMaxStackSize());
             itemStack.setCount(count);
             return itemStack;
         }

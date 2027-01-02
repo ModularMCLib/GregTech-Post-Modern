@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import io.netty.buffer.ByteBuf;
 import org.jetbrains.annotations.NotNull;
 
@@ -37,7 +39,7 @@ import java.util.List;
 public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
 
     public static final HoeGroundBehavior INSTANCE = new HoeGroundBehavior();
-    public static final Codec<HoeGroundBehavior> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<HoeGroundBehavior> CODEC = MapCodec.unitCodec(INSTANCE);
     public static final StreamCodec<ByteBuf, HoeGroundBehavior> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
     static {
@@ -47,7 +49,7 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
     protected HoeGroundBehavior() {/**/}
 
     @Override
-    public boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    public boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return action == ItemAbilities.HOE_TILL;
     }
 
@@ -85,7 +87,7 @@ public class HoeGroundBehavior implements IToolBehavior<HoeGroundBehavior> {
 
         if (tilled) {
             level.playSound(player, pos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }

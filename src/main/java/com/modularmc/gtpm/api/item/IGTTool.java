@@ -13,6 +13,7 @@ import com.modularmc.gtpm.api.gui.factory.HeldItemUIProvider;
 import com.modularmc.gtpm.api.item.capability.ElectricItem;
 import com.modularmc.gtpm.api.item.component.ElectricStats;
 import com.modularmc.gtpm.api.item.component.IComponentCapability;
+import com.modularmc.gtpm.api.item.component.IRecipeRemainder;
 import com.modularmc.gtpm.api.item.datacomponents.AoESymmetrical;
 import com.modularmc.gtpm.api.item.datacomponents.GTTool;
 import com.modularmc.gtpm.api.item.tool.GTToolType;
@@ -50,11 +51,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -216,7 +217,7 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
 
     int getElectricTier();
 
-    Tier getTier();
+    ToolMaterial getTier();
 
     IGTToolDefinition getToolStats();
 
@@ -394,11 +395,10 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         return getMaterialHarvestLevel() + getToolStats().getBaseQuality();
     }
 
-    default boolean definition$hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+    default void definition$hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         getBehaviorsComponent(stack).behaviors()
                 .forEach((key, behavior) -> behavior.hitEntity(stack, target, attacker));
         damageItem(stack, attacker, getToolStats().getToolDamagePerAttack(stack));
-        return true;
     }
 
     default void definition$onBlockStartBreak(ItemStack stack, BlockPos pos, Player player) {
@@ -427,7 +427,7 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
 
     default void definition$mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos,
                                       LivingEntity entity) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         getToolStats().getBehaviors()
@@ -473,7 +473,7 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         return false;
     }
 
-    default ItemEnchantments definition$getAllEnchantments(ItemStack stack,
+    default ItemEnchantments definition$getAllEnchantments(ItemInstance stack,
                                                            HolderLookup.RegistryLookup<Enchantment> lookup) {
         ItemEnchantments existing = stack.getOrDefault(GTDataComponents.INNATE_ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (!existing.isEmpty()) {
@@ -495,11 +495,11 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
             lookup.get(enchantKey).ifPresent(enchant -> enchantments.upgrade(enchant, level));
         });
         existing = enchantments.toImmutable();
-        stack.set(GTDataComponents.INNATE_ENCHANTMENTS, existing);
+        if (stack instanceof ItemStack mutable) mutable.set(GTDataComponents.INNATE_ENCHANTMENTS, existing);
         return IGTTool.joinEnchants(stack, existing);
     }
 
-    private static ItemEnchantments joinEnchants(ItemStack stackWithEnchants, ItemEnchantments additional) {
+    private static ItemEnchantments joinEnchants(ItemInstance stackWithEnchants, ItemEnchantments additional) {
         ItemEnchantments original = stackWithEnchants.getTagEnchantments();
         if (additional.isEmpty()) {
             return original;
@@ -511,7 +511,7 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         return joined.toImmutable();
     }
 
-    default int definition$getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
+    default int definition$getEnchantmentLevel(ItemInstance stack, Holder<Enchantment> enchantment) {
         HolderLookup.RegistryLookup<Enchantment> lookup = enchantment.unwrapLookup();
         if (lookup == null) {
             return stack.getTagEnchantments().getLevel(enchantment);
@@ -522,12 +522,6 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
     default int definition$getHarvestLevel(ItemStack stack, GTToolType toolClass, @Nullable Player player,
                                            @Nullable BlockState blockState) {
         return getToolClasses(stack).contains(toolClass) ? getTotalHarvestLevel() : -1;
-    }
-
-    default boolean definition$canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity,
-                                                LivingEntity attacker) {
-        return getBehaviorsComponent(stack).behaviors().values().stream()
-                .anyMatch(behavior -> behavior.canDisableShield(stack, shield, entity, attacker));
     }
 
     default boolean definition$doesSneakBypassUse(ItemStack stack, BlockGetter world, BlockPos pos, Player player) {
@@ -561,30 +555,14 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         return !newKeys.stream().allMatch(key -> Objects.equals(newComponents.get(key), oldComponents.get(key)));
     }
 
-    default boolean definition$hasCraftingRemainingItem(ItemStack stack) {
-        return !stack.has(GTDataComponents.DISALLOW_CONTAINER_ITEM);
-    }
-
-    default ItemStack definition$getCraftingRemainingItem(ItemStack stack) {
-        // Sanity-check, callers should really validate with hasContainerItem themselves...
-        if (!definition$hasCraftingRemainingItem(stack)) {
-            return ItemStack.EMPTY;
-        }
-        stack = stack.copy();
+    default @Nullable ItemStackTemplate definition$getCraftingRemainder(ItemInstance instance) {
+        if (instance.has(GTDataComponents.DISALLOW_CONTAINER_ITEM)) return null;
+        ItemStack stack = IRecipeRemainder.copyOne(instance);
         Player player = CommonHooks.getCraftingPlayer();
         damageItemWhenCrafting(stack, player);
         playCraftingSound(player, stack);
-        // We cannot simply return the copied stack here because Forge's bug
-        // Introduced here: https://github.com/MinecraftForge/MinecraftForge/pull/3388
-        // Causing PlayerDestroyItemEvent to never be fired under correct circumstances.
-        // While preliminarily fixing ItemStack being null in CommonHooks#getContainerItem in the PR
-        // The semantics was misunderstood, any stack that are "broken" (damaged beyond maxDamage)
-        // Will be "empty" ItemStacks (while not == ItemStack.EMPTY, but isEmpty() == true)
-        // PlayerDestroyItemEvent will not be fired correctly because of this oversight.
-        if (stack.isEmpty()) { // Equal to listening to PlayerDestroyItemEvent
-            return getToolStats().getBrokenStack();
-        }
-        return stack;
+        if (stack.isEmpty()) stack = getToolStats().getBrokenStack();
+        return stack.isEmpty() ? null : ItemStackTemplate.fromNonEmptyStack(stack);
     }
 
     default boolean definition$shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack,
@@ -615,7 +593,7 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         getToolStats().getBehaviors().forEach(behavior -> behavior.init(this));
     }
 
-    default boolean definition$canPerformAction(@NotNull ItemStack stack, @NotNull ItemAbility action) {
+    default boolean definition$canPerformAction(@NotNull ItemInstance stack, @NotNull ItemAbility action) {
         if (getToolType().defaultAbilities.contains(action)) {
             return true;
         }
@@ -650,15 +628,15 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         return InteractionResult.PASS;
     }
 
-    default InteractionResultHolder<ItemStack> definition$use(Level world, Player player, InteractionHand hand) {
+    default InteractionResult definition$use(Level world, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         // TODO: relocate to keybind action when keybind PR happens
         for (IToolBehavior<?> behavior : getBehaviorsComponent(stack).behaviors().values()) {
-            if (behavior.onItemRightClick(world, player, hand).getResult() == InteractionResult.SUCCESS) {
-                return InteractionResultHolder.success(stack);
+            if (behavior.onItemRightClick(world, player, hand) == InteractionResult.SUCCESS) {
+                return InteractionResult.SUCCESS;
             }
         }
-        return InteractionResultHolder.pass(stack);
+        return InteractionResult.PASS;
     }
 
     default boolean definition$shouldOpenUIAfterUse(UseOnContext context) {
@@ -765,11 +743,13 @@ public interface IGTTool extends HeldItemUIProvider, ItemLike {
         }
 
         // innate enchantments
-        if (stack.has(GTDataComponents.INNATE_ENCHANTMENTS)) {
+        var display = stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT);
+        var innate = GTDataComponents.INNATE_ENCHANTMENTS.get();
+        if (stack.has(innate) && display.shows(innate)) {
             tooltip.add(CommonComponents.EMPTY);
 
             tooltip.add(Component.translatable("item.gtpm.tool.tooltip.innate_enchantments"));
-            stack.addToTooltip(GTDataComponents.INNATE_ENCHANTMENTS, context, tooltip::add, flag);
+            stack.addToTooltip(innate, context, display, tooltip::add, flag);
         }
 
         tooltip.add(CommonComponents.EMPTY);

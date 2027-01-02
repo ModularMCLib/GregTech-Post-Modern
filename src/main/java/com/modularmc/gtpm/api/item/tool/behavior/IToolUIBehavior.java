@@ -7,7 +7,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -17,14 +17,14 @@ import org.jetbrains.annotations.NotNull;
 public interface IToolUIBehavior<T extends IToolUIBehavior<T>> extends IToolBehavior<T> {
 
     @Override
-    default @NotNull InteractionResultHolder<ItemStack> onItemRightClick(@NotNull Level level, @NotNull Player player,
+    default @NotNull InteractionResult onItemRightClick(@NotNull Level level, @NotNull Player player,
                                                                          @NotNull InteractionHand hand) {
         var heldItem = player.getItemInHand(hand);
         if (player instanceof ServerPlayer serverPlayer && openUI(serverPlayer, hand)) {
             HeldItemUIHelper.open(serverPlayer, hand);
-            return InteractionResultHolder.success(heldItem);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.pass(heldItem);
+        return InteractionResult.PASS;
     }
 
     /**

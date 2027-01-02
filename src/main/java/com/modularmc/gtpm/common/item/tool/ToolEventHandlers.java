@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AnvilUpdateEvent;
@@ -94,7 +95,7 @@ public class ToolEventHandlers {
         }
         ItemStack brokenStack = gtTool.getToolStats().getBrokenStack();
         if (!brokenStack.isEmpty()) {
-            itemFrame.interact(event.getEntity(), event.getHand());
+            itemFrame.interact(event.getEntity(), event.getHand(), Vec3.ZERO);
 
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -125,7 +126,7 @@ public class ToolEventHandlers {
             Item iceBlock = block.asItem();
             if (drops.stream().noneMatch(drop -> drop.getItem() == iceBlock)) {
                 drops.add(new ItemStack(iceBlock));
-                level.getServer().tell(new TickTask(0, () -> {
+                level.getServer().schedule(new TickTask(0, () -> {
                     BlockState oldState = level.getBlockState(pos);
                     if (oldState.getFluidState().isSourceOfType(Fluids.WATER)) {
                         // I think it may be a waterlogged block, although the probability is very small

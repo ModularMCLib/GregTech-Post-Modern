@@ -34,11 +34,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -49,13 +51,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
@@ -107,7 +111,7 @@ public class ToolHelper {
         symbols.put(symbol, tool);
     }
 
-    public static ToolBehaviors getBehaviorsComponent(ItemStack stack) {
+    public static ToolBehaviors getBehaviorsComponent(ItemInstance stack) {
         return stack.getOrDefault(GTDataComponents.TOOL_BEHAVIORS, ToolBehaviors.EMPTY);
     }
 
@@ -125,7 +129,7 @@ public class ToolHelper {
         return ItemStack.EMPTY;
     }
 
-    public static ItemStack getArmor(ArmorItem.Type armorType, Material material) {
+    public static ItemStack getArmor(ArmorType armorType, Material material) {
         if (material.hasProperty(PropertyKey.ARMOR)) {
             var entry = GTMaterialItems.ARMOR_ITEMS.get(material, armorType);
             if (entry != null) {
@@ -186,8 +190,7 @@ public class ToolHelper {
                     if (user != null) {
                         user.breakItem(stack);
                         user.onEquippedItemBroken(stack.getItem(),
-                                LivingEntity.getSlotForHand(
-                                        user.isUsingItem() ? user.getUsedItemHand() : InteractionHand.MAIN_HAND));
+                                (user.isUsingItem() ? user.getUsedItemHand() : InteractionHand.MAIN_HAND).asEquipmentSlot());
                     }
                     stack.shrink(1);
                 }
@@ -211,11 +214,11 @@ public class ToolHelper {
 
         Tool tool = toolType.toolDefinition.getTool();
         List<Tool.Rule> rules = new ArrayList<>(tool.rules());
-        rules.add(Tool.Rule.deniesDrops(CustomTags.INCORRECT_TOOL_TIERS[harvestLevel]));
+        rules.add(Tool.Rule.deniesDrops(BuiltInRegistries.BLOCK.getOrThrow(CustomTags.INCORRECT_TOOL_TIERS[harvestLevel])));
         for (TagKey<Block> tag : toolType.harvestTags) {
-            rules.add(Tool.Rule.minesAndDrops(tag, toolSpeed));
+            rules.add(Tool.Rule.minesAndDrops(BuiltInRegistries.BLOCK.getOrThrow(tag), toolSpeed));
         }
-        stack.set(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock()));
+        stack.set(DataComponents.TOOL, new Tool(rules, tool.defaultMiningSpeed(), tool.damagePerBlock(), tool.canDestroyBlocksInCreative()));
         if (!stack.has(GTDataComponents.TOOL_BEHAVIORS)) {
             stack.set(GTDataComponents.TOOL_BEHAVIORS, new ToolBehaviors(toolType.toolDefinition.getBehaviors()));
         }
@@ -229,9 +232,9 @@ public class ToolHelper {
                         new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, toolType.toolDefinition.getAttackSpeed(),
                                 AttributeModifier.Operation.ADD_VALUE),
                         EquipmentSlotGroup.MAINHAND)
-                .build()
-                // don't show the normal vanilla damage and attack speed tooltips, we handle those ourselves
-                .withTooltip(false);
+                .build();
+        stack.set(DataComponents.TOOLTIP_DISPLAY, stack.getOrDefault(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT)
+                .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true));
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
 
         return stack;
@@ -374,13 +377,14 @@ public class ToolHelper {
                     if (prefix.isEmpty()) {
                         for (Content output : hammerRecipe.getOutputContents(ItemRecipeCapability.CAP)) {
                             if (dropChance >= 1.0F || random.nextFloat() <= dropChance) {
-                                drops.add(ItemRecipeCapability.CAP.of(output.content).copy().getItems()[0]);
+                                RecipeHelper.itemStacks(ItemRecipeCapability.CAP.of(output.content)).findFirst().ifPresent(drops::add);
                             }
                         }
                     } else if (TagPrefix.ORES.containsKey(prefix)) {
                         for (Content content : hammerRecipe.getOutputContents(ItemRecipeCapability.CAP)) {
                             if (dropChance >= 1.0F || random.nextFloat() <= dropChance) {
-                                ItemStack output = ItemRecipeCapability.CAP.of(content.content).getItems()[0];
+                                ItemStack output = RecipeHelper.itemStacks(ItemRecipeCapability.CAP.of(content.content))
+                                        .findFirst().orElse(ItemStack.EMPTY);
                                 // Only apply fortune on ore -> crushed forge hammer recipes
                                 if (ChemicalHelper.getPrefix(output.getItem()) == TagPrefix.crushed) {
                                     output = output.copy();
@@ -445,7 +449,7 @@ public class ToolHelper {
 
     public static boolean removeBlock(Level level, ServerPlayer player, BlockPos pos, BlockState state,
                                       boolean canDropLoot) {
-        boolean removed = state.onDestroyedByPlayer(level, pos, player, canDropLoot, level.getFluidState(pos));
+        boolean removed = state.onDestroyedByPlayer(level, pos, player, player.getMainHandItem(), canDropLoot, level.getFluidState(pos));
         if (removed) {
             state.getBlock().destroy(level, pos, state);
         }
@@ -524,6 +528,7 @@ public class ToolHelper {
         for (GTToolType toolType : GTToolType.getTypes().values()) {
             if (toolType.craftingTags.stream().anyMatch(tool::is)) types.add(toolType);
         }
+        if (tool.is(ItemTags.PICKAXES)) types.add(GTToolType.PICKAXE);
         GTItemAbilities.DEFAULT_TYPE_ASSOCIATIONS.forEach((action, type) -> {
             if (tool.canPerformAction(action)) {
                 types.add(type);
@@ -573,7 +578,7 @@ public class ToolHelper {
         if (stack.getItem() instanceof IGTTool) {
             damage = ((IGTTool) stack.getItem()).getToolStats().getToolDamagePerCraft(stack);
         } else {
-            if (stack.getTags().anyMatch(s -> s.location().getPath().startsWith("tool") ||
+            if (stack.tags().anyMatch(s -> s.location().getPath().startsWith("tool") ||
                     s.location().getPath().startsWith("crafting_tool"))) {
                 damage = 1;
             }

@@ -3,19 +3,21 @@ package com.modularmc.gtpm.data.loot;
 import com.modularmc.gtpm.api.data.chemical.ChemicalHelper;
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.tag.TagPrefix;
+import com.modularmc.gtpm.api.item.datacomponents.SimpleEnergyContent;
+import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.GTMaterials;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
-import com.modularmc.gtpm.data.loot.ChestGenHooks.RandomWeightLootFunction;
 
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 
 import org.jetbrains.annotations.ApiStatus;
 
@@ -34,7 +36,7 @@ import static net.minecraft.world.level.storage.loot.providers.number.UniformGen
 
 public final class DungeonLootLoader {
 
-    private static volatile Map<ResourceLocation, List<LootPool>> pools = Map.of();
+    private static volatile Map<Identifier, List<LootPool>> pools = Map.of();
 
     private DungeonLootLoader() {}
 
@@ -45,9 +47,9 @@ public final class DungeonLootLoader {
             return;
         }
 
-        Map<ResourceLocation, List<LootPool>> next = new HashMap<>();
+        Map<Identifier, List<LootPool>> next = new HashMap<>();
         boolean extra = config.increaseDungeonLoot;
-        next.put(BuiltInLootTables.SPAWN_BONUS_CHEST.location(), extra ?
+        next.put(BuiltInLootTables.SPAWN_BONUS_CHEST.identifier(), extra ?
                 List.of(spawnBonusChestLoot().name("gtpm_chest").setRolls(between(0, 1)).build(),
                         spawnBonusChestLoot().name("gtpm_chest_extra").setRolls(between(1, 2)).build()) :
                 List.of(spawnBonusChestLoot().name("gtpm_chest").setRolls(between(0, 1)).build()));
@@ -59,18 +61,19 @@ public final class DungeonLootLoader {
         addChest(next, BuiltInLootTables.STRONGHOLD_CROSSING, DungeonLootLoader::strongholdCrossingLoot, -1, 3, extra);
         addChest(next, BuiltInLootTables.STRONGHOLD_CORRIDOR, DungeonLootLoader::strongholdCorridorLoot, -2, 2, extra);
 
-        next.get(BuiltInLootTables.SIMPLE_DUNGEON.location())
+        next.get(BuiltInLootTables.SIMPLE_DUNGEON.identifier())
                 .addFirst(lootPool().name("gtpm_dungeon_rare").setRolls(between(-2, 1))
                         .add(entry(GTItems.BOTTLE_PURPLE_DRINK, 15, 4, 8))
                         .add(lootTableItem(GTItems.SUS_RECORD))
                         .build());
-        var chargedModule = GTItems.ZERO_POINT_MODULE.get().getChargedStack(Long.MAX_VALUE);
-        next.get(BuiltInLootTables.JUNGLE_TEMPLE.location())
+        long capacity = GTItems.ZERO_POINT_MODULE_CAPACITY;
+        next.get(BuiltInLootTables.JUNGLE_TEMPLE.identifier())
                 .addFirst(lootPool().name("gtpm_temple_rare").setRolls(exactly(1)).when(randomChance(0.01f))
                         .add(lootTableItem(GTItems.ZERO_POINT_MODULE)
-                                .apply(() -> new RandomWeightLootFunction(chargedModule, 1, 1)))
+                                .apply(SetComponentsFunction.setComponent(GTDataComponents.ENERGY_CONTENT.get(),
+                                        new SimpleEnergyContent(capacity, capacity))))
                         .build());
-        next.put(BuiltInLootTables.JUNGLE_TEMPLE_DISPENSER.location(),
+        next.put(BuiltInLootTables.JUNGLE_TEMPLE_DISPENSER.identifier(),
                 List.of(lootPool().name("gtpm_dispenser").setRolls(between(0, 1))
                         .add(entry(Items.FIRE_CHARGE, 1, 2, 8)).build()));
         next.replaceAll((id, loot) -> List.copyOf(loot));
@@ -79,18 +82,18 @@ public final class DungeonLootLoader {
 
     /** Adds this reload's built-in extra loot pools to a freshly loaded chest table. */
     @ApiStatus.Internal
-    public static void addPools(ResourceLocation id, LootTable table) {
+    public static void addPools(Identifier id, LootTable table) {
         for (LootPool pool : pools.getOrDefault(id, List.of())) {
             if (table.getPool(pool.getName()) == null) table.addPool(pool);
         }
     }
 
-    private static void addChest(Map<ResourceLocation, List<LootPool>> target, ResourceKey<LootTable> chest,
+    private static void addChest(Map<Identifier, List<LootPool>> target, ResourceKey<LootTable> chest,
                                  Supplier<LootPool.Builder> loot, int min, int max, boolean extra) {
         var entries = new ArrayList<LootPool>(extra ? 2 : 1);
         entries.add(loot.get().name("gtpm_chest").setRolls(between(min, max)).build());
         if (extra) entries.add(loot.get().name("gtpm_chest_extra").setRolls(between(min, max)).build());
-        target.put(chest.location(), entries);
+        target.put(chest.identifier(), entries);
     }
 
     private static LootPoolEntryContainer.Builder<?> entry(ItemLike item, int weight, int min, int max) {
@@ -99,7 +102,7 @@ public final class DungeonLootLoader {
 
     private static LootPoolEntryContainer.Builder<?> entry(TagPrefix prefix, Material material, int weight,
                                                            int min, int max) {
-        return entry(ChemicalHelper.get(prefix, material).getItem(), weight, min, max);
+        return entry(ChemicalHelper.getItem(prefix, material), weight, min, max);
     }
 
     private static LootPool.Builder spawnBonusChestLoot() {

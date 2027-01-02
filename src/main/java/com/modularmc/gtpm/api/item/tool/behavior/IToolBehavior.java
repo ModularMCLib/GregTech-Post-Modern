@@ -7,17 +7,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 
@@ -71,18 +69,6 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
     default void onEntitySwing(@NotNull LivingEntity entityLiving, @NotNull ItemStack stack) {}
 
     /**
-     *
-     * @param stack    the tool
-     * @param shield   the shield to disable
-     * @param entity   the entity holding the shield
-     * @param attacker the entity attacking the shield
-     * @return if the tool can disable shields
-     */
-    default boolean canDisableShield(ItemStack stack, ItemStack shield, LivingEntity entity, LivingEntity attacker) {
-        return false;
-    }
-
-    /**
      * Called when a Block is right-clicked with this Item, but before the block is activated
      *
      * @param stack   the stack used
@@ -101,7 +87,7 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
      * @param action The ability being queried
      * @return True if the stack can perform the action
      */
-    default boolean canPerformAction(ItemStack stack, ItemAbility action) {
+    default boolean canPerformAction(ItemInstance stack, ItemAbility action) {
         return false;
     }
 
@@ -123,9 +109,9 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
      * @param hand   the hand holding the item
      */
     @NotNull
-    default InteractionResultHolder<ItemStack> onItemRightClick(@NotNull Level world, @NotNull Player player,
+    default InteractionResult onItemRightClick(@NotNull Level world, @NotNull Player player,
                                                                 @NotNull InteractionHand hand) {
-        return InteractionResultHolder.pass(player.getItemInHand(hand));
+        return InteractionResult.PASS;
     }
 
     /**
@@ -138,7 +124,6 @@ public interface IToolBehavior<T extends IToolBehavior<T>> {
         return true;
     }
 
-    @OnlyIn(Dist.CLIENT)
     default void addInformation(@NotNull ItemStack stack, Item.TooltipContext context, @NotNull List<Component> tooltip,
                                 @NotNull TooltipFlag flag) {}
 

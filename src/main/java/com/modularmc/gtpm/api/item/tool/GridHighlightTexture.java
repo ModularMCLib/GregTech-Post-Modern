@@ -1,11 +1,11 @@
 package com.modularmc.gtpm.api.item.tool;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Describes a texture used by in-world tool grid highlights without depending on LDLib UI texture classes.
  */
-public record GridHighlightTexture(ResourceLocation imageLocation, float offsetX, float offsetY, float imageWidth,
+public record GridHighlightTexture(Identifier imageLocation, float offsetX, float offsetY, float imageWidth,
                                    float imageHeight) {
 
     public static final GridHighlightTexture TOOL_FRONT_FACING_ROTATION = fullImage(
@@ -38,7 +38,7 @@ public record GridHighlightTexture(ResourceLocation imageLocation, float offsetX
     public static final GridHighlightTexture TOOL_SWITCH_CONVERTER_EU = TOOL_WIRE_CONNECT;
 
     public static GridHighlightTexture fullImage(String imageLocation) {
-        return new GridHighlightTexture(ResourceLocation.parse(imageLocation), 0, 0, 1, 1);
+        return new GridHighlightTexture(Identifier.parse(imageLocation), 0, 0, 1, 1);
     }
 
     public GridHighlightTexture getSubTexture(float offsetX, float offsetY, float width, float height) {
