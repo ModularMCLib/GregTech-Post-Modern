@@ -156,8 +156,6 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 	override fun isDirty(): Boolean = true
 
 	companion object {
-		private const val DATA_NAME = "gtpm_team_data"
-
 		init {
 			FieldCodecs.register(TeamRecord::class.java, TeamRecord.CODEC)
 			FieldCodecs.register(MembershipRecord::class.java, MembershipRecord.CODEC)
@@ -177,7 +175,7 @@ class TeamSavedData private constructor() : ManagedSavedData() {
 			FieldCodecs.register(AuditRecord::class.java, AuditRecord.CODEC)
 		}
 
-		private val TYPE = savedType(GTPM.id(DATA_NAME), ::TeamSavedData)
+		private val TYPE = savedType(GTPM.id("team_data"), ::TeamSavedData)
 
 		@JvmStatic
 		fun getOrCreate(level: ServerLevel): TeamSavedData = level.server.dataStorage.computeIfAbsent(TYPE)

@@ -73,7 +73,7 @@ internal fun TeamSavedData.quarantine(): Set<TeamId> {
 			current = parents[current]
 		}
 	}
-	if (invalid.isNotEmpty()) GTPM.LOGGER.error("Isolated inconsistent team records in gtpm_team_data: {}", invalid)
+	if (invalid.isNotEmpty()) GTPM.LOGGER.error("Isolated inconsistent team records in gtpm:team_data: {}", invalid)
 	return invalid
 }
 
