@@ -49,7 +49,7 @@ import net.neoforged.neoforge.transfer.ResourceHandlerUtil
 
 import com.lowdragmc.lowdraglib2.gui.holder.ModularUIContainerMenu
 
-/** Recheck the current server instance. A missing owner is never a public machine, including for old saves. */
+/** Recheck the current server instance. A missing owner is never a public machine. */
 fun allowed(player: Player, machine: MetaMachine, action: MachineAction): Boolean {
 	if (player.level().isClientSide) return true
 	if (player.isSpectator || machine.isRemoved) return false

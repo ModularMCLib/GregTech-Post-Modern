@@ -24,7 +24,6 @@ import com.modularmc.gtpm.api.sync_system.rpc.RPCMethod;
 import com.modularmc.gtpm.api.tooltip.TipRole;
 import com.modularmc.gtpm.api.tooltip.TipSlot;
 import com.modularmc.gtpm.api.tooltip.TipSpec;
-import com.modularmc.gtpm.client.model.machine.MachineRenderState;
 import com.modularmc.gtpm.common.data.GTItems;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.utils.ExtendedUseOnContext;
@@ -152,16 +151,7 @@ public class MaintenanceHatchPartMachine extends MultiblockPartMachine implement
     @Override
     public void onLoad() {
         super.onLoad();
-        if (!isRemote()) {
-            updateMaintenanceSubscription();
-
-            // fix the model being invalid after the tape property rename
-            MachineRenderState renderState = getRenderState();
-            if (renderState.hasProperty(GTMachineModelProperties.IS_TAPED) &&
-                    this.isTaped != renderState.getValue(GTMachineModelProperties.IS_TAPED)) {
-                setRenderState(renderState.setValue(GTMachineModelProperties.IS_TAPED, this.isTaped));
-            }
-        }
+        if (!isRemote()) updateMaintenanceSubscription();
     }
 
     protected void updateMaintenanceSubscription() {
