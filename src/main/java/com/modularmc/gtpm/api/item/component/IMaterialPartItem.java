@@ -2,7 +2,6 @@ package com.modularmc.gtpm.api.item.component;
 
 import com.modularmc.gtpm.api.data.chemical.material.Material;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
-import com.modularmc.gtpm.api.item.IComponentItem;
 import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.data.GTMaterials;
 
@@ -10,17 +9,11 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
-import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -42,7 +35,7 @@ public interface IMaterialPartItem extends IItemComponent, IDurabilityBar, IAddI
         return material;
     }
 
-    default void setPartMaterial(ItemStack itemStack, @NotNull Material material) {
+    default void setPartMaterial(ItemStack itemStack, Material material) {
         if (!material.hasProperty(PropertyKey.INGOT))
             throw new IllegalArgumentException("Part material must have an Ingot!");
         itemStack.set(GTDataComponents.ITEM_MATERIAL, material);
@@ -60,10 +53,9 @@ public interface IMaterialPartItem extends IItemComponent, IDurabilityBar, IAddI
     }
 
     @Override
-    @Nullable
     default Component getItemName(ItemStack stack) {
         var material = getPartMaterial(stack);
-        return Component.translatable(stack.getDescriptionId(), material.getLocalizedName());
+        return Component.translatable(stack.getItem().getDescriptionId(), material.getLocalizedName());
     }
 
     @Override
@@ -76,20 +68,6 @@ public interface IMaterialPartItem extends IItemComponent, IDurabilityBar, IAddI
                 .add(Component.translatable("metaitem.tool.tooltip.durability", maxDurability - damage, maxDurability));
         tooltipComponents
                 .add(Component.translatable("metaitem.tool.tooltip.primary_material", material.getLocalizedName()));
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    static ItemColor getItemStackColor() {
-        return (itemStack, i) -> {
-            if (itemStack.getItem() instanceof IComponentItem componentItem) {
-                for (IItemComponent component : componentItem.getComponents()) {
-                    if (component instanceof IMaterialPartItem materialPartItem) {
-                        return materialPartItem.getPartMaterial(itemStack).getMaterialARGB();
-                    }
-                }
-            }
-            return -1;
-        };
     }
 
     @Override

@@ -21,6 +21,7 @@ import com.modularmc.gtpm.api.item.TagPrefixItem;
 import com.modularmc.gtpm.api.item.armor.ArmorComponentItem;
 import com.modularmc.gtpm.api.item.component.*;
 import com.modularmc.gtpm.common.data.materials.GTFoods;
+import com.modularmc.gtpm.common.data.models.GTModels;
 import com.modularmc.gtpm.common.data.tooltip.GTTooltips;
 import com.modularmc.gtpm.common.item.armor.*;
 import com.modularmc.gtpm.common.item.armor.GTArmorMaterials;
@@ -31,7 +32,6 @@ import com.modularmc.gtpm.common.item.modules.ImageModuleBehaviour;
 import com.modularmc.gtpm.common.item.modules.TextModuleBehaviour;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 import com.modularmc.gtpm.data.recipe.CustomTags;
-import com.modularmc.gtpm.utils.GTUtil;
 
 import com.modularmc.mmclutils.api.function.Memoization;
 import com.modularmc.registrate.builders.ItemBuilder;
@@ -42,39 +42,26 @@ import com.modularmc.registrate.localization.annotation.TransPrefix;
 import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 import com.modularmc.registrate.localization.annotation.ZhCN;
-import com.modularmc.registrate.providers.core.ProviderType;
 import com.modularmc.registrate.util.entry.ItemEntry;
-import com.modularmc.registrate.util.nullness.NonNullBiConsumer;
 import com.modularmc.registrate.util.nullness.NonNullConsumer;
 import com.modularmc.registrate.util.nullness.NonNullFunction;
 
-import net.minecraft.client.color.item.ItemColor;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.item.ClampedItemPropertyFunction;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.core.cauldron.CauldronInteraction;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.cauldron.CauldronInteractions;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.FluidUtil;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.datamaps.builtin.FurnaceFuel;
 import net.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 
@@ -87,8 +74,7 @@ import java.util.function.Supplier;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.CREATIVE;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.ITEM;
 import static com.modularmc.gtpm.common.data.GTCreativeModeTabs.TOOL;
-import static com.modularmc.gtpm.common.data.models.GTModels.createTextureModel;
-import static com.modularmc.gtpm.common.data.models.GTModels.overrideModel;
+import static com.modularmc.gtpm.common.data.models.GTModels.rangeModel;
 import static com.modularmc.gtpm.common.registry.GTRegistration.REGISTRATE;
 import static com.modularmc.gtpm.utils.FormattingUtil.toEnglishName;
 
@@ -161,7 +147,9 @@ public class GTItems {
                     .source("Brick Wooden Form")
                     .translation(MinecraftLocale.ZH_CN, "木制砖模具"))
             .properties(p -> p.stacksTo(1))
-            .onRegister(attach((IRecipeRemainder) ItemStack::copy)).register();
+            .onRegister(attach((IRecipeRemainder) input -> ItemStackTemplate.fromNonEmptyStack(
+                    IRecipeRemainder.copyOne(input))))
+            .register();
 
     @TransKey("item.gtpm.empty_mold.tooltip")
     @EnUS("§7Raw Plate to make Molds and Extrude Shapes")
@@ -599,26 +587,14 @@ public class GTItems {
                     attach(ElectricStats.createElectricItem(1_000_000L, GTValues.MV), new PortableScannerBehavior(1)))
             .register();
 
-    @OnlyIn(Dist.CLIENT)
-    public static ItemColor cellColor() {
-        return (itemStack, index) -> {
-            if (index == 1) {
-                return FluidUtil.getFluidContained(itemStack)
-                        .map(f -> f.getFluid() == Fluids.LAVA ? 0xFFFF7000 : GTUtil.getFluidColor(f))
-                        .orElse(-1);
-            }
-            return -1;
-        };
-    }
-
     public static ICustomDescriptionId cellName() {
         return new ICustomDescriptionId() {
 
             @Override
             public Component getItemName(ItemStack stack) {
-                Component prefix = FluidUtil.getFluidContained(stack).map(FluidStack::getHoverName)
-                        .orElse(Component.translatable(GTFluid.EMPTY_CONTAINER_KEY));
-                return Component.translatable(stack.getDescriptionId(), prefix);
+                var fluid = stack.getOrDefault(GTDataComponents.FLUID_CONTENT, SimpleFluidContent.EMPTY);
+                Component prefix = fluid.isEmpty() ? Component.translatable(GTFluid.EMPTY_CONTAINER_KEY) : fluid.copy().getHoverName();
+                return Component.translatable(stack.getItem().getDescriptionId(), prefix);
             }
         };
     }
@@ -627,8 +603,7 @@ public class GTItems {
             .localization(text -> text
                     .source("%s Fluid Cell")
                     .translation(MinecraftLocale.ZH_CN, "%s单元"))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
-            .color(() -> GTItems::cellColor)
+            .model(() -> GTModels.cellModel(false))
             .onRegister(attach(
                     ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1800, true, false, false, false, false),
                     new ItemFluidContainer(), cellName()))
@@ -638,8 +613,7 @@ public class GTItems {
             .localization(text -> text
                     .source("%s Universal Cell")
                     .translation(MinecraftLocale.ZH_CN, "%s通用单元"))
-            .color(() -> GTItems::cellColor)
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels.cellModel(false))
             .onRegister(attach(cellName(),
                     ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1800, true, false, false, false, true),
                     new ItemFluidContainer()))
@@ -658,8 +632,7 @@ public class GTItems {
             .localization(text -> text
                     .source("%s Glass Vial")
                     .translation(MinecraftLocale.ZH_CN, "%s玻璃试管"))
-            .color(() -> GTItems::cellColor)
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels.cellModel(true))
             .onRegister(
                     attach(cellName(),
                             ThermalFluidStats.create(FluidType.BUCKET_VOLUME, 1200, false, true, false, false,
@@ -684,8 +657,7 @@ public class GTItems {
                         if (chinese != null) text.translation(MinecraftLocale.ZH_CN, "%s" + chinese + "单元");
                     }
                 })
-                .color(() -> GTItems::cellColor)
-                .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+                .model(() -> GTModels.cellModel(false))
                 .properties(p -> p.stacksTo(stackSize))
                 .onRegister(attach(cellName(),
                         ThermalFluidStats.create(FluidType.BUCKET_VOLUME * capacity, prop, true),
@@ -698,7 +670,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Matches")
                     .translation(MinecraftLocale.ZH_CN, "火柴"))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels::existingItemModel)
             .onRegister(attach(new LighterBehavior(false, false, false)))
             .tag(Tags.Items.TOOLS_IGNITER)
             .register();
@@ -707,7 +679,7 @@ public class GTItems {
                     .source("Matchbox")
                     .translation(MinecraftLocale.ZH_CN, "火柴盒"))
             .properties(p -> p.stacksTo(1))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels::existingItemModel)
             .onRegister(attach(new LighterBehavior(false, true, false, () -> new ItemStack(Items.PAPER, 1), 16)))
             .tag(Tags.Items.TOOLS_IGNITER)
             .register();
@@ -716,12 +688,10 @@ public class GTItems {
                     .source("Invar Lighter")
                     .translation(MinecraftLocale.ZH_CN, "殷钢打火机"))
             .properties(p -> p.stacksTo(1))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels::lighterModel)
             .onRegister(attach(new LighterBehavior(true, true, true)))
             .onRegister(attach(new FilteredFluidContainer(100, true, x -> x.is(CustomTags.LIGHTER_FLUIDS)),
                     new ItemFluidContainer()))
-            .onRegister(modelPredicate(GTPM.id("lighter_open"),
-                    (itemStack) -> itemStack.getOrDefault(GTDataComponents.LIGHTER_OPEN, false) ? 1.0f : 0.0f))
             .tag(Tags.Items.TOOLS_IGNITER)
             .register();
     public static ItemEntry<ComponentItem> TOOL_LIGHTER_PLATINUM = REGISTRATE
@@ -730,12 +700,10 @@ public class GTItems {
                     .source("Platinum Lighter")
                     .translation(MinecraftLocale.ZH_CN, "铂打火机"))
             .properties(p -> p.stacksTo(1).rarity(Rarity.UNCOMMON))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels::lighterModel)
             .onRegister(attach(new LighterBehavior(true, true, true)))
             .onRegister(attach(new FilteredFluidContainer(1000, true, x -> x.is(CustomTags.LIGHTER_FLUIDS)),
                     new ItemFluidContainer()))
-            .onRegister(modelPredicate(GTPM.id("lighter_open"),
-                    (itemStack) -> itemStack.getOrDefault(GTDataComponents.LIGHTER_OPEN, false) ? 1.0f : 0.0f))
             .tag(Tags.Items.TOOLS_IGNITER)
             .register();
 
@@ -876,8 +844,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Small Sodium Battery")
                     .translation(MinecraftLocale.ZH_CN, "小型钠电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(80000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
     @TransKey("item.gtpm.mv_sodium_battery.tooltip")
@@ -888,8 +855,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Medium Sodium Battery")
                     .translation(MinecraftLocale.ZH_CN, "中型钠电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(360000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
     @TransKey("item.gtpm.hv_sodium_battery.tooltip")
@@ -900,8 +866,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Large Sodium Battery")
                     .translation(MinecraftLocale.ZH_CN, "大型钠电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(1200000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
@@ -913,8 +878,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Small Lithium Battery")
                     .translation(MinecraftLocale.ZH_CN, "小型锂电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(120000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
     @TransKey("item.gtpm.mv_lithium_battery.tooltip")
@@ -925,8 +889,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Medium Lithium Battery")
                     .translation(MinecraftLocale.ZH_CN, "中型锂电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(420000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
     @TransKey("item.gtpm.hv_lithium_battery.tooltip")
@@ -937,8 +900,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Large Lithium Battery")
                     .translation(MinecraftLocale.ZH_CN, "大型锂电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(1800000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
@@ -950,8 +912,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Small Cadmium Battery")
                     .translation(MinecraftLocale.ZH_CN, "小型镉电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(100000, GTValues.LV)))
             .tag(CustomTags.LV_BATTERIES).register();
     @TransKey("item.gtpm.mv_cadmium_battery.tooltip")
@@ -962,8 +923,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Medium Cadmium Battery")
                     .translation(MinecraftLocale.ZH_CN, "中型镉电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(400000, GTValues.MV)))
             .tag(CustomTags.MV_BATTERIES).register();
     @TransKey("item.gtpm.hv_cadmium_battery.tooltip")
@@ -974,8 +934,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Large Cadmium Battery")
                     .translation(MinecraftLocale.ZH_CN, "大型镉电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(1600000, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
 
@@ -986,8 +945,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Energium Crystal")
                     .translation(MinecraftLocale.ZH_CN, "能量水晶"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(6_400_000L, GTValues.HV)))
             .tag(CustomTags.HV_BATTERIES).register();
     @TransKey("item.gtpm.lapotron_crystal.tooltip")
@@ -997,8 +955,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Lapotron Crystal")
                     .translation(MinecraftLocale.ZH_CN, "兰波顿水晶"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(25_000_000L, GTValues.EV)))
             .tag(CustomTags.EV_BATTERIES).register();
 
@@ -1010,8 +967,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Small Vanadium Battery")
                     .translation(MinecraftLocale.ZH_CN, "小型钒电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(10_240_000L, GTValues.EV)))
             .tag(CustomTags.EV_BATTERIES).register();
     @TransKey("item.gtpm.iv_vanadium_battery.tooltip")
@@ -1022,8 +978,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Medium Vanadium Battery")
                     .translation(MinecraftLocale.ZH_CN, "中型钒电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(40_960_000L, GTValues.IV)))
             .tag(CustomTags.IV_BATTERIES).register();
     @TransKey("item.gtpm.luv_vanadium_battery.tooltip")
@@ -1034,8 +989,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Large Vanadium Battery")
                     .translation(MinecraftLocale.ZH_CN, "大型钒电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(163_840_000L, GTValues.LuV)))
             .tag(CustomTags.LuV_BATTERIES).register();
 
@@ -1047,8 +1001,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Medium Naquadria Battery")
                     .translation(MinecraftLocale.ZH_CN, "中型超能硅岩电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(655_360_000L, GTValues.ZPM)))
             .tag(CustomTags.ZPM_BATTERIES).register();
     @TransKey("item.gtpm.uv_naquadria_battery.tooltip")
@@ -1059,8 +1012,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Large Naquadria Battery")
                     .translation(MinecraftLocale.ZH_CN, "大型超能硅岩电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(2_621_440_000L, GTValues.UV)))
             .tag(CustomTags.UV_BATTERIES).register();
 
@@ -1072,8 +1024,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Lapotronic Energy Orb")
                     .translation(MinecraftLocale.ZH_CN, "兰波顿能量球"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(250_000_000L, GTValues.IV)))
             .tag(CustomTags.IV_BATTERIES).register();
     @TransKey("item.gtpm.lapotronic_energy_orb_cluster.tooltip")
@@ -1084,8 +1035,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Lapotronic Energy Orb Cluster")
                     .translation(MinecraftLocale.ZH_CN, "兰波顿能量球簇"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(1_000_000_000L, GTValues.LuV)))
             .tag(CustomTags.LuV_BATTERIES).register();
 
@@ -1096,8 +1046,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Energy Module")
                     .translation(MinecraftLocale.ZH_CN, "能量模块"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(4_000_000_000L, GTValues.ZPM)))
             .tag(CustomTags.ZPM_BATTERIES).register();
     @TransKey("item.gtpm.energy_cluster.tooltip")
@@ -1107,19 +1056,18 @@ public class GTItems {
             .localization(text -> text
                     .source("Energy Cluster")
                     .translation(MinecraftLocale.ZH_CN, "能量簇"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(20_000_000_000L, GTValues.UV)))
             .tag(CustomTags.UV_BATTERIES).register();
 
+    public static final long ZERO_POINT_MODULE_CAPACITY = 2_000_000_000_000L;
     public static ItemEntry<ComponentItem> ZERO_POINT_MODULE = REGISTRATE
             .item("zero_point_module", ComponentItem::new)
             .localization(text -> text
                     .source("Zero Point Module")
                     .translation(MinecraftLocale.ZH_CN, "零点模块"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
-            .onRegister(attach(ElectricStats.createBattery(2000000000000L, GTValues.ZPM, true))).register();
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
+            .onRegister(attach(ElectricStats.createBattery(ZERO_POINT_MODULE_CAPACITY, GTValues.ZPM, true))).register();
     @TransKey("item.gtpm.max_battery.tooltip")
     @EnUS("§7Fill this to win Minecraft")
     @ZhCN("§7填满就能通关Minecraft")
@@ -1127,8 +1075,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Ultimate Battery")
                     .translation(MinecraftLocale.ZH_CN, "终极电池"))
-            .model(() -> overrideModel(GTPM.id("battery"), 8))
-            .onRegister(modelPredicate(GTPM.id("battery"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("battery"), 8))
             .onRegister(attach(ElectricStats.createRechargeableBattery(Long.MAX_VALUE, GTValues.UHV)))
             .tag(CustomTags.UHV_BATTERIES).register();
 
@@ -3395,7 +3342,7 @@ public class GTItems {
                     .source("%s Cover Facade")
                     .translation(MinecraftLocale.ZH_CN, "%s覆盖伪装板"))
             .onRegister(attach(new FacadeItemBehaviour(), new CoverPlaceBehavior(GTCovers.FACADE)))
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels::facadeModel)
             .register();
 
     // Solar Panels: ID 331-346
@@ -3502,9 +3449,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Programmed Circuit")
                     .translation(MinecraftLocale.ZH_CN, "编程电路"))
-            .model(() -> overrideModel(GTPM.id("circuit"), 33))
-            .onRegister(modelPredicate(GTPM.id("circuit"),
-                    (itemStack) -> IntCircuitBehaviour.getCircuitConfiguration(itemStack) / 100f))
+            .model(() -> rangeModel(GTPM.id("circuit"), 33))
             .onRegister(attach(new IntCircuitBehaviour()))
             .tag(CustomTags.SKIP_ITEM_DETECTOR)
             .register();
@@ -3527,17 +3472,15 @@ public class GTItems {
             .localization(text -> text
                     .source("Purple Drink")
                     .translation(MinecraftLocale.ZH_CN, "紫色饮料"))
-            .onRegister(attach(new FoodStats(GTFoods.DRINK, true, Items.GLASS_BOTTLE::getDefaultInstance)))
+            .properties(GTFoods.DRINK::apply)
+            .onRegister(attach(GTFoods.DRINK))
             .register();
     public static ItemEntry<ComponentItem> DOUGH = REGISTRATE.item("dough", ComponentItem::new)
             .localization(text -> text
                     .source("Dough")
                     .translation(MinecraftLocale.ZH_CN, "面团"))
-            .onRegister(attach(new FoodStats(
-                    new FoodProperties.Builder().nutrition(1)
-                            .effect(() -> new MobEffectInstance(MobEffects.HUNGER, 400), .40f)
-                            .effect(() -> new MobEffectInstance(MobEffects.POISON, 100), .05f)
-                            .build())))
+            .properties(GTFoods.DOUGH::apply)
+            .onRegister(attach(GTFoods.DOUGH))
             .tag(CustomTags.WHEAT_DOUGHS)
             .register();
     public static ItemEntry<ComponentItem> PLANT_BALL = REGISTRATE.item("plant_ball", ComponentItem::new)
@@ -3566,7 +3509,7 @@ public class GTItems {
                     .source("LV Power Unit")
                     .translation(MinecraftLocale.ZH_CN, "§7LV§r能量单元"))
             .properties(p -> p.stacksTo(8))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/tools/power_unit_lv")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("tools/power_unit_lv")))
             .onRegister(attach(ElectricStats.createElectricItem(100000L, GTValues.LV)))
             .register();
     public static ItemEntry<ComponentItem> POWER_UNIT_MV = REGISTRATE.item("mv_power_unit", ComponentItem::new)
@@ -3574,7 +3517,7 @@ public class GTItems {
                     .source("MV Power Unit")
                     .translation(MinecraftLocale.ZH_CN, "§bMV§r能量单元"))
             .properties(p -> p.stacksTo(8))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/tools/power_unit_mv")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("tools/power_unit_mv")))
             .onRegister(attach(ElectricStats.createElectricItem(400000L, GTValues.MV)))
             .register();
     public static ItemEntry<ComponentItem> POWER_UNIT_HV = REGISTRATE.item("hv_power_unit", ComponentItem::new)
@@ -3582,7 +3525,7 @@ public class GTItems {
                     .source("HV Power Unit")
                     .translation(MinecraftLocale.ZH_CN, "§6HV§r能量单元"))
             .properties(p -> p.stacksTo(8))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/tools/power_unit_hv")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("tools/power_unit_hv")))
             .onRegister(attach(ElectricStats.createElectricItem(1600000L, GTValues.HV)))
             .register();
     public static ItemEntry<ComponentItem> POWER_UNIT_EV = REGISTRATE.item("ev_power_unit", ComponentItem::new)
@@ -3590,7 +3533,7 @@ public class GTItems {
                     .source("EV Power Unit")
                     .translation(MinecraftLocale.ZH_CN, "§5EV§r能量单元"))
             .properties(p -> p.stacksTo(8))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/tools/power_unit_ev")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("tools/power_unit_ev")))
             .onRegister(attach(ElectricStats.createElectricItem(6400000L, GTValues.EV)))
             .register();
     public static ItemEntry<ComponentItem> POWER_UNIT_IV = REGISTRATE.item("iv_power_unit", ComponentItem::new)
@@ -3598,7 +3541,7 @@ public class GTItems {
                     .source("IV Power Unit")
                     .translation(MinecraftLocale.ZH_CN, "§9IV§r能量单元"))
             .properties(p -> p.stacksTo(8))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/tools/power_unit_iv")))
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modItemTexture("tools/power_unit_iv")))
             .onRegister(attach(ElectricStats.createElectricItem(25600000L, GTValues.IV)))
             .register();
 
@@ -3613,7 +3556,7 @@ public class GTItems {
             .localization(text -> text
                     .source("Paracetamol Pill")
                     .translation(MinecraftLocale.ZH_CN, "对乙酰氨基酚药片"))
-            .properties(p -> p.food(GTFoods.ANTIDOTE))
+            .properties(GTFoods.ANTIDOTE::apply)
             .onRegister(attach(new AntidoteBehavior(10,
                     GTMedicalConditions.CHEMICAL_BURNS,
                     GTMedicalConditions.WEAK_POISON,
@@ -3626,7 +3569,7 @@ public class GTItems {
             .localization(text -> text
                     .source("RadAway™ Pill")
                     .translation(MinecraftLocale.ZH_CN, "消辐宁™药片"))
-            .properties(p -> p.food(GTFoods.ANTIDOTE))
+            .properties(GTFoods.ANTIDOTE::apply)
             .onRegister(attach(new AntidoteBehavior(50, GTMedicalConditions.CARCINOGEN)))
             .register();
 
@@ -3637,20 +3580,9 @@ public class GTItems {
             .localization(text -> text
                     .source("Nano Saber")
                     .translation(MinecraftLocale.ZH_CN, "纳米剑"))
-            .properties(p -> p.stacksTo(1))
+            .properties(p -> p.stacksTo(1).enchantable(33))
             .onRegister(attach(new NanoSaberBehavior(), ElectricStats.createElectricItem(4_000_000L, GTValues.HV)))
-            .model(() -> (ctx, prov) -> {
-                var rootModel = prov.generateFlatItem(ctx.get(), prov.modLoc("item/nano_saber/normal"));
-                prov.getBuilder("item/nano_saber/active")
-                        .parent(new ModelFile.UncheckedModelFile("item/handheld"))
-                        .texture("layer0", prov.modLoc("item/nano_saber/active"));
-
-                rootModel.override().predicate(NanoSaberBehavior.OVERRIDE_KEY_LOCATION, 1.0f)
-                        .model(new ModelFile.UncheckedModelFile(prov.modLoc("item/nano_saber/active")))
-                        .end();
-            })
-            .onRegister(modelPredicate(NanoSaberBehavior.OVERRIDE_KEY_LOCATION,
-                    () -> () -> (stack, level, entity, layer) -> NanoSaberBehavior.isItemActive(stack) ? 1.0f : 0.0f))
+            .model(() -> GTModels::nanoSaberModel)
             .register();
     public static ItemEntry<ComponentItem> PROSPECTOR_LV = REGISTRATE.item("prospector.lv", ComponentItem::new)
             .localization(text -> text
@@ -3720,10 +3652,10 @@ public class GTItems {
     public static final ItemEntry<ComponentItem> STRUCTURE_EXPORTER = REGISTRATE
             .item("structure_exporter", ComponentItem::new)
             .tips(GTTooltips.STRUCTURE_EXPORTER)
+            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.mcBlockTexture("structure_block_save")))
             .localization(text -> text.source("Structure Exporter")
                     .translation(MinecraftLocale.ZH_CN, "结构导出器"))
             .properties(p -> p.stacksTo(1))
-            .model(() -> (ctx, prov) -> prov.generateFlatItem(ctx.get(), prov.modLoc("item/terminal")))
             .onRegister(attach(new StructureExporterBehavior()))
             .register();
     public static ItemEntry<ComponentItem> MACHINE_MEMORY_CARD = REGISTRATE
@@ -3735,14 +3667,6 @@ public class GTItems {
             .onRegister(attach(new MachineConfigCopyBehaviour()))
             .register();
 
-    private static DyeItem chemicalDye(DyeColor color, Item.Properties properties) {
-        // Keep vanilla dye interactions without replacing the item returned by DyeItem.byColor.
-        DyeItem original = DyeItem.byColor(color);
-        DyeItem dye = new DyeItem(color, properties);
-        DyeItem.ITEM_BY_COLOR.replace(color, dye, original);
-        return dye;
-    }
-
     public static final Map<DyeColor, ItemEntry<DyeItem>> DYE_ONLY_ITEMS;
     public static final Map<DyeColor, ItemEntry<ComponentItem>> SPRAY_CAN_DYES;
     static {
@@ -3750,7 +3674,8 @@ public class GTItems {
         var sprays = new EnumMap<DyeColor, ItemEntry<ComponentItem>>(DyeColor.class);
         for (var dyeColor : DyeColor.values()) {
             var dye = REGISTRATE
-                    .item("chemical_%s_dye".formatted(dyeColor.getName()), p -> chemicalDye(dyeColor, p))
+                    .item("chemical_%s_dye".formatted(dyeColor.getName()), DyeItem::new)
+                    .properties(p -> p.component(DataComponents.DYE, dyeColor))
                     .localization(text -> {
                         text.source("Chemical %s Dye".formatted(toEnglishName(dyeColor.getName())));
                         var localization = MarkerMaterials.Color.COLORS.get(dyeColor).getLocalization();
@@ -3788,8 +3713,7 @@ public class GTItems {
                     .source("%s Turbine Rotor")
                     .translation(MinecraftLocale.ZH_CN, "%s涡轮转子"))
             .properties(p -> p.stacksTo(1))
-            .model(() -> (ctx, prov) -> createTextureModel(ctx, prov, GTPM.id("item/tools/turbine")))
-            .color(() -> IMaterialPartItem::getItemStackColor)
+            .model(() -> GTModels::turbineModel)
             .onRegister(attach(new TurbineRotorBehaviour())).register();
 
     @TransKey("item.gtpm.neuro_processing_unit.tooltip")
@@ -3915,11 +3839,11 @@ public class GTItems {
 
     public static ItemEntry<ArmorComponentItem> NIGHTVISION_GOGGLES = REGISTRATE
             .item("nightvision_goggles",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOGGLES, ArmorItem.Type.HELMET, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.LIGHT_EQUIPMENT, ArmorType.HELMET, p)
                             .setArmorLogic(new NightvisionGoggles(2,
                                     80_000L * (long) Math.max(1,
                                             Math.pow(1, GTPMConfigHolder.INSTANCE.tools.voltageTierNightVision - 1)),
-                                    GTPMConfigHolder.INSTANCE.tools.voltageTierNightVision, ArmorItem.Type.HELMET)))
+                                    GTPMConfigHolder.INSTANCE.tools.voltageTierNightVision, ArmorType.HELMET)))
             .localization(text -> text
                     .source("Nightvision Goggles")
                     .translation(MinecraftLocale.ZH_CN, "夜视护目镜"))
@@ -3929,8 +3853,8 @@ public class GTItems {
 
     public static ItemEntry<ArmorComponentItem> NANO_CHESTPLATE = REGISTRATE
             .item("nanomuscle_chestplate",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.CHESTPLATE, p)
-                            .setArmorLogic(new NanoMuscleSuite(ArmorItem.Type.CHESTPLATE,
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.CHESTPLATE, p)
+                            .setArmorLogic(new NanoMuscleSuite(ArmorType.CHESTPLATE,
                                     512,
                                     6_400_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierNanoSuit - 3)),
@@ -3944,8 +3868,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> NANO_LEGGINGS = REGISTRATE
             .item("nanomuscle_leggings",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.LEGGINGS, p)
-                            .setArmorLogic(new NanoMuscleSuite(ArmorItem.Type.LEGGINGS,
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.LEGGINGS, p)
+                            .setArmorLogic(new NanoMuscleSuite(ArmorType.LEGGINGS,
                                     512,
                                     6_400_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierNanoSuit - 3)),
@@ -3958,8 +3882,8 @@ public class GTItems {
             .tag(ItemTags.LEG_ARMOR)
             .register();
     public static ItemEntry<ArmorComponentItem> NANO_BOOTS = REGISTRATE
-            .item("nanomuscle_boots", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.BOOTS, p)
-                    .setArmorLogic(new NanoMuscleSuite(ArmorItem.Type.BOOTS,
+            .item("nanomuscle_boots", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.BOOTS, p)
+                    .setArmorLogic(new NanoMuscleSuite(ArmorType.BOOTS,
                             512,
                             6_400_000L * (long) Math.max(1,
                                     Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierNanoSuit - 3)),
@@ -3968,12 +3892,13 @@ public class GTItems {
                     .source("NanoMuscle™ Suite Boots")
                     .translation(MinecraftLocale.ZH_CN, "纳米肌体™套装靴子"))
             .properties(p -> p.rarity(Rarity.UNCOMMON))
+            .transform(addArmorClientExtensions())
             .tag(ItemTags.FOOT_ARMOR)
             .tag(CustomTags.STEP_BOOTS)
             .register();
     public static ItemEntry<ArmorComponentItem> NANO_HELMET = REGISTRATE
-            .item("nanomuscle_helmet", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.HELMET, p)
-                    .setArmorLogic(new NanoMuscleSuite(ArmorItem.Type.HELMET,
+            .item("nanomuscle_helmet", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.HELMET, p)
+                    .setArmorLogic(new NanoMuscleSuite(ArmorType.HELMET,
                             512,
                             6_400_000L * (long) Math.max(1,
                                     Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierNanoSuit - 3)),
@@ -3988,8 +3913,8 @@ public class GTItems {
 
     public static ItemEntry<ArmorComponentItem> FACE_MASK = REGISTRATE
             .item("face_mask",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.HELMET, "bad_hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.HELMET, "bad_hazmat")))
             .tips(GTTooltips.FACE_MASK)
             .localization(text -> text
                     .source("Face Mask")
@@ -4000,8 +3925,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> RUBBER_GLOVES = REGISTRATE
             .item("rubber_gloves",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.CHESTPLATE, "bad_hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.BAD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.CHESTPLATE, "bad_hazmat")))
             .tips(GTTooltips.RUBBER_GLOVES)
             .localization(text -> text
                     .source("Rubber Gloves")
@@ -4012,8 +3937,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> HAZMAT_CHESTPLATE = REGISTRATE
             .item("hazmat_chestpiece",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.CHESTPLATE, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.CHESTPLATE, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.CHESTPLATE, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.CHESTPLATE, "hazmat")))
             .localization(text -> text
                     .source("Hazardous Materials Suit Chestpiece")
                     .translation(MinecraftLocale.ZH_CN, "防化胸甲"))
@@ -4024,8 +3949,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> HAZMAT_LEGGINGS = REGISTRATE
             .item("hazmat_leggings",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.LEGGINGS, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.LEGGINGS, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.LEGGINGS, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.LEGGINGS, "hazmat")))
             .localization(text -> text
                     .source("Hazardous Materials Suit Leggings")
                     .translation(MinecraftLocale.ZH_CN, "防化护腿"))
@@ -4036,8 +3961,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> HAZMAT_BOOTS = REGISTRATE
             .item("hazmat_boots",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.BOOTS, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.BOOTS, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.BOOTS, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.BOOTS, "hazmat")))
             .localization(text -> text
                     .source("Hazardous Materials Suit Boots")
                     .translation(MinecraftLocale.ZH_CN, "防化靴子"))
@@ -4048,8 +3973,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> HAZMAT_HELMET = REGISTRATE
             .item("hazmat_headpiece",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorItem.Type.HELMET, p)
-                            .setArmorLogic(new HazmatSuit(ArmorItem.Type.HELMET, "hazmat")))
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.GOOD_PPE_EQUIPMENT, ArmorType.HELMET, p)
+                            .setArmorLogic(new HazmatSuit(ArmorType.HELMET, "hazmat")))
             .localization(text -> text
                     .source("Hazardous Materials Suit Headpiece")
                     .translation(MinecraftLocale.ZH_CN, "防化头盔"))
@@ -4061,8 +3986,8 @@ public class GTItems {
 
     public static ItemEntry<ArmorComponentItem> QUANTUM_CHESTPLATE = REGISTRATE
             .item("quarktech_chestplate",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.CHESTPLATE, p)
-                            .setArmorLogic(new QuarkTechSuite(ArmorItem.Type.CHESTPLATE,
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.CHESTPLATE, p)
+                            .setArmorLogic(new QuarkTechSuite(ArmorType.CHESTPLATE,
                                     8192,
                                     100_000_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierQuarkTech - 5)),
@@ -4078,8 +4003,8 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> QUANTUM_LEGGINGS = REGISTRATE
             .item("quarktech_leggings",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.LEGGINGS, p)
-                            .setArmorLogic(new QuarkTechSuite(ArmorItem.Type.LEGGINGS,
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.LEGGINGS, p)
+                            .setArmorLogic(new QuarkTechSuite(ArmorType.LEGGINGS,
                                     8192,
                                     100_000_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierQuarkTech - 5)),
@@ -4093,8 +4018,8 @@ public class GTItems {
             .tag(CustomTags.PPE_ARMOR)
             .register();
     public static ItemEntry<ArmorComponentItem> QUANTUM_BOOTS = REGISTRATE
-            .item("quarktech_boots", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.BOOTS, p)
-                    .setArmorLogic(new QuarkTechSuite(ArmorItem.Type.BOOTS,
+            .item("quarktech_boots", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.BOOTS, p)
+                    .setArmorLogic(new QuarkTechSuite(ArmorType.BOOTS,
                             8192,
                             100_000_000L * (long) Math.max(1,
                                     Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierQuarkTech - 5)),
@@ -4109,8 +4034,8 @@ public class GTItems {
             .tag(CustomTags.STEP_BOOTS)
             .register();
     public static ItemEntry<ArmorComponentItem> QUANTUM_HELMET = REGISTRATE
-            .item("quarktech_helmet", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.HELMET, p)
-                    .setArmorLogic(new QuarkTechSuite(ArmorItem.Type.HELMET,
+            .item("quarktech_helmet", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.HELMET, p)
+                    .setArmorLogic(new QuarkTechSuite(ArmorType.HELMET,
                             8192,
                             100_000_000L * (long) Math.max(1,
                                     Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierQuarkTech - 5)),
@@ -4126,18 +4051,18 @@ public class GTItems {
 
     public static ItemEntry<ArmorComponentItem> LIQUID_FUEL_JETPACK = REGISTRATE
             .item("liquid_fuel_jetpack",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.JETPACK, ArmorItem.Type.CHESTPLATE, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.LIGHT_EQUIPMENT, ArmorType.CHESTPLATE, p)
                             .setArmorLogic(new PowerlessJetpack()))
             .localization(text -> text
                     .source("Liquid Fuel Jetpack")
                     .translation(MinecraftLocale.ZH_CN, "液体燃料喷气背包"))
             .transform(addArmorClientExtensions())
             .tag(ItemTags.CHEST_ARMOR)
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels.cellModel(true))
             .register();
     public static ItemEntry<ArmorComponentItem> ELECTRIC_JETPACK = REGISTRATE
             .item("electric_jetpack",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.JETPACK, ArmorItem.Type.CHESTPLATE, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.LIGHT_EQUIPMENT, ArmorType.CHESTPLATE, p)
                             .setArmorLogic(new Jetpack(15,
                                     1_000_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierImpeller - 2)),
@@ -4148,13 +4073,12 @@ public class GTItems {
             .properties(p -> p.rarity(Rarity.UNCOMMON))
             .transform(addArmorClientExtensions())
             .tag(ItemTags.CHEST_ARMOR)
-            .model(() -> overrideModel(GTPM.id("electric_jetpack"), 8))
-            .onRegister(modelPredicate(GTPM.id("electric_jetpack"), ElectricStats::getStoredPredicate))
+            .model(() -> rangeModel(GTPM.id("electric_jetpack"), 8))
             .register();
 
     public static ItemEntry<ArmorComponentItem> ELECTRIC_JETPACK_ADVANCED = REGISTRATE
             .item("advanced_electric_jetpack",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.JETPACK, ArmorItem.Type.CHESTPLATE, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.LIGHT_EQUIPMENT, ArmorType.CHESTPLATE, p)
                             .setArmorLogic(new AdvancedJetpack(256,
                                     6_400_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierAdvImpeller - 4)),
@@ -4168,7 +4092,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> NANO_CHESTPLATE_ADVANCED = REGISTRATE
             .item("advanced_nanomuscle_chestplate",
-                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorItem.Type.CHESTPLATE, p)
+                    (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR, ArmorType.CHESTPLATE, p)
                             .setArmorLogic(new AdvancedNanoMuscleSuite(512,
                                     12_800_000L * (long) Math.max(1,
                                             Math.pow(4, GTPMConfigHolder.INSTANCE.tools.voltageTierAdvNanoSuit - 3)),
@@ -4183,7 +4107,7 @@ public class GTItems {
             .register();
     public static ItemEntry<ArmorComponentItem> QUANTUM_CHESTPLATE_ADVANCED = REGISTRATE
             .item("advanced_quarktech_chestplate", (p) -> new ArmorComponentItem(GTArmorMaterials.ARMOR,
-                    ArmorItem.Type.CHESTPLATE, p)
+                    ArmorType.CHESTPLATE, p)
                     .setArmorLogic(new AdvancedQuarkTechSuite(8192,
                             1_000_000_000L *
                                     (long) Math.max(1,
@@ -4249,21 +4173,21 @@ public class GTItems {
             .register();
 
     public static ItemEntry<BoatItem> RUBBER_BOAT = REGISTRATE
-            .item("rubber_boat", p -> new BoatItem(false, GTEnumProxies.RUBBER_BOAT_PROXY.getValue(), p))
+            .item("rubber_boat", p -> new BoatItem(GTEntityTypes.RUBBER_BOAT.get(), p))
             .localization(text -> text
                     .source("Rubber Boat")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木船"))
             .register();
 
     public static ItemEntry<BoatItem> TREATED_WOOD_BOAT = REGISTRATE
-            .item("treated_wood_boat", p -> new BoatItem(false, GTEnumProxies.TREATED_WOOD_BOAT_PROXY.getValue(), p))
+            .item("treated_wood_boat", p -> new BoatItem(GTEntityTypes.TREATED_WOOD_BOAT.get(), p))
             .localization(text -> text
                     .source("Treated Wood Boat")
                     .translation(MinecraftLocale.ZH_CN, "防腐木船"))
             .register();
 
     public static ItemEntry<BoatItem> RUBBER_CHEST_BOAT = REGISTRATE
-            .item("rubber_chest_boat", p -> new BoatItem(true, GTEnumProxies.RUBBER_BOAT_PROXY.getValue(), p))
+            .item("rubber_chest_boat", p -> new BoatItem(GTEntityTypes.RUBBER_CHEST_BOAT.get(), p))
             .localization(text -> text
                     .source("Rubber Boat with Chest")
                     .translation(MinecraftLocale.ZH_CN, "橡胶木运输船"))
@@ -4271,7 +4195,7 @@ public class GTItems {
 
     public static ItemEntry<BoatItem> TREATED_WOOD_CHEST_BOAT = REGISTRATE
             .item("treated_wood_chest_boat",
-                    p -> new BoatItem(true, GTEnumProxies.TREATED_WOOD_BOAT_PROXY.getValue(), p))
+                    p -> new BoatItem(GTEntityTypes.TREATED_WOOD_CHEST_BOAT.get(), p))
             .localization(text -> text
                     .source("Treated Wood Boat with Chest")
                     .translation(MinecraftLocale.ZH_CN, "防腐木运输船"))
@@ -4310,8 +4234,7 @@ public class GTItems {
             .localization(text -> text
                     .source("%s Creative Fluid Cell")
                     .translation(MinecraftLocale.ZH_CN, "%s创造流体单元"))
-            .color(() -> GTItems::cellColor)
-            .setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop())
+            .model(() -> GTModels.cellModel(false))
             .onRegister(attach(cellName(), new CreativeFluidStats(), new ItemFluidContainer()))
             .register();
 
@@ -4346,19 +4269,19 @@ public class GTItems {
     public static <T extends Item> void cauldronInteraction(T item) {
         if (item instanceof TagPrefixItem tagPrefixItem &&
                 GTMaterialItems.purifyMap.containsKey(tagPrefixItem.tagPrefix)) {
-            CauldronInteraction.WATER.map().put(item, (state, world, pos, player, hand, stack) -> {
-                if (!world.isClientSide) {
+            CauldronInteractions.WATER.put(item, (state, world, pos, player, hand, stack) -> {
+                if (!world.isClientSide()) {
                     Item stackItem = stack.getItem();
                     if (stackItem instanceof TagPrefixItem prefixItem) {
                         if (!GTMaterialItems.purifyMap.containsKey(prefixItem.tagPrefix))
-                            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                            return InteractionResult.TRY_WITH_EMPTY_HAND;
                         if (!state.hasProperty(LayeredCauldronBlock.LEVEL)) {
-                            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                            return InteractionResult.TRY_WITH_EMPTY_HAND;
                         }
 
                         int level = state.getValue(LayeredCauldronBlock.LEVEL);
                         if (level == 0)
-                            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                            return InteractionResult.TRY_WITH_EMPTY_HAND;
 
                         player.setItemInHand(hand,
                                 ChemicalHelper.get(GTMaterialItems.purifyMap.get(prefixItem.tagPrefix),
@@ -4370,7 +4293,7 @@ public class GTItems {
                     }
                 }
 
-                return ItemInteractionResult.sidedSuccess(world.isClientSide);
+                return world.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
             });
 
         }
@@ -4384,44 +4307,19 @@ public class GTItems {
         return item -> item.attachComponents(components);
     }
 
-    public static <T extends Item> NonNullConsumer<T> modelPredicate(ResourceLocation predicate,
-                                                                     StackProperty property) {
-        return item -> {
-            if (GTPM.isClientSide()) {
-                ItemProperties.register(item, predicate, (itemStack, c, l, i) -> property.apply(itemStack));
-            }
-        };
-    }
-
-    public static <T extends Item> NonNullConsumer<T> modelPredicate(ResourceLocation predicate,
-                                                                     Supplier<Supplier<ClampedItemPropertyFunction>> property) {
-        return item -> {
-            if (GTPM.isClientSide()) {
-                ItemProperties.register(item, predicate, property.get().get());
-            }
-        };
-    }
-
     public static <P,
             S2 extends ItemBuilder<ArmorComponentItem, P>> NonNullFunction<S2, S2> addArmorClientExtensions() {
         return builder -> {
             builder.clientExtension(() -> () -> new IClientItemExtensions() {
 
                 @Override
-                public @NotNull HumanoidModel<?> getHumanoidArmorModel(LivingEntity livingEntity, ItemStack itemStack,
-                                                                       EquipmentSlot equipmentSlot,
-                                                                       HumanoidModel<?> original) {
-                    return ((ArmorComponentItem) itemStack.getItem()).getArmorLogic().getArmorModel(livingEntity,
-                            itemStack, equipmentSlot, original);
+                public Identifier getArmorTexture(ItemStack stack, EquipmentClientInfo.LayerType type,
+                                                  EquipmentClientInfo.Layer layer, Identifier defaultTexture) {
+                    var logic = ((ArmorComponentItem) stack.getItem()).getArmorLogic();
+                    return logic.getArmorTexture(stack, logic.getArmorType().getSlot());
                 }
             });
             return builder;
         };
-    }
-
-    @FunctionalInterface
-    public interface StackProperty {
-
-        float apply(ItemStack stack);
     }
 }

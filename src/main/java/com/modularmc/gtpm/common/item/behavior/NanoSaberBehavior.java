@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.item.component.IItemAttributes;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 
 public class NanoSaberBehavior extends ToggleEnergyConsumerBehavior implements IItemAttributes, IEnchantableItem {
 
-    public static final ResourceLocation OVERRIDE_KEY_LOCATION = GTPM.id("nano_saber_active");
+    public static final Identifier OVERRIDE_KEY_LOCATION = GTPM.id("nano_saber_active");
 
     private final double baseAttackDamage;
     private final double additionalAttackDamage;
@@ -43,16 +43,6 @@ public class NanoSaberBehavior extends ToggleEnergyConsumerBehavior implements I
                                 AttributeModifier.Operation.ADD_VALUE),
                         EquipmentSlotGroup.HAND)
                 .build();
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public int getEnchantmentValue(ItemStack stack) {
-        return 33;
     }
 
     @Override

@@ -34,7 +34,7 @@ internal object TerminalProjection {
 	private val sessions = Reference2ObjectOpenHashMap<ServerPlayer, Projection>()
 
 	private class Projection(player: ServerPlayer, val stack: ItemStack, preview: ResolvedStructure, val fixed: BlockPos?, selected: Set<String>?) {
-		val level: ServerLevel = player.serverLevel()
+		val level: ServerLevel = player.level()
 		val audience = ConstructionAudience(level, player)
 		val bounds = ConstructionBounds.of(preview, selected)
 		val fingerprint = preview.fingerprintValue
@@ -45,7 +45,7 @@ internal object TerminalProjection {
 
 		fun valid(player: ServerPlayer) = level === player.level() && !player.hasDisconnected() && player.isAlive && !player.isSpectator &&
 			patternGeneration == generation() && level.gameTime - lastUpdate < 40 && !stack.isEmpty &&
-			(held(player) || player.inventory.items.any { it === stack })
+			(held(player) || player.inventory.nonEquipmentItems.any { it === stack })
 	}
 
 	fun prepare(player: ServerPlayer, stack: ItemStack, preview: ResolvedStructure, fixed: BlockPos? = null, selected: Set<String>? = null) {
@@ -62,7 +62,7 @@ internal object TerminalProjection {
 		}
 		val positions = plan.mergedCells.values.asSequence().filter { it.representative().action != CellAction.IGNORE_ANY }.map { it.relativePos }
 		try {
-			ConstructionAudience(player.serverLevel()).show(ConstructionBounds.of(positions).at(anchor), ConstructionPhase.COMPLETE)
+			ConstructionAudience(player.level()).show(ConstructionBounds.of(positions).at(anchor), ConstructionPhase.COMPLETE)
 		} catch (exception: RuntimeException) {
 			GTPM.LOGGER.error("Could not announce completed structure at {}", anchor, exception)
 		}

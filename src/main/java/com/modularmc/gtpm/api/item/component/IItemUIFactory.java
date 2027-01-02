@@ -7,7 +7,7 @@ import com.lowdragmc.lowdraglib2.gui.ui.UI;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,11 +32,11 @@ public interface IItemUIFactory extends IInteractionItem {
     UI createUI(HeldItemUIHolder holder, Player entityPlayer);
 
     @Override
-    default InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    default InteractionResult use(ItemStack item, Level level, Player player,
                                                    InteractionHand usedHand) {
         if (player instanceof ServerPlayer serverPlayer) {
             HeldItemUIHelper.open(serverPlayer, usedHand);
         }
-        return InteractionResultHolder.sidedSuccess(item, level.isClientSide());
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 }

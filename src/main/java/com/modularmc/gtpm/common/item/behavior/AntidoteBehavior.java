@@ -1,7 +1,6 @@
 package com.modularmc.gtpm.common.item.behavior;
 
 import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
-import com.modularmc.gtpm.api.capability.IMedicalConditionTracker;
 import com.modularmc.gtpm.api.data.medicalcondition.MedicalCondition;
 import com.modularmc.gtpm.api.item.component.IAddInformation;
 import com.modularmc.gtpm.api.item.component.IInteractionItem;
@@ -19,8 +18,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -53,19 +50,10 @@ public record AntidoteBehavior(Set<MedicalCondition> types, int removePercent)
 
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
-        ItemStack itemstack = IInteractionItem.super.finishUsingItem(stack, level, livingEntity);
-        IMedicalConditionTracker tracker = null;
-        if (livingEntity instanceof Player player) {
-            tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
-        }
-        if (tracker == null) {
-            return itemstack;
-        }
+        if (level.isClientSide() || !(livingEntity instanceof Player player)) return stack;
+        var tracker = GTCapabilityHelper.getMedicalConditionTracker(player);
         for (var entry : tracker.getMedicalConditions().object2FloatEntrySet()) {
             MedicalCondition condition = entry.getKey();
-            if (condition == null) {
-                continue;
-            }
             if (!this.types.contains(condition)) {
                 continue;
             }
@@ -81,11 +69,11 @@ public record AntidoteBehavior(Set<MedicalCondition> types, int removePercent)
                 tracker.heal(condition, (int) timeToRemove);
             }
         }
-        return itemstack;
+        return stack;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Item.TooltipContext context,
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
                                 List<Component> tooltipComponents,
                                 TooltipFlag isAdvanced) {
         if (!GTPMConfigHolder.INSTANCE.gameplay.hazardsEnabled) return;

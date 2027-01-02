@@ -9,7 +9,6 @@ import com.modularmc.gtpm.api.placeholder.PlaceholderRenderData;
 import com.modularmc.gtpm.api.registry.GTRegistries;
 import com.modularmc.gtpm.api.sync_system.SyncFieldData;
 import com.modularmc.gtpm.common.data.datacomponents.AEInputConfigCopyData;
-import com.modularmc.gtpm.common.data.datacomponents.CapeData;
 import com.modularmc.gtpm.common.data.datacomponents.FluidProspectionCache;
 import com.modularmc.gtpm.common.data.datacomponents.MedicalConditionTrackerData;
 import com.modularmc.gtpm.common.data.datacomponents.OreProspectionCache;
@@ -335,12 +334,6 @@ public class GTDataComponents {
             .properties(builder -> builder
                     .persistent(PipeNetData.DuctPipe.CODEC)
                     .networkSynchronized(PipeNetData.DuctPipe.STREAM_CODEC))
-            .register();
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CapeData.Registry>> CAPE_REGISTRY = REGISTRATE.<CapeData.Registry>dataComponent(
-            "cape_registry")
-            .properties(builder -> builder
-                    .persistent(CapeData.Registry.CODEC)
-                    .networkSynchronized(CapeData.Registry.STREAM_CODEC))
             .register();
 
     public static void init() {}

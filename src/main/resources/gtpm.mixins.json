@@ -73,6 +73,7 @@
 		"FluidStackAccessor",
 		"GrowingPlantBlockAccessor",
 		"InventoryMixin",
+		"ItemStackMixin",
 		"LevelAccessor",
 		"LootPoolAccessor",
 		"MapColorAccessor",

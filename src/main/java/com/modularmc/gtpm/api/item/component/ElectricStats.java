@@ -22,13 +22,15 @@ import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -36,12 +38,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 
+import org.jspecify.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.List;
 
@@ -87,50 +88,60 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
         return new ElectricItem(stack, maxCharge, tier, chargeable, dischargeable);
     }
 
-    public static float getStoredPredicate(ItemStack itemStack) {
-        var electricItem = GTCapabilityHelper.getElectricItem(itemStack);
-        if (electricItem != null) {
-            var per = (electricItem.getCharge() * 7 / electricItem.getMaxCharge());
-            return per / 100f;
+    /** Selects the charge texture from empty (0) through full (7), including max-tier batteries. */
+    public static int getChargeLevel(ItemStack stack) {
+        var item = GTCapabilityHelper.getElectricItem(stack);
+        if (item == null) return 0;
+        long charge = item.getCharge();
+        if (charge == 0) return 0;
+        long capacity = item.getMaxCharge();
+        // Split the threshold ceil(level * capacity / 7) before multiplying to avoid long overflow.
+        long step = capacity / 7;
+        long remainder = capacity % 7;
+        for (int level = 7; level > 0; level--) {
+            if (charge >= level * step + Math.ceilDiv(level * remainder, 7)) return level;
         }
         return 0;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         var electricItem = GTCapabilityHelper.getElectricItem(item);
         if (electricItem != null && electricItem.canProvideChargeExternally() && player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 boolean isInDischargeMode = isInDischargeMode(item);
                 String locale = "metaitem.electric.discharge_mode." + (isInDischargeMode ? "disabled" : "enabled");
-                player.displayClientMessage(Component.translatable(locale), true);
+                player.sendOverlayMessage(Component.translatable(locale));
                 setInDischargeMode(item, !isInDischargeMode);
             }
-            return InteractionResultHolder.success(item);
+            return InteractionResult.SUCCESS;
         }
         return IInteractionItem.super.use(item, level, player, usedHand);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
         var electricItem = GTCapabilityHelper.getElectricItem(stack);
-        if (!level.isClientSide && entity instanceof Player player && electricItem != null &&
+        if (!level.isClientSide() && entity instanceof Player player && electricItem != null &&
                 electricItem.canProvideChargeExternally() &&
                 isInDischargeMode(stack) && electricItem.getCharge() > 0L) {
             long transferLimit = electricItem.getTransferLimit();
 
             if (GTPM.MODS.CURIOS.isLoaded()) {
-                IItemHandler curios = CuriosApi.getCuriosInventory(player)
-                        .<IItemHandler>map(ICuriosItemHandler::getEquippedCurios)
-                        .orElse(EmptyItemHandler.INSTANCE);
-                for (int i = 0; i < curios.getSlots(); i++) {
-                    var itemInSlot = curios.getStackInSlot(i);
-                    long chargedAmount = chargeItemStack(transferLimit, electricItem, itemInSlot);
-                    if (chargedAmount > 0L) {
-                        transferLimit -= chargedAmount;
+                var inventory = CuriosApi.getCuriosInventory(player);
+                if (inventory.isPresent()) {
+                    var curios = inventory.get();
+                    for (var equipped : curios.findCurios(stackInSlot -> !stackInSlot.isEmpty())) {
+                        if (transferLimit == 0) break;
+                        var target = equipped.stack().copy();
+                        long charged = chargeItemStack(transferLimit, electricItem, target);
+                        if (charged > 0) {
+                            var location = equipped.slotContext();
+                            curios.setEquippedCurio(location.identifier(), location.index(), target);
+                            transferLimit -= charged;
+                        }
                     }
-                    if (transferLimit == 0L) break;
                 }
             }
 
@@ -149,18 +160,17 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
     private static long chargeItemStack(long maxDischargeAmount, IElectricItem source, ItemStack target) {
         var slotElectricItem = GTCapabilityHelper.getElectricItem(target);
         if (slotElectricItem != null && !slotElectricItem.canProvideChargeExternally()) {
-            return chargeElectricItem(target, maxDischargeAmount, source, slotElectricItem);
+            return chargeElectricItem(maxDischargeAmount, source, slotElectricItem);
         } else if (GTPMConfigHolder.INSTANCE.compat.energy.nativeEUToFE) {
             var feEnergyItem = GTCapabilityHelper.getForgeEnergyItem(target);
-            if (feEnergyItem != null && feEnergyItem.canReceive() &&
-                    feEnergyItem.getEnergyStored() < feEnergyItem.getMaxEnergyStored()) {
+            if (feEnergyItem != null && !EnergyHandlerUtil.isFull(feEnergyItem)) {
                 return chargeForgeEnergyItem(maxDischargeAmount, source, feEnergyItem);
             }
         }
         return 0;
     }
 
-    private static long chargeElectricItem(ItemStack stack, long maxDischargeAmount, IElectricItem source,
+    private static long chargeElectricItem(long maxDischargeAmount, IElectricItem source,
                                            IElectricItem target) {
         long maxDischarged = source.discharge(maxDischargeAmount, source.getTier(), false, false, true);
         long maxReceived = target.charge(maxDischarged, source.getTier(), false, true);
@@ -172,9 +182,9 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
         return 0L;
     }
 
-    private static long chargeForgeEnergyItem(long maxDischargeAmount, IElectricItem source, IEnergyStorage target) {
+    private static long chargeForgeEnergyItem(long maxDischargeAmount, IElectricItem source, EnergyHandler target) {
         long maxDischarged = source.discharge(maxDischargeAmount, source.getTier(), false, true, true);
-        long received = FeCompat.insertEu(target, maxDischarged, false);
+        long received = FeCompat.insertEu(target, maxDischarged, null);
         if (received > 0L) {
             source.discharge(received, source.getTier(), false, true, false);
             return received;
@@ -279,7 +289,7 @@ public class ElectricStats implements IInteractionItem, ISubItemHandler, IAddInf
     }
 
     @Override
-    public boolean render(GuiGraphics guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         var electricItem = GTCapabilityHelper.getElectricItem(stack);
         if (electricItem != null) {
             return ToolChargeBarRenderer.renderElectricBar(guiGraphics, electricItem.getCharge(),

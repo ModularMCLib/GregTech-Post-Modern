@@ -18,8 +18,7 @@ public class TapeBehaviour implements IInteractionItem {
         var level = context.getLevel();
         if (player != null && player.isCrouching() &&
                 level.getBlockEntity(context.getClickedPos()) instanceof CrateMachine crate && !crate.isTaped()) {
-            return crate.getBlockState().useItemOn(stack, level, player, context.getHand(), context.getHitResult())
-                    .result();
+            return crate.getBlockState().useItemOn(stack, level, player, context.getHand(), context.getHitResult());
         }
         return InteractionResult.PASS;
     }

@@ -157,7 +157,7 @@ public class IntCircuitBehaviour implements IItemUIFactory, IAddInformation {
         if (entity instanceof MetaMachine machine && context.isSecondaryUseActive()) {
             if (!MachineInteractions.canUseItem(context, MachineAction.CONFIGURE)) return InteractionResult.FAIL;
             if (machine instanceof IHasCircuitSlot circuitMachine &&
-                    circuitMachine.getCircuitInventory().getSlots() > 0) {
+                    circuitMachine.getCircuitInventory().size() > 0) {
                 setCircuitConfig(circuitMachine.getCircuitInventory(), circuitSetting);
             }
             if (!GTPMConfigHolder.INSTANCE.machines.ghostCircuit)
@@ -168,6 +168,6 @@ public class IntCircuitBehaviour implements IItemUIFactory, IAddInformation {
     }
 
     void setCircuitConfig(NotifiableItemStackHandler circuit, int value) {
-        circuit.setStackInSlot(0, IntCircuitBehaviour.stack(value));
+        circuit.storage.set(0, IntCircuitBehaviour.stack(value));
     }
 }

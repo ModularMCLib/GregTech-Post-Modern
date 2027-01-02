@@ -9,9 +9,10 @@ import com.modularmc.gtpm.common.data.GTDataComponents;
 import com.modularmc.gtpm.common.item.datacomponents.BindingData;
 import com.modularmc.gtpm.common.team.machine.MachineInteractions;
 
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -24,15 +25,18 @@ public class DataItemBehavior implements IInteractionItem {
     protected DataItemBehavior() {}
 
     @Override
-    public InteractionResultHolder<ItemStack> use(ItemStack item, Level level, Player player,
+    public InteractionResult use(ItemStack item, Level level, Player player,
                                                   InteractionHand usedHand) {
         if (player.isShiftKeyDown()) {
             ItemStack stack = player.getItemInHand(usedHand);
-            int permissionLevel = 0;
-            while (player.hasPermissions(permissionLevel)) permissionLevel++;
+            var permissionLevel = PermissionLevel.ALL;
+            for (var levelToCheck : PermissionLevel.values()) {
+                if (!player.permissions().hasPermission(new Permission.HasCommandLevel(levelToCheck))) break;
+                permissionLevel = levelToCheck;
+            }
 
             stack.set(GTDataComponents.BINDING_DATA, new BindingData(permissionLevel, player.getUUID()));
-            return new InteractionResultHolder<>(InteractionResult.SUCCESS, stack);
+            return InteractionResult.SUCCESS;
         }
         return IInteractionItem.super.use(item, level, player, usedHand);
     }
@@ -54,6 +58,6 @@ public class DataItemBehavior implements IInteractionItem {
             return context.isSecondaryUseActive() ? interactable.onDataStickShiftUse(player, itemStack) :
                     interactable.onDataStickUse(player, itemStack);
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return context.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
     }
 }
