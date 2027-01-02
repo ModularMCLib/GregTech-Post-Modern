@@ -1,7 +1,11 @@
 package com.modularmc.gtpm.client.renderer.normal;
 
 import com.modularmc.gtpm.api.addon.AddonFinder;
+import com.modularmc.gtpm.client.util.ModelEventHelper;
 import com.modularmc.gtpm.config.GTPMConfigHolder;
+import com.modularmc.gtpm.integration.iris.IrisAlbedo;
+
+import com.modularmc.mmclutils.client.texture.TextureMetadata;
 
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +20,7 @@ import java.io.IOException;
 import java.util.Optional;
 import java.util.Set;
 
-/** 方块图集和光影加载器共用的材质范围与派生规则。精灵名不含 textures/ 和扩展名。 */
+/** 方块图集和光影加载器共用的材质范围与标准 LabPBR 派生规则。精灵名不含 textures/ 和扩展名。 */
 @NullMarked
 public final class BlockNormals {
 
@@ -24,39 +28,74 @@ public final class BlockNormals {
 
     private BlockNormals() {}
 
+    /** 同一模型的底图与共面发光覆层必须写入同一地形批次，保留模型的绘制顺序。 */
     public static boolean accepts(ResourceLocation sprite) {
         return NormalMap.accepts(sprite.getNamespace(), sprite.getPath(), ADDONS);
     }
 
-    public static int[] generate(String path, NativeImage image, int frameWidth, int frameHeight) {
-        int[] pixels = image.getPixelsRGBA();
-        NormalMap.generate(path, pixels, image.getWidth(), image.getHeight(), frameWidth, frameHeight);
-        return pixels;
+    /** 发光层在法线图集里保留清空值，着色器直接输出原色。 */
+    public static boolean needsNormals(ResourceLocation sprite) {
+        return accepts(sprite) && !NormalMap.emissive(sprite.getPath());
     }
 
-    /** 仅在原资源查找失败时调用。派生图沿用原图的动画时序，不写入资源包。 */
-    public static Optional<Resource> missing(ResourceManager resources, ResourceLocation id) {
-        String file = id.getPath();
+    private static boolean supplyToIris(ResourceLocation sprite) {
         var options = GTPMConfigHolder.INSTANCE.client.normals;
-        if (!file.startsWith("textures/block/") || !options.enableNormals || !options.provideToIris)
-            return Optional.empty();
-        String path = file.substring("textures/".length(), file.length() - "_n.png".length());
-        if (!NormalMap.accepts(id.getNamespace(), path, ADDONS)) return Optional.empty();
-        var diffuse = id.withPath("textures/" + path + ".png");
-        return resources.getResource(diffuse)
-                .map(base -> new Resource(base.source(), () -> encode(base, path), base::metadata));
+        return options.enableNormals && options.provideToIris && needsNormals(sprite);
     }
 
-    private static ByteArrayInputStream encode(Resource base, String path) throws IOException {
+    /** 缺少手工法线时从原始精灵派生，沿用底图动画时序。 */
+    public static Optional<Resource> missingNormal(ResourceManager resources, ResourceLocation sprite) {
+        if (!supplyToIris(sprite)) return Optional.empty();
+        return resources.getResource(TextureMetadata.textureFile(sprite))
+                .map(base -> new Resource(base.source(), () -> encodeNormal(resources, base, sprite),
+                        base::metadata));
+    }
+
+    /** Iris 没有方块上下文，只为明确声明了固定表面的纹理提供内存高光图。 */
+    public static Optional<Resource> missingSpecular(ResourceManager resources, ResourceLocation sprite) {
+        if (!supplyToIris(sprite)) return Optional.empty();
+        var surface = ModelEventHelper.textureSurface(sprite);
+        if (surface == null) return Optional.empty();
+        return resources.getResource(TextureMetadata.textureFile(sprite))
+                .map(base -> new Resource(base.source(), () -> encodeSpecular(base, surface.labPbrSpecular()),
+                        base::metadata));
+    }
+
+    private static ByteArrayInputStream encodeNormal(ResourceManager resources, Resource base,
+                                                     ResourceLocation sprite) throws IOException {
         try (var stream = base.open(); var image = NativeImage.read(stream)) {
             var animation = base.metadata().getSection(AnimationMetadataSection.SERIALIZER)
                     .orElse(AnimationMetadataSection.EMPTY);
             int w = image.getWidth(), h = image.getHeight();
             var frame = animation.calculateFrameSize(w, h);
-            int[] normals = generate(path, image, frame.width(), frame.height());
+            int[] normals = image.getPixelsRGBA();
+            int[] specular = NormalSprite.loadSpecular(resources, sprite, w, h, frame);
+            var albedo = NormalMap.separateAlbedo(sprite, normals, w, h, frame, specular);
+            if (albedo == null || specular != null) NormalMap.generateNormal(sprite, normals, w, h, frame, specular);
+            if (albedo != null) {
+                int[] metal = albedo.pixels().clone();
+                NormalMap.generateNormal(sprite, metal, w, h, frame, specular);
+                if (specular == null) {
+                    normals = metal;
+                } else {
+                    for (int i = 0; i < normals.length; i++) {
+                        if (MetalAlbedo.nonEmissiveMetal(specular[i])) normals[i] = metal[i];
+                    }
+                }
+            }
+            NormalMap.boundHeight(sprite, normals, w, h, frame, true);
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) image.setPixelRGBA(x, y, normals[y * w + x]);
             }
+            var encoded = image.asByteArray();
+            if (albedo != null) IrisAlbedo.prepare(sprite, w, h, albedo.pixels());
+            return new ByteArrayInputStream(encoded);
+        }
+    }
+
+    private static ByteArrayInputStream encodeSpecular(Resource base, int pixel) throws IOException {
+        try (var stream = base.open(); var image = NativeImage.read(stream)) {
+            image.fillRect(0, 0, image.getWidth(), image.getHeight(), pixel);
             return new ByteArrayInputStream(image.asByteArray());
         }
     }

@@ -21,7 +21,7 @@ public final class NormalTiles {
         tiles = new BitSet(columns * rows);
         for (var sprite : atlas.regions().values()) {
             var contents = sprite.contents();
-            if (!BlockNormals.accepts(contents.name())) continue;
+            if (!BlockNormals.needsNormals(contents.name())) continue;
             int left = sprite.getX() >> shift;
             int right = ((sprite.getX() + contents.width() - 1) >> shift) + 1;
             int bottom = (sprite.getY() + contents.height() - 1) >> shift;

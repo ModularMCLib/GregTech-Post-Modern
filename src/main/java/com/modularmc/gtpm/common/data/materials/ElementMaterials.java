@@ -4,6 +4,7 @@ import com.modularmc.gtpm.api.data.chemical.material.properties.ArmorProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.BlastProperty.GasTier;
 import com.modularmc.gtpm.api.data.chemical.material.properties.HazardProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.PropertyKey;
+import com.modularmc.gtpm.api.data.chemical.material.properties.SurfaceProperty;
 import com.modularmc.gtpm.api.data.chemical.material.properties.ToolProperty;
 import com.modularmc.gtpm.api.fluids.FluidBuilder;
 import com.modularmc.gtpm.api.fluids.FluidState;
@@ -131,6 +132,7 @@ public class ElementMaterials {
                 .ingot(1)
                 .liquid(new FluidBuilder().temperature(545))
                 .color(0x5fdddd).secondaryColor(0x517385).iconSet(METALLIC)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .element(GTElements.Bi)
                 .register();
 
@@ -221,6 +223,7 @@ public class ElementMaterials {
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(2180))
                 .color(0xf3e0ea).secondaryColor(0x441f2e).iconSet(SHINY)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT_METAL, GENERATE_ROTOR)
                 .element(GTElements.Cr)
                 .rotorStats(130, 155, 3.0f, 512)
@@ -541,6 +544,7 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(600))
                 .ore()
                 .color(0x7e6f82).secondaryColor(0x290633)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_ROTOR, GENERATE_SPRING, GENERATE_SPRING_SMALL,
                         GENERATE_FINE_WIRE)
                 .element(GTElements.Pb)
@@ -754,6 +758,7 @@ public class ElementMaterials {
                         .translation(MinecraftLocale.ZH_CN, "钯"))
                 .ingot().fluid().ore()
                 .color(0xbd92b5).secondaryColor(0x535b14).iconSet(SHINY)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE)
                 .element(GTElements.Pd)
                 .blast(b -> b.temp(1828, GasTier.LOW)
@@ -785,6 +790,7 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(2041))
                 .ore()
                 .color(0xfff4ba).secondaryColor(0x8d8d71).iconSet(SHINY)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT2_METAL, GENERATE_FOIL, GENERATE_FINE_WIRE, GENERATE_RING, GENERATE_SPRING_SMALL,
                         GENERATE_SPRING)
                 .element(GTElements.Pt)
@@ -876,6 +882,7 @@ public class ElementMaterials {
                         .translation(MinecraftLocale.ZH_CN, "铑"))
                 .ingot().fluid()
                 .color(0xfd46b1).secondaryColor(0xDC0C58).iconSet(BRIGHT)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT2_METAL, GENERATE_GEAR, GENERATE_FINE_WIRE)
                 .element(GTElements.Rh)
                 .blast(b -> b.temp(2237, GasTier.MID)
@@ -956,6 +963,7 @@ public class ElementMaterials {
                         .translation(MinecraftLocale.ZH_CN, "硅"))
                 .ingot().fluid()
                 .color(0x707078).secondaryColor(0x10293b).iconSet(METALLIC)
+                .surface(SurfaceProperty.CRYSTAL)
                 .flags(GENERATE_FOIL)
                 .element(GTElements.Si)
                 .blast(2273) // no gas tier for silicon
@@ -968,6 +976,7 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(1235))
                 .ore()
                 .color(0xDCDCFF).secondaryColor(0x5a4705).iconSet(SHINY)
+                .surface(SurfaceProperty.MIRROR_METAL)
                 .appendFlags(EXT2_METAL, MORTAR_GRINDABLE, GENERATE_FINE_WIRE, GENERATE_RING)
                 .element(GTElements.Ag)
                 .cableProperties(V[HV], 1, 1)
@@ -1045,6 +1054,7 @@ public class ElementMaterials {
                 .liquid(new FluidBuilder().temperature(2023))
                 .ore()
                 .color(0x25411b).secondaryColor(0x051E05).iconSet(SHINY)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(STD_METAL, GENERATE_ROD)
                 .element(GTElements.Th)
                 .register();
@@ -1131,6 +1141,7 @@ public class ElementMaterials {
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(1405))
                 .color(0x1d891d).secondaryColor(0x33342c).iconSet(RADIOACTIVE)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(EXT_METAL)
                 .element(GTElements.U238)
                 .radioactiveHazard(1)
@@ -1142,6 +1153,7 @@ public class ElementMaterials {
                 .ingot(3)
                 .liquid(new FluidBuilder().temperature(1405))
                 .color(0x46FA46).secondaryColor(0x33342c).iconSet(RADIOACTIVE)
+                .surface(SurfaceProperty.MATTE_METAL)
                 .appendFlags(EXT_METAL)
                 .element(GTElements.U235)
                 .radioactiveHazard(1)

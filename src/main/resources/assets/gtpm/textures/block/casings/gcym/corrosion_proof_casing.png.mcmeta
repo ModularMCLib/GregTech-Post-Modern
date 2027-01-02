@@ -1,5 +1,6 @@
 {
 	"gtpm": {
-		"connection_texture": "gtpm:block/casings/gcym/corrosion_proof_casing_ctm"
+		"connection_texture": "gtpm:block/casings/gcym/corrosion_proof_casing_ctm",
+		"surface": "metal"
 	}
 }

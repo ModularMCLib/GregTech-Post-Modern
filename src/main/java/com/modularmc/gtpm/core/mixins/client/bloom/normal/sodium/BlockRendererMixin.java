@@ -1,6 +1,7 @@
 package com.modularmc.gtpm.core.mixins.client.bloom.normal.sodium;
 
 import com.modularmc.gtpm.client.util.TextureMetadataHelper;
+import com.modularmc.gtpm.core.mixins.client.normal.sodium.AbstractBlockRenderContextAccessor;
 import com.modularmc.gtpm.integration.sodium.GTSodiumCompat;
 
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;

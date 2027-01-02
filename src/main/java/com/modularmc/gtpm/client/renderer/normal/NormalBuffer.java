@@ -2,6 +2,7 @@ package com.modularmc.gtpm.client.renderer.normal;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -9,9 +10,13 @@ import java.util.function.Supplier;
 @NullMarked
 public interface NormalBuffer {
 
-    /** 仅区段编译线程在构造不透明层时安装，首次分流时才分配目标缓冲。 */
+    /** 区段编译线程在创建地形层时安装。透明层保留原缓冲，不透明层首次分流时再分配。 */
     void gtpm$setNormalLayer(Supplier<VertexConsumer> layer);
 
-    /** 只在当前批次内使用。未关联的物品和半透明层保持原消费者。 */
+    /** 只在当前批次内使用。物品等未关联地形层的消费者返回空。 */
+    @Nullable
     VertexConsumer gtpm$normalLayer();
+
+    /** 区段编译线程在提交目标面之前记录四位材质，零用于流体。仅影响本次编译的 BLOCK 顶点。 */
+    void gtpm$surface(int material);
 }

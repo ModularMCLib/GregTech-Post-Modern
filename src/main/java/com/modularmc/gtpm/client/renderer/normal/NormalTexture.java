@@ -18,15 +18,20 @@ public final class NormalTexture implements AutoCloseable {
 
     private final int id;
     private final int levels;
+    private final int specularX;
+    private final int specularY;
     private IntBuffer buffer;
 
     public NormalTexture(int width, int height, int levels) {
         this.levels = levels;
+        // 沿短轴拼接法线与材质平面，未上传的精灵始终为零。
+        specularX = width < height ? width : 0;
+        specularY = width < height ? 0 : height;
         id = TextureUtil.generateTextureId();
         try {
             buffer = MemoryUtil.memAllocInt(256);
             try {
-                upload(() -> initialize(width, height));
+                upload(id, () -> initialize(width + specularX, height + specularY));
             } catch (RuntimeException | Error failure) {
                 MemoryUtil.memFree(buffer);
                 throw failure;
@@ -49,7 +54,7 @@ public final class NormalTexture implements AutoCloseable {
         boolean clear = caps.OpenGL44 || caps.GL_ARB_clear_texture;
         int count = clear ? 1 : width * Math.min(32, height);
         reserve(count);
-        for (int i = 0; i < count; i++) buffer.put(i, NormalMap.FLAT);
+        for (int i = 0; i < count; i++) buffer.put(i, 0);
         for (int level = 0; level <= levels; level++) {
             if (glGetTexLevelParameteri(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH) != width >> level) {
                 throw new IllegalStateException("Could not allocate normal atlas mip level " + level);
@@ -74,11 +79,11 @@ public final class NormalTexture implements AutoCloseable {
     public void write(ObjectArrayList<NormalSprite> changes) {
         if (changes.isEmpty()) return;
         try {
-            upload(() -> {
+            upload(id, () -> {
                 for (int i = 0; i < changes.size(); i++) {
                     var sprite = changes.get(i);
                     reserve(sprite.pixelCount());
-                    sprite.write(buffer, levels);
+                    sprite.write(buffer, levels, specularX, specularY);
                 }
             });
         } finally {
@@ -86,7 +91,8 @@ public final class NormalTexture implements AutoCloseable {
         }
     }
 
-    private void upload(Runnable write) {
+    /** 在渲染线程批量更新指定图集，离开时恢复调用方的绑定与像素解包状态。 */
+    public static void upload(int id, Runnable write) {
         int unit = GlStateManager._getActiveTexture() - GL_TEXTURE0;
         int bound = Math.max(0, GlStateManager.TEXTURES[unit].binding);
         int row = glGetInteger(GL_UNPACK_ROW_LENGTH);
