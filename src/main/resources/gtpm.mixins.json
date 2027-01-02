@@ -13,7 +13,6 @@
 		"client.FaceBakeryMixin",
 		"client.GuiGraphicsMixin",
 		"client.ItemEntityMixin",
-		"client.LevelRendererMixin",
 		"client.ModelBakeryMixin",
 		"client.QuadMaterialMixin",
 		"client.MultiPlayerGameModeMixin",
