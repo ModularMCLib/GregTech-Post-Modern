@@ -27,27 +27,34 @@ import snownee.jade.api.config.IPluginConfig;
 @VariantZhCN(id = "not_formed", value = "§c管路未连接§r")
 @VariantEnUS(id = "output_direction", value = "Output Direction: %s")
 @VariantZhCN(id = "output_direction", value = "输出方向：%s")
-public class LDPEndpointProvider extends MachineInfoProvider<LongDistanceEndpointMachine, CompoundTag> {
+public class LDPEndpointProvider extends MachineInfoProvider<CompoundTag> {
 
     public LDPEndpointProvider() {
-        super(GTPM.id("ldp_endpoint"), LongDistanceEndpointMachine.class);
+        super(new ServerData(), CompoundTag.class);
     }
 
-    @Override
-    protected CompoundTag write(LongDistanceEndpointMachine machine) {
-        var data = new CompoundTag();
-        data.putBoolean("isFormed", machine.getLink() != null);
-        data.putString("ioType", machine.getIoType().getTooltip());
-        data.putString("outputDirection", machine.getOutputFacing().getName());
-        return data;
+    public static final class ServerData extends MachineInfoProvider.Data<LongDistanceEndpointMachine, CompoundTag> {
+
+        public ServerData() {
+            super(GTPM.id("ldp_endpoint"), LongDistanceEndpointMachine.class);
+        }
+
+        @Override
+        protected CompoundTag write(LongDistanceEndpointMachine machine) {
+            var data = new CompoundTag();
+            data.putBoolean("isFormed", machine.getLink() != null);
+            data.putString("ioType", machine.getIoType().getTooltip());
+            data.putString("outputDirection", machine.getOutputFacing().getName());
+            return data;
+        }
     }
 
     @Override
     protected void addTooltip(CompoundTag data, ITooltip tooltip, Player player, BlockAccessor block,
                               BlockEntity blockEntity, IPluginConfig config) {
-        boolean isFormed = data.getBoolean("isFormed");
-        String ioType = data.getString("ioType");
-        String outputDirection = data.getString("outputDirection");
+        boolean isFormed = data.getBooleanOr("isFormed", false);
+        String ioType = data.getStringOr("ioType", "");
+        String outputDirection = data.getStringOr("outputDirection", "");
 
         tooltip.add(Component.translatable(
                 isFormed ? "gtpm.top.ldp_endpoint.is_formed" : "gtpm.top.ldp_endpoint.not_formed"));

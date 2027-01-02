@@ -6,7 +6,6 @@ import com.modularmc.gtpm.api.capability.GTCapabilityHelper;
 import com.modularmc.gtpm.api.capability.IElectricItem;
 import com.modularmc.gtpm.api.capability.IEnergyContainer;
 import com.modularmc.gtpm.api.machine.MetaMachine;
-import com.modularmc.gtpm.api.transfer.item.CustomItemStackHandler;
 import com.modularmc.gtpm.common.machine.electric.BatteryBufferMachine;
 import com.modularmc.gtpm.utils.GTUtil;
 
@@ -15,15 +14,19 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElementHelper;
+import snownee.jade.api.ui.JadeUI;
+
+import java.util.List;
 
 import static com.modularmc.gtpm.utils.GTUtil.formatLongNumber;
 import static com.modularmc.gtpm.utils.GTUtil.getStringRemainTime;
@@ -35,28 +38,41 @@ import static com.modularmc.gtpm.utils.GTUtil.getStringRemainTime;
 @VariantZhCN(id = "remaining_charge_time", value = "预计充满时间：%s")
 @VariantEnUS(id = "remaining_discharge_time", value = "Until empty: %s")
 @VariantZhCN(id = "remaining_discharge_time", value = "预计耗空时间：%s")
-public class BatteryStorageInfoProvider extends MachineInfoProvider<MetaMachine, CompoundTag> {
+public class BatteryStorageInfoProvider extends MachineInfoProvider<CompoundTag> {
 
     public BatteryStorageInfoProvider() {
-        super(GTPM.id("battery_info"), MetaMachine.class);
+        super(new ServerData(), CompoundTag.class);
     }
 
-    @Override
-    protected CompoundTag write(MetaMachine machine) {
-        CompoundTag tag = new CompoundTag();
-        if (machine instanceof BatteryBufferMachine buffer) {
-            tag.put("energy", getEnergyData(buffer.energyContainer));
-            tag.put("storage", buffer.getBatteryInventory().serializeNBT(machine.getLevel().registryAccess()));
+    public static final class ServerData extends MachineInfoProvider.Data<MetaMachine, CompoundTag> {
+
+        public ServerData() {
+            super(GTPM.id("battery_info"), MetaMachine.class);
         }
-        return tag;
-    }
 
-    private CompoundTag getEnergyData(IEnergyContainer container) {
-        CompoundTag tag = new CompoundTag();
-        tag.putLong("changed", container.getInputPerSec() - container.getOutputPerSec());
-        tag.putLong("capacity", container.getEnergyCapacity());
-        tag.putLong("stored", container.getEnergyStored());
-        return tag;
+        @Override
+        protected CompoundTag write(MetaMachine machine) {
+            CompoundTag tag = new CompoundTag();
+            if (machine instanceof BatteryBufferMachine buffer) {
+                tag.put("energy", getEnergyData(buffer.energyContainer));
+                var inventory = buffer.getBatteryInventory();
+                var batteries = new ObjectArrayList<ItemStack>(inventory.size());
+                for (int i = 0; i < inventory.size(); i++) {
+                    batteries.add(inventory.getResource(i).toStack(inventory.getAmountAsInt(i)));
+                }
+                tag.store("storage", ItemStack.OPTIONAL_CODEC.listOf(),
+                        machine.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), batteries);
+            }
+            return tag;
+        }
+
+        private CompoundTag getEnergyData(IEnergyContainer container) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("changed", container.getInputPerSec() - container.getOutputPerSec());
+            tag.putLong("capacity", container.getEnergyCapacity());
+            tag.putLong("stored", container.getEnergyStored());
+            return tag;
+        }
     }
 
     @Override
@@ -64,9 +80,9 @@ public class BatteryStorageInfoProvider extends MachineInfoProvider<MetaMachine,
                               BlockEntity blockEntity, IPluginConfig config) {
         if (data.isEmpty()) return;
 
-        CompoundTag container = data.getCompound("energy");
-        long changed = container.getLong("changed"), stored = container.getLong("stored"),
-                capacity = container.getLong("capacity");
+        CompoundTag container = data.getCompoundOrEmpty("energy");
+        long changed = container.getLongOr("changed", 0), stored = container.getLongOr("stored", 0),
+                capacity = container.getLongOr("capacity", 0);
         tooltip.add(Component.translatable("gtpm.jade.changes_eu_sec", formatLongNumber(changed)));
         if (changed > 0L) {
             tooltip.add(Component
@@ -77,19 +93,16 @@ public class BatteryStorageInfoProvider extends MachineInfoProvider<MetaMachine,
                     getStringRemainTime((stored) / -changed)));
         }
         if (GTUtil.isShiftDown()) {
-            CustomItemStackHandler handler = new CustomItemStackHandler();
-            handler.deserializeNBT(block.getLevel().registryAccess(), data.getCompound("storage"));
-            IElementHelper helper = IElementHelper.get();
-            for (int i = 0; i < handler.getSlots(); i++) {
-                if (handler.getStackInSlot(i).getCount() != 0) {
-                    ItemStack stack = handler.getStackInSlot(i);
-                    tooltip.add(helper.smallItem(stack));
-                    IElectricItem item = GTCapabilityHelper.getElectricItem(stack);
-                    if (item == null) continue;
-                    tooltip.append(Component.literal(
-                            GTValues.VNF[item.getTier()] + "§r " + formatLongNumber(item.getCharge()) +
-                                    " / " + formatLongNumber(item.getMaxCharge()) + " EU"));
-                }
+            var batteries = data.read("storage", ItemStack.OPTIONAL_CODEC.listOf(),
+                    block.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE));
+            for (ItemStack stack : batteries.orElse(List.of())) {
+                if (stack.isEmpty()) continue;
+                tooltip.add(JadeUI.smallItem(stack));
+                IElectricItem item = GTCapabilityHelper.getElectricItem(stack);
+                if (item == null) continue;
+                tooltip.append(Component.literal(
+                        GTValues.VNF[item.getTier()] + "§r " + formatLongNumber(item.getCharge()) +
+                                " / " + formatLongNumber(item.getMaxCharge()) + " EU"));
             }
         }
     }

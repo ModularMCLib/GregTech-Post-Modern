@@ -15,7 +15,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -25,55 +24,63 @@ import org.jetbrains.annotations.Nullable;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.IElementHelper;
+import snownee.jade.api.ui.JadeUI;
 
 @TransPrefix(valuePrefix = "gtpm.top")
 @VariantEnUS(id = "maintenance_broken", value = "Needs Maintenance")
 @VariantZhCN(id = "maintenance_broken", value = "需要维护")
 @VariantEnUS(id = "maintenance_fixed", value = "Maintenance Fine")
 @VariantZhCN(id = "maintenance_fixed", value = "无需维护")
-public class MaintenanceBlockProvider extends CapabilityBlockProvider<IMaintenanceMachine> {
+public class MaintenanceBlockProvider extends CapabilityBlockProvider {
 
     public MaintenanceBlockProvider() {
-        super(GTPM.id("maintenance_info"));
+        super(new ServerData());
     }
 
-    @Nullable
-    @Override
-    protected IMaintenanceMachine getCapability(Level level, BlockPos blockPos, @Nullable Direction direction) {
-        var cap = GTCapabilityHelper.getMaintenanceMachine(level, blockPos, direction);
-        if (cap != null) {
-            return cap;
+    public static final class ServerData extends CapabilityBlockProvider.Data<IMaintenanceMachine> {
+
+        public ServerData() {
+            super(GTPM.id("maintenance_info"));
         }
-        if (MetaMachine.getMachine(level, blockPos) instanceof MultiblockControllerMachine controller) {
-            for (var part : controller.getParts()) {
-                if (part instanceof IMaintenanceMachine maintenanceMachine) {
-                    return maintenanceMachine;
+
+        @Nullable
+        @Override
+        protected IMaintenanceMachine getCapability(Level level, BlockPos blockPos, @Nullable Direction direction) {
+            var cap = GTCapabilityHelper.getMaintenanceMachine(level, blockPos, direction);
+            if (cap != null) {
+                return cap;
+            }
+            if (MetaMachine.getMachine(level, blockPos) instanceof MultiblockControllerMachine controller) {
+                for (var part : controller.getParts()) {
+                    if (part instanceof IMaintenanceMachine maintenanceMachine) {
+                        return maintenanceMachine;
+                    }
                 }
             }
+            return null;
         }
-        return null;
-    }
 
-    @Override
-    protected void write(CompoundTag compoundTag, IMaintenanceMachine maintenanceMachine) {
-        compoundTag.putBoolean("hasProblems", maintenanceMachine.hasMaintenanceProblems());
-        if (maintenanceMachine.hasMaintenanceProblems()) {
-            compoundTag.putInt("maintenanceProblems", maintenanceMachine.getMaintenanceProblems());
+        @Override
+        protected void write(CompoundTag compoundTag, IMaintenanceMachine maintenanceMachine) {
+            compoundTag.putBoolean("hasProblems", maintenanceMachine.hasMaintenanceProblems());
+            if (maintenanceMachine.hasMaintenanceProblems()) {
+                compoundTag.putInt("maintenanceProblems", maintenanceMachine.getMaintenanceProblems());
+            }
         }
     }
 
     @Override
     protected void addTooltip(CompoundTag compoundTag, ITooltip iTooltip, Player player, BlockAccessor blockAccessor,
                               BlockEntity blockEntity, IPluginConfig iPluginConfig) {
-        if (compoundTag.contains("hasProblems", Tag.TAG_BYTE)) {
-            if (compoundTag.getBoolean("hasProblems")) {
+        var hasProblems = compoundTag.getBoolean("hasProblems");
+        if (hasProblems.isPresent()) {
+            if (hasProblems.get()) {
                 if (blockAccessor.showDetails()) {
-                    int problems = compoundTag.getInt("maintenanceProblems");
+                    int problems = compoundTag.getIntOr("maintenanceProblems", 0);
                     for (byte i = 0; i < 6; i++) {
                         if (((problems >> i) & 1) == 0) {
                             var tuple = GTUtil.getMaintenanceText(i);
-                            iTooltip.add(IElementHelper.get().smallItem(tuple.getA()));
+                            iTooltip.add(JadeUI.smallItem(tuple.getA()));
                             iTooltip.append(tuple.getB());
                         }
                     }

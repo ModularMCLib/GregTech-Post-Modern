@@ -6,7 +6,7 @@ import com.modularmc.gtpm.api.machine.trait.MachineTraitType;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -27,7 +27,7 @@ import snownee.jade.api.config.IPluginConfig;
 public abstract class MachineTraitProvider<T extends MachineTrait> implements IBlockComponentProvider {
 
     @Getter
-    private final ResourceLocation uid;
+    private final Identifier uid;
     private final MachineTraitType<T> traitType;
 
     /** Client providers read the machine's synchronized trait directly. */
@@ -35,18 +35,15 @@ public abstract class MachineTraitProvider<T extends MachineTrait> implements IB
         return block.getBlockEntity() instanceof MetaMachine machine ? machine.getTrait(traitType) : null;
     }
 
-    /** Only providers that need additional server state participate in Jade's data requests. */
-    public abstract static class WithServerData<T extends MachineTrait, D extends Tag>
-                                               extends MachineTraitProvider<T>
-                                               implements IServerDataProvider<BlockAccessor> {
+    public abstract static class WithServerData<T extends MachineTrait, D extends Tag> extends MachineTraitProvider<T> {
 
         private final String key;
         private final Class<D> dataType;
 
-        protected WithServerData(ResourceLocation uid, MachineTraitType<T> type, Class<D> dataType) {
-            super(uid, type);
-            this.key = uid.toString();
-            this.dataType = dataType;
+        protected WithServerData(Data<T, D> data) {
+            super(data.uid, data.traitType);
+            this.key = data.uid.toString();
+            this.dataType = data.dataType;
         }
 
         @Override
@@ -59,15 +56,26 @@ public abstract class MachineTraitProvider<T extends MachineTrait> implements IB
             }
         }
 
+        protected abstract void addTooltip(D data, ITooltip tooltip, Player player, BlockAccessor block,
+                                           BlockEntity blockEntity, IPluginConfig config);
+    }
+
+    @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
+    public abstract static class Data<T extends MachineTrait, D extends Tag> implements IServerDataProvider<BlockAccessor> {
+
+        @Getter
+        private final Identifier uid;
+        private final MachineTraitType<T> traitType;
+        private final Class<D> dataType;
+
         @Override
         public final void appendServerData(CompoundTag data, BlockAccessor block) {
-            var trait = getTrait(block);
-            if (trait != null) data.put(key, write(trait));
+            if (block.getBlockEntity() instanceof MetaMachine machine) {
+                var trait = machine.getTrait(traitType);
+                if (trait != null) data.put(uid.toString(), write(trait));
+            }
         }
 
         protected abstract D write(T trait);
-
-        protected abstract void addTooltip(D data, ITooltip tooltip, Player player, BlockAccessor block,
-                                           BlockEntity blockEntity, IPluginConfig config);
     }
 }

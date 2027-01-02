@@ -7,10 +7,11 @@ import com.modularmc.gtpm.integration.ae2.machine.MEPatternBufferProxyPartMachin
 
 import com.modularmc.mmclutils.utils.MathUtils;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-import org.jetbrains.annotations.Nullable;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import org.jspecify.annotations.Nullable;
 import snownee.jade.addon.universal.ItemStorageProvider;
 import snownee.jade.api.Accessor;
 import snownee.jade.api.BlockAccessor;
@@ -21,7 +22,6 @@ import snownee.jade.api.view.ItemView;
 import snownee.jade.api.view.ViewGroup;
 import snownee.jade.impl.BlockAccessorImpl;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -36,7 +36,7 @@ public enum GTItemStorageProvider implements IServerExtensionProvider<ItemStack>
     INSTANCE;
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return GTPM.id("custom_item_storage");
     }
 
@@ -51,14 +51,14 @@ public enum GTItemStorageProvider implements IServerExtensionProvider<ItemStack>
             ItemStack stored = qcm.getStored();
             long amount = qcm.getStoredAmount();
             if (qcm instanceof CreativeChestMachine ccm) {
-                amount = (long) Math.ceil(1d * ccm.getItemsPerCycle() / ccm.getTicksPerCycle());
+                amount = Math.ceilDiv(ccm.getItemsPerCycle(), ccm.getTicksPerCycle());
             }
-            List<ItemStack> list = new ArrayList<>();
+            List<ItemStack> list = new ObjectArrayList<>();
             for (int stack : MathUtils.split(amount)) {
                 list.add(stored.copyWithCount(stack));
             }
             return list.isEmpty() ? Collections.emptyList() : List.of(new ViewGroup<>(list));
-        } else if (accessor.getTarget() instanceof MEPatternBufferProxyPartMachine proxy) {
+        } else if (GTPM.MODS.AE2.isLoaded() && accessor.getTarget() instanceof MEPatternBufferProxyPartMachine proxy) {
             var buffer = proxy.getBuffer();
             if (buffer == null) return Collections.emptyList();
             Accessor<?> accessor1 = new BlockAccessorImpl.Builder().from((BlockAccessor) accessor)

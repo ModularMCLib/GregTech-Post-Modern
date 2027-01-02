@@ -13,11 +13,9 @@ import com.modularmc.registrate.localization.annotation.VariantEnUS;
 import com.modularmc.registrate.localization.annotation.VariantZhCN;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.world.entity.player.Player;
@@ -29,7 +27,8 @@ import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.ui.BoxStyle;
-import snownee.jade.api.ui.IElementHelper;
+import snownee.jade.api.ui.JadeUI;
+import snownee.jade.api.view.ProgressView;
 
 @TransPrefix(valuePrefix = "gtpm.jade")
 @VariantEnUS(id = "progress_computation", value = "%s / %s CWU")
@@ -38,7 +37,7 @@ import snownee.jade.api.ui.IElementHelper;
 @VariantZhCN(id = "progress_sec", value = "%s / %s s")
 @VariantEnUS(id = "progress_tick", value = "%s / %s t")
 @VariantZhCN(id = "progress_tick", value = "%s / %s t")
-public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogicMachine> {
+public class WorkLogicMachineProvider extends CapabilityBlockProvider {
 
     private static final String ACTIVE = "Active";
     private static final String PROGRESS = "Progress";
@@ -50,42 +49,48 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
     private @Nullable ThreadProgress groups;
 
     public WorkLogicMachineProvider() {
-        super(GTPM.id("workable_provider"));
+        super(new ServerData());
     }
 
-    @Override
-    protected boolean allowDisplaying(IWorkLogicMachine machine) {
-        // Independent jobs already arrive through the recipe logic's own synchronization.
-        return !(machine.getWorkLogic() instanceof RecipeLogic logic && logic.hasMultipleThreads());
-    }
+    public static final class ServerData extends CapabilityBlockProvider.Data<IWorkLogicMachine> {
 
-    @Nullable
-    @Override
-    protected IWorkLogicMachine getCapability(Level level, BlockPos pos, @Nullable Direction side) {
-        if (level.getBlockEntity(pos) instanceof MetaMachine machine &&
-                machine instanceof IWorkLogicMachine workMachine) {
-            return workMachine;
+        public ServerData() {
+            super(GTPM.id("workable_provider"));
         }
-        return null;
-    }
 
-    @Override
-    protected void write(CompoundTag data, IWorkLogicMachine machine) {
-        WorkLogic workLogic = machine.getWorkLogic();
-        data.putBoolean(ACTIVE, machine.isActive());
-        data.putBoolean(WORKING_ENABLED, machine.isWorkingEnabled());
-        if (workLogic instanceof RecipeLogic logic && logic.thread(0).isResearch()) {
-            var job = logic.thread(0);
-            data.putBoolean(RESEARCH, true);
-            data.putLong(PROGRESS, job.getProgress());
-            data.putLong(MAX_PROGRESS, job.getDuration());
-        } else {
-            data.putInt(PROGRESS, machine.getProgress());
-            data.putInt(MAX_PROGRESS, machine.getMaxProgress());
+        @Override
+        protected boolean allowDisplaying(IWorkLogicMachine machine) {
+            // Independent jobs already arrive through the recipe logic's own synchronization.
+            return !(machine.getWorkLogic() instanceof RecipeLogic logic && logic.hasMultipleThreads());
         }
-        if (workLogic.isWaiting() && workLogic.getWaitingReason() != null) {
-            data.put(WAITING_REASON, ComponentSerialization.CODEC.encodeStart(NbtOps.INSTANCE,
-                    workLogic.getWaitingReason()).getOrThrow());
+
+        @Nullable
+        @Override
+        protected IWorkLogicMachine getCapability(Level level, BlockPos pos, @Nullable Direction side) {
+            if (level.getBlockEntity(pos) instanceof MetaMachine machine &&
+                    machine instanceof IWorkLogicMachine workMachine) {
+                return workMachine;
+            }
+            return null;
+        }
+
+        @Override
+        protected void write(CompoundTag data, IWorkLogicMachine machine) {
+            WorkLogic workLogic = machine.getWorkLogic();
+            data.putBoolean(ACTIVE, machine.isActive());
+            data.putBoolean(WORKING_ENABLED, machine.isWorkingEnabled());
+            if (workLogic instanceof RecipeLogic logic && logic.thread(0).isResearch()) {
+                var job = logic.thread(0);
+                data.putBoolean(RESEARCH, true);
+                data.putLong(PROGRESS, job.getProgress());
+                data.putLong(MAX_PROGRESS, job.getDuration());
+            } else {
+                data.putInt(PROGRESS, machine.getProgress());
+                data.putInt(MAX_PROGRESS, machine.getMaxProgress());
+            }
+            if (workLogic.isWaiting() && workLogic.getWaitingReason() != null) {
+                data.store(WAITING_REASON, ComponentSerialization.CODEC, workLogic.getWaitingReason());
+            }
         }
     }
 
@@ -111,20 +116,18 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
             }
             return;
         }
-        if (capData.contains(WAITING_REASON)) {
-            tooltip.add(ComponentSerialization.CODEC.parse(NbtOps.INSTANCE, capData.get(WAITING_REASON))
-                    .getOrThrow().copy().withStyle(ChatFormatting.YELLOW));
-        }
+        capData.read(WAITING_REASON, ComponentSerialization.CODEC)
+                .ifPresent(reason -> tooltip.add(reason.copy().withStyle(ChatFormatting.YELLOW)));
 
-        if (!capData.getBoolean(ACTIVE)) return;
+        if (!capData.getBooleanOr(ACTIVE, false)) return;
 
-        long currentProgress = capData.getLong(PROGRESS);
-        long maxProgress = capData.getLong(MAX_PROGRESS);
+        long currentProgress = capData.getLongOr(PROGRESS, 0);
+        long maxProgress = capData.getLongOr(MAX_PROGRESS, 0);
         if (maxProgress <= 0) return;
-        if (capData.getBoolean(RESEARCH)) {
+        if (capData.getBooleanOr(RESEARCH, false)) {
             addBar(tooltip, currentProgress, maxProgress, computation(currentProgress, maxProgress), 0xFF006D6A);
         } else {
-            int color = capData.getBoolean(WORKING_ENABLED) ? 0xFF4CBB17 : 0xFFBB1C28;
+            int color = capData.getBooleanOr(WORKING_ENABLED, false) ? 0xFF4CBB17 : 0xFFBB1C28;
             addBar(tooltip, currentProgress, maxProgress, time(currentProgress, maxProgress), color);
         }
     }
@@ -141,11 +144,8 @@ public class WorkLogicMachineProvider extends CapabilityBlockProvider<IWorkLogic
     }
 
     private void addBar(ITooltip tooltip, long current, long maximum, Component text, int color) {
-        tooltip.add(IElementHelper.get().progress(
-                getProgress(current, maximum), text,
-                IElementHelper.get().progressStyle().color(color).textColor(-1),
-                Util.make(BoxStyle.GradientBorder.DEFAULT_NESTED_BOX,
-                        style -> style.borderColor = new int[] { 0xFF555555, 0xFF555555, 0xFF555555, 0xFF555555 }),
-                true));
+        var part = ProgressView.Part.of(getProgress(current, maximum), color);
+        tooltip.add(JadeUI.progress(new ProgressView(part, text.copy().withColor(0xFFFFFF),
+                JadeUI.progressStyle(), BoxStyle.nestedBox())));
     }
 }

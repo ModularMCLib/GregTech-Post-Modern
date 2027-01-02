@@ -16,9 +16,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-import snownee.jade.addon.harvest.HarvestToolProvider;
-import snownee.jade.addon.harvest.SimpleToolHandler;
 import snownee.jade.api.*;
+import snownee.jade.api.harvest.ToolTier;
+import snownee.jade.api.harvest.ToolTypeRegistry;
 
 import java.util.List;
 import java.util.Objects;
@@ -75,29 +75,29 @@ public class GTJadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        register(registration, new ElectricContainerBlockProvider(),
-                new WorkLogicMachineProvider(),
-                new ControllableBlockProvider(),
-                new RecipeLogicProvider(),
-                new ParallelProvider(),
-                new MultiblockStructureProvider(),
-                new MaintenanceBlockProvider(),
-                new ExhaustVentBlockProvider(),
-                new SteamBoilerBlockProvider(),
-                new AutoOutputBlockProvider(),
-                new CableBlockProvider(),
-                new MachineModeProvider(),
-                new StainedColorProvider(),
-                new HazardCleanerBlockProvider(),
-                new TransformerBlockProvider(),
-                new PrimitivePumpBlockProvider(),
-                new DataBankBlockProvider(),
-                new EnergyConverterModeProvider(),
-                new BatteryStorageInfoProvider(),
-                new LDPEndpointProvider());
+        register(registration, new ElectricContainerBlockProvider.ServerData(),
+                new WorkLogicMachineProvider.ServerData(),
+                new ControllableBlockProvider.ServerData(),
+                new RecipeLogicProvider.ServerData(),
+                new ParallelProvider.ServerData(),
+                new MultiblockStructureProvider.ServerData(),
+                new MaintenanceBlockProvider.ServerData(),
+                new ExhaustVentBlockProvider.ServerData(),
+                new SteamBoilerBlockProvider.ServerData(),
+                new AutoOutputBlockProvider.ServerData(),
+                new CableBlockProvider.ServerData(),
+                new MachineModeProvider.ServerData(),
+                new StainedColorProvider.ServerData(),
+                new HazardCleanerBlockProvider.ServerData(),
+                new TransformerBlockProvider.ServerData(),
+                new PrimitivePumpBlockProvider.ServerData(),
+                new DataBankBlockProvider.ServerData(),
+                new EnergyConverterModeProvider.ServerData(),
+                new BatteryStorageInfoProvider.ServerData(),
+                new LDPEndpointProvider.ServerData());
 
         if (GTPM.MODS.AE2.isLoaded()) {
-            register(registration, new MEPatternBufferProvider(), new MEPatternBufferProxyProvider());
+            register(registration, MEPatternBufferProvider.ServerData.INSTANCE, MEPatternBufferProxyProvider.ServerData.INSTANCE);
         }
 
         registration.registerItemStorage(GTItemStorageProvider.INSTANCE, MetaMachine.class);
@@ -134,6 +134,7 @@ public class GTJadePlugin implements IWailaPlugin {
             register(registration, new MEPatternBufferProvider(), new MEPatternBufferProxyProvider());
         }
 
+        registration.addHarvestPlugin(GTJadePlugin::registerHarvestTools);
         registration.registerItemStorageClient(GTItemStorageProvider.INSTANCE);
         registration.registerFluidStorageClient(GTFluidStorageProvider.INSTANCE);
         registration.registerFluidStorageClient(FluidPipeStorageProvider.INSTANCE);
@@ -144,9 +145,9 @@ public class GTJadePlugin implements IWailaPlugin {
         for (var provider : providers) {
             Class<? extends BlockEntity> clazz = BlockEntity.class;
 
-            if (provider instanceof MachineInfoProvider<?, ?> machineInfoProvider)
+            if (provider instanceof MachineInfoProvider.Data<?, ?> machineInfoProvider)
                 clazz = machineInfoProvider.machineType;
-            if (provider instanceof MachineTraitProvider.WithServerData<?, ?>) clazz = MetaMachine.class;
+            if (provider instanceof MachineTraitProvider.Data<?, ?>) clazz = MetaMachine.class;
 
             reg.registerBlockDataProvider(provider, clazz);
         }
@@ -155,14 +156,14 @@ public class GTJadePlugin implements IWailaPlugin {
     public static void register(IWailaClientRegistration reg, IBlockComponentProvider... providers) {
         for (var provider : providers) {
             Class<? extends Block> clazz = Block.class;
-            if (provider instanceof MachineInfoProvider<?, ?> || provider instanceof MachineTraitProvider<?>) {
+            if (provider instanceof MachineInfoProvider<?> || provider instanceof MachineTraitProvider<?>) {
                 clazz = MetaMachineBlock.class;
             }
             reg.registerBlockComponent(provider, clazz);
         }
     }
 
-    static {
+    private static void registerHarvestTools(ToolTypeRegistry registry) {
         GTMaterialItems.TOOL_ITEMS.columnMap().forEach((type, map) -> {
             if (type.toolDefinition.getTool().rules().isEmpty() || map.isEmpty()) return;
 
@@ -174,7 +175,8 @@ public class GTJadePlugin implements IWailaPlugin {
                     .map(ItemProviderEntry::asItem)
                     .toList();
             if (tools.isEmpty()) return;
-            HarvestToolProvider.registerHandler(SimpleToolHandler.create(GTPM.id(type.name), tools, true));
+            var toolType = registry.type(GTPM.id(type.name), true);
+            for (Item tool : tools) toolType.addTier(ToolTier.item(tool));
         });
     }
 
