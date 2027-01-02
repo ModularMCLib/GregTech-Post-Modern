@@ -5,8 +5,6 @@ import com.modularmc.gtpm.core.config.Option;
 
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLLoader;
-import net.neoforged.fml.loading.LoadingModList;
-import net.neoforged.neoforge.data.loading.DatagenModLoader;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -31,13 +29,11 @@ public class GTMixinPlugin implements IMixinConfigPlugin {
     private static final Map<String, String> MOD_COMPAT_MIXINS = new HashMap<>();
 
     private static final String DEV_PACKAGE = "dev.";
-    private static final String DATAGEN_PACKAGE = "datagen.";
 
     public static @UnknownNullability GTEarlyConfig CONFIG = null;
 
     static {
         addModCompatMixin("emi");
-        addModCompatMixin("jei");
         addModCompatMixin("top");
         addModCompatMixin("ftbchunks");
         addModCompatMixin("iris");
@@ -79,13 +75,10 @@ public class GTMixinPlugin implements IMixinConfigPlugin {
         if (mixin.equals("iris.IrisShaderChunkRendererMixin") && !isModLoaded("sodium")) return false;
 
         if (mixin.startsWith(DEV_PACKAGE)) {
-            if (FMLLoader.isProduction()) {
+            if (FMLLoader.getCurrent().isProduction()) {
                 return false;
             }
             mixin = mixin.substring(DEV_PACKAGE.length());
-            if (mixin.startsWith(DATAGEN_PACKAGE)) {
-                return DatagenModLoader.isRunningDataGen();
-            }
             return isOptionEnabled(mixin);
         }
 
@@ -126,7 +119,7 @@ public class GTMixinPlugin implements IMixinConfigPlugin {
 
     private static boolean isModLoaded(String modId) {
         if (ModList.get() == null) {
-            return LoadingModList.get().getModFileById(modId) != null;
+            return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
         }
         return ModList.get().isLoaded(modId);
     }
